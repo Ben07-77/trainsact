@@ -1,5 +1,5 @@
 import { scryptSync, randomBytes, timingSafeEqual } from 'node:crypto';
-import type { User, KycTier, KycStatus, RiskProfile } from '../../../../packages/shared/src/types/index.ts';
+import type { User, KycTier, KycStatus, RiskProfile } from '../../../../../packages/shared/src/types/index.ts';
 import { db } from '../../db/store.ts';
 
 const SALT_LENGTH = 16;

@@ -1,4 +1,4 @@
-import type { KycTier } from '../../../../packages/shared/src/types/index.ts';
+import type { KycTier } from '../../../../../packages/shared/src/types/index.ts';
 
 export interface KycVerificationRequest {
   userId: string;

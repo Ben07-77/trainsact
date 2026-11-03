@@ -1,4 +1,4 @@
-import type { User, KycTier } from '../../../../packages/shared/src/types/index.ts';
+import type { User, KycTier } from '../../../../../packages/shared/src/types/index.ts';
 import { db } from '../../db/store.ts';
 import type { KycRecord } from '../../db/store.ts';
 import { authService } from '../auth/auth.service.ts';

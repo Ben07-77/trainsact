@@ -6,7 +6,7 @@ import type {
   ActionPlan,
   SagaExecutionRecord,
   AuditLogRecord
-} from '../../../packages/shared/src/types/index.ts';
+} from '../../../../packages/shared/src/types/index.ts';
 
 export interface KycRecord {
   id: string;
