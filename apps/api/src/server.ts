@@ -1,4 +1,6 @@
 import { createServer, IncomingMessage, ServerResponse } from 'node:http';
+import { readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { authService } from './modules/auth/auth.service.ts';
 import { kycService } from './modules/kyc/kyc.service.ts';
 import { ledgerService } from './modules/ledger/ledger.service.ts';
@@ -65,6 +67,22 @@ export function createApiServer() {
       if (path === '/api/health' && method === 'GET') {
         sendJson(res, 200, { status: 'healthy', app: 'trAInsact API', time: new Date().toISOString() });
         return;
+      }
+
+      // Root & App Static Route: Serve Mobile Web UI
+      if ((path === '/' || path === '/app' || path === '/index.html') && method === 'GET') {
+        const potentialPaths = [
+          join(process.cwd(), 'apps', 'mobile', 'public', 'index.html'),
+          join(process.cwd(), '..', 'mobile', 'public', 'index.html'),
+          join(process.cwd(), 'public', 'index.html')
+        ];
+        const htmlPath = potentialPaths.find(p => existsSync(p));
+        if (htmlPath) {
+          const content = readFileSync(htmlPath, 'utf8');
+          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+          res.end(content);
+          return;
+        }
       }
 
       // 2. Auth: Register
