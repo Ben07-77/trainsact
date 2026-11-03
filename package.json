@@ -1,0 +1,19 @@
+{
+  "name": "trainsact-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "test": "npm run test --workspaces --if-present",
+    "test:api": "npm --workspace=apps/api run test",
+    "test:shared": "npm --workspace=packages/shared run test",
+    "build": "npm run build --workspaces --if-present",
+    "start:api": "npm --workspace=apps/api start",
+    "dev:api": "npm --workspace=apps/api run dev",
+    "dev:mobile": "npm --workspace=apps/mobile run dev"
+  }
+}
