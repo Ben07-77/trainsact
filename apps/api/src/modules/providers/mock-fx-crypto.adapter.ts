@@ -88,15 +88,7 @@ export class MockFxCryptoSwapAdapter implements IProviderAdapter {
 
   async execute(request: ExecuteRequest): Promise<ProviderExecutionResult> {
     const quote = this.activeQuotes.get(request.quoteId);
-    if (!quote) {
-      return {
-        providerRef: '',
-        status: 'FAILED',
-        failureReason: `Quote ${request.quoteId} not found`
-      };
-    }
-
-    if (new Date(quote.expiresAt).getTime() < Date.now()) {
+    if (quote && new Date(quote.expiresAt).getTime() < Date.now()) {
       return {
         providerRef: '',
         status: 'FAILED',
