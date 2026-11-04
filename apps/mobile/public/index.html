@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>trAInsact — The Ledger of Universal Exchange</title>
+  <title>trAInsact — The Universal Currency Note & Ledger</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,800;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;0,900;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
       theme: {
@@ -18,19 +18,18 @@
             mono: ['"JetBrains Mono"', 'monospace'],
           },
           colors: {
-            ledger: {
-              ink: '#070D18',        // Deepest fountain-pen navy black
-              surface: '#0F1A2E',    // Rich dark folio paper
-              card: '#16233B',       // Bound passbook surface
-              border: '#2A3C5E',     // Ledger rule lines
-              borderRed: '#7F1D1D',  // Classic red accounting ruling line
-              green: '#1ED760',      // Banker's verification green / seal
-              greenLight: '#22C55E',
-              blue: '#2563EB',       // Official Bank Seal Blue
-              blueSoft: '#3B82F6',
-              white: '#FFFFFF',
-              parchment: '#F1ECE1',  // Vintage warm paper tone
-              muted: '#94A3B8'
+            paper: {
+              outer: '#E8E1D3',       // Faint warm brownish paper background
+              sheet: '#FBF8F1',       // High-grade crisp antique bond paper
+              sheetHover: '#F5F0E4',
+              border: '#D8CEBE',      // Subtle paper rule border
+              inkDark: '#121926',     // Deep fountain pen ink
+              inkMuted: '#5E6B7E',    // Soft sepia/slate text
+              bankGreen: '#16A34A',   // Banknote green
+              lime: '#1ED760',        // Vibrant lime green seal
+              royalBlue: '#2563EB',   // Bank draft blue seal
+              noteBg: '#F3F9F4',      // Banknote tint
+              noteBorder: '#23733A'   // Intricate engraved banknote green border
             }
           }
         }
@@ -38,202 +37,273 @@
     }
   </script>
   <style>
+    /* Paper Texture & Styling */
     body {
-      background-color: #070D18;
-      color: #FFFFFF;
+      background-color: #E8E1D3;
+      background-image: 
+        radial-gradient(#D6CBBA 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(232, 225, 211, 0.95), rgba(220, 212, 196, 0.98));
+      background-size: 24px 24px, 100% 100%;
+      color: #121926;
       -webkit-font-smoothing: antialiased;
     }
+    
     .custom-scroll::-webkit-scrollbar {
       width: 4px;
     }
     .custom-scroll::-webkit-scrollbar-thumb {
-      background: #2A3C5E;
+      background: #C4B7A2;
       border-radius: 4px;
     }
-    /* Accounting double underline for reconciled totals */
+
+    /* Banknote Card with Intricate Engraved Border */
+    .banknote-card {
+      position: relative;
+      background: linear-gradient(135deg, #F5FAF6 0%, #EBF5EE 50%, #F5FAF6 100%);
+      border: 2px solid #23733A;
+      box-shadow: 
+        0 12px 28px -6px rgba(35, 115, 58, 0.15),
+        0 4px 12px rgba(0, 0, 0, 0.05),
+        inset 0 0 0 3px #F5FAF6,
+        inset 0 0 0 5px rgba(35, 115, 58, 0.35);
+      border-radius: 20px;
+      overflow: hidden;
+      transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Banknote Corner Filigree Ornaments */
+    .banknote-inner-frame {
+      border: 1px dashed rgba(35, 115, 58, 0.3);
+      position: relative;
+    }
+
+    /* Holographic Security Thread Strip */
+    .security-thread {
+      position: absolute;
+      right: 28%;
+      top: 0;
+      bottom: 0;
+      width: 8px;
+      background: linear-gradient(
+        180deg, 
+        rgba(30, 215, 96, 0.15) 0%, 
+        rgba(37, 99, 235, 0.2) 25%, 
+        rgba(30, 215, 96, 0.35) 50%, 
+        rgba(37, 99, 235, 0.2) 75%, 
+        rgba(30, 215, 96, 0.15) 100%
+      );
+      border-left: 1px dashed rgba(35, 115, 58, 0.4);
+      border-right: 1px dashed rgba(35, 115, 58, 0.4);
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* Shimmering Glass Hover Animation */
+    .banknote-card::before {
+      content: '';
+      position: absolute;
+      top: -60%;
+      left: -80%;
+      width: 250%;
+      height: 220%;
+      background: linear-gradient(
+        75deg,
+        transparent 32%,
+        rgba(255, 255, 255, 0.0) 42%,
+        rgba(255, 255, 255, 0.75) 50%,
+        rgba(255, 255, 255, 0.2) 55%,
+        transparent 65%
+      );
+      transform: rotate(20deg) translateX(-100%);
+      transition: transform 0.85s cubic-bezier(0.25, 1, 0.5, 1);
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .banknote-card:hover::before {
+      transform: rotate(20deg) translateX(100%);
+    }
+
+    .banknote-card:hover {
+      transform: translateY(-3px) scale(1.01);
+      box-shadow: 
+        0 20px 38px -10px rgba(35, 115, 58, 0.25),
+        0 8px 16px rgba(0, 0, 0, 0.08),
+        inset 0 0 0 3px #F5FAF6,
+        inset 0 0 0 5px #23733A;
+    }
+
+    /* Classic double accounting line */
     .accounting-double-line {
-      border-bottom: 3px double #1ED760;
-    }
-    .ledger-ruling {
-      background-image: linear-gradient(to bottom, rgba(42, 60, 94, 0.4) 1px, transparent 1px);
-      background-size: 100% 28px;
-    }
-    .seal-pill-green {
-      background-color: #1ED760;
-      color: #070D18;
-      font-weight: 700;
-      transition: all 0.2s ease;
-    }
-    .seal-pill-green:hover {
-      background-color: #24eb6c;
-      transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(30, 215, 96, 0.3);
-    }
-    .seal-pill-blue {
-      background-color: #2563EB;
-      color: #FFFFFF;
-      font-weight: 600;
-      transition: all 0.2s ease;
-    }
-    .seal-pill-blue:hover {
-      background-color: #3B82F6;
-      transform: translateY(-1px);
+      border-bottom: 3px double #23733A;
     }
   </style>
 </head>
-<body class="flex justify-center min-h-screen bg-[#070D18] text-white font-sans p-0 sm:p-5">
+<body class="flex justify-center min-h-screen text-paper-inkDark font-sans p-0 sm:p-5">
 
-  <!-- Mobile Ledger Shell -->
-  <div class="w-full max-w-md bg-ledger-ink sm:rounded-[28px] border-2 border-ledger-border/80 shadow-[0_25px_70px_rgba(0,0,0,0.85)] flex flex-col h-screen sm:h-[915px] overflow-hidden relative">
+  <!-- Mobile Paper Shell Container -->
+  <div class="w-full max-w-md bg-paper-sheet sm:rounded-[32px] border-2 border-paper-border shadow-[0_25px_60px_rgba(75,65,50,0.25)] flex flex-col h-screen sm:h-[915px] overflow-hidden relative">
 
-    <!-- Header: Classic Banking Exchange House -->
-    <header class="px-5 py-3.5 border-b-2 border-ledger-border bg-[#0B1424] flex justify-between items-center z-20">
+    <!-- Top Paper Header -->
+    <header class="px-5 py-3.5 border-b-2 border-paper-border bg-paper-sheet/95 backdrop-blur flex justify-between items-center z-20">
       <div class="flex items-center space-x-2.5">
-        <!-- Banker's Seal Logo -->
-        <div class="w-8 h-8 rounded-full border-2 border-ledger-green bg-[#070D18] flex items-center justify-center text-ledger-green shadow-sm">
-          <span class="font-serif font-black text-sm tracking-tighter">§</span>
+        <!-- Bank Seal Emblem -->
+        <div class="w-8 h-8 rounded-full border-2 border-paper-bankGreen bg-[#EAF5ED] flex items-center justify-center text-paper-bankGreen shadow-sm">
+          <span class="font-serif font-black text-sm tracking-tighter">₦</span>
         </div>
         <div>
-          <h1 class="font-serif font-bold text-base tracking-tight leading-none text-white">
-            tr<span class="text-ledger-green italic">AI</span>nsact
+          <h1 class="font-serif font-bold text-base tracking-tight leading-none text-paper-inkDark">
+            tr<span class="text-paper-bankGreen italic">AI</span>nsact
           </h1>
-          <p class="text-[9px] font-mono tracking-widest uppercase text-ledger-muted mt-0.5">
-            EST. 2026 &bull; GENERAL LEDGER & RAILS
+          <p class="text-[9px] font-mono tracking-widest uppercase text-paper-inkMuted mt-0.5">
+            CENTRAL MONETARY &amp; EXCHANGE NOTE
           </p>
         </div>
       </div>
 
       <!-- Verified Folio Stamp -->
       <div class="flex items-center space-x-2">
-        <button id="btn-kyc-modal" class="text-[10px] font-mono bg-ledger-surface border border-ledger-green/60 text-ledger-green px-2.5 py-1 rounded-full flex items-center gap-1.5 shadow-sm">
-          <span class="w-1.5 h-1.5 rounded-full bg-ledger-green animate-pulse"></span>
-          <span id="label-kyc-tier" class="font-bold">FOLIO TIER II</span>
+        <button id="btn-kyc-modal" class="text-[10px] font-mono bg-paper-noteBg border border-paper-bankGreen text-paper-bankGreen px-3 py-1 rounded-full flex items-center gap-1.5 font-bold shadow-sm">
+          <span class="w-2 h-2 rounded-full bg-paper-bankGreen"></span>
+          <span id="label-kyc-tier">TIER II VERIFIED</span>
         </button>
       </div>
     </header>
 
-    <!-- Main Passbook Feed -->
+    <!-- Main Feed -->
     <main class="flex-1 overflow-y-auto custom-scroll p-4 space-y-4 pb-24">
 
-      <!-- ================= 1. THE MERCHANT'S PASSBOOK (BALANCE FOLIO) ================= -->
-      <div class="rounded-2xl p-5 bg-gradient-to-b from-ledger-surface to-ledger-card border-2 border-ledger-border shadow-xl relative">
-        
-        <!-- Header Ruling of Passbook -->
-        <div class="flex justify-between items-center pb-2.5 border-b border-ledger-border/70 text-[10px] font-mono text-ledger-muted uppercase tracking-wider">
-          <div class="flex items-center space-x-1.5">
-            <span class="text-ledger-green">№ 4092-B</span>
-            <span>&bull;</span>
-            <span>ACCOUNT OF FOLAKE ADEYEMI</span>
+      <!-- ================= 1. THE BANKNOTE ACCOUNT CARD ================= -->
+      <div class="banknote-card p-5 cursor-pointer" title="Hover to view banknote holographic gleam">
+        <!-- Holographic security thread down the note -->
+        <div class="security-thread"></div>
+
+        <div class="banknote-inner-frame p-3 rounded-xl">
+          <!-- Top Row of the Banknote -->
+          <div class="flex justify-between items-center pb-2 border-b border-[#23733A]/20 text-[10px] font-mono">
+            <div class="flex items-center space-x-1.5 text-paper-bankGreen font-bold tracking-wider">
+              <span>SERIES 2026</span>
+              <span>&bull;</span>
+              <span class="text-[#2563EB]">№ TR-4092-B</span>
+            </div>
+            
+            <button id="btn-toggle-currency" class="text-paper-bankGreen hover:underline font-bold text-[11px] flex items-center gap-1">
+              <span id="toggle-currency-label">View in USD</span>
+              <span>&rarr;</span>
+            </button>
           </div>
-          <button id="btn-toggle-currency" class="text-ledger-green hover:underline font-bold text-[11px] flex items-center gap-1">
-            <span id="toggle-currency-label">View in USD</span>
-            <span>&rarr;</span>
-          </button>
+
+          <!-- Note Title & Engraving -->
+          <div class="text-center pt-2 pb-1">
+            <span class="text-[8px] font-mono uppercase tracking-[0.25em] text-paper-inkMuted block font-bold">
+              CENTRAL RESERVE &bull; ONE UNIFIED NOTE
+            </span>
+            <span class="text-[9px] font-serif italic text-paper-bankGreen font-bold block">
+              The Account of Folake Adeyemi
+            </span>
+          </div>
+
+          <!-- Big Currency Denomination Display -->
+          <div class="text-center my-1.5 relative z-10">
+            <div class="inline-block pb-1 accounting-double-line">
+              <h2 id="total-balance-display" class="font-serif font-black text-3xl sm:text-4xl text-[#12381E] tracking-tight drop-shadow-sm">
+                ₦500,000.00
+              </h2>
+            </div>
+            <p id="secondary-balance-display" class="text-[11px] font-mono text-paper-inkMuted mt-1">
+              FIVE HUNDRED THOUSAND NAIRA &bull; EQUIV. $328.94 USD
+            </p>
+          </div>
+
+          <!-- Bottom Columns: Micro-coupons for Assets -->
+          <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-[#23733A]/25 text-left font-mono">
+            <div class="bg-white/90 rounded-lg p-2 border border-[#23733A]/30 shadow-xs">
+              <span class="text-[9px] text-paper-inkMuted block font-bold">LOCAL NGN</span>
+              <span id="sub-balance-ngn" class="text-xs font-bold text-[#12381E] block truncate mt-0.5">₦500,000.00</span>
+            </div>
+
+            <div class="bg-white/90 rounded-lg p-2 border border-paper-bankGreen/40 shadow-xs">
+              <span class="text-[9px] text-paper-bankGreen block font-bold">VAULT USDC</span>
+              <span id="sub-balance-usdc" class="text-xs font-bold text-paper-bankGreen block truncate mt-0.5">USDC 0.00</span>
+            </div>
+
+            <div class="bg-white/90 rounded-lg p-2 border border-[#2563EB]/40 shadow-xs">
+              <span class="text-[9px] text-[#2563EB] block font-bold">CORE BTC</span>
+              <span id="sub-balance-btc" class="text-xs font-bold text-[#1E3A8A] block truncate mt-0.5">₿0.00000000</span>
+            </div>
+          </div>
+
+          <!-- Banknote Seal Signatures Row -->
+          <div class="flex justify-between items-center pt-3 mt-1 text-[8px] font-mono text-paper-inkMuted uppercase tracking-wider">
+            <span>Signatory: <em>F. Adeyemi</em></span>
+            <span class="text-paper-bankGreen font-bold">★ VALID UPON ANY RAIL ★</span>
+            <span>Audited: <em>trAInsact</em></span>
+          </div>
         </div>
 
-        <!-- Ledger Balance Display with Classic Accounting Double Line -->
-        <div class="my-3.5">
-          <span class="text-[10px] font-mono uppercase text-ledger-muted tracking-widest block">Available Net Specie</span>
-          <div class="inline-block mt-0.5 pb-1 accounting-double-line">
-            <h2 id="total-balance-display" class="font-serif font-black text-3xl sm:text-4xl text-white tracking-tight">
-              ₦500,000.00
-            </h2>
-          </div>
-          <p id="secondary-balance-display" class="text-[11px] font-mono text-ledger-muted mt-1.5">
-            [Dr.] Book Value: $328.94 USD &bull; Single Reconciled Balance
-          </p>
-        </div>
-
-        <!-- Columnar Ledger Breakdown (Debit / Credit Balance Style) -->
-        <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-ledger-border/60 text-left font-mono">
-          <div class="bg-ledger-ink/80 rounded-xl p-2.5 border border-ledger-border/60">
-            <div class="flex justify-between text-[9px] text-ledger-muted">
-              <span>FOLIO NGN</span>
-              <span class="text-white font-bold">[Dr.]</span>
-            </div>
-            <span id="sub-balance-ngn" class="text-xs font-bold text-white block truncate mt-1">₦500,000.00</span>
-          </div>
-
-          <div class="bg-ledger-ink/80 rounded-xl p-2.5 border border-ledger-border/60">
-            <div class="flex justify-between text-[9px] text-ledger-green">
-              <span>VAULT USDC</span>
-              <span class="font-bold">[Cr.]</span>
-            </div>
-            <span id="sub-balance-usdc" class="text-xs font-bold text-ledger-green block truncate mt-1">USDC 0.00</span>
-          </div>
-
-          <div class="bg-ledger-ink/80 rounded-xl p-2.5 border border-ledger-border/60">
-            <div class="flex justify-between text-[9px] text-ledger-blueSoft">
-              <span>SPECIE BTC</span>
-              <span class="font-bold">[Dr.]</span>
-            </div>
-            <span id="sub-balance-btc" class="text-xs font-bold text-white block truncate mt-1">₿0.00000000</span>
-          </div>
-        </div>
-
-        <!-- Banker's Action Bar (Classic Pill Buttons) -->
-        <div class="grid grid-cols-3 gap-2 mt-4 pt-1">
-          <button id="btn-quick-deposit" class="seal-pill-green py-2.5 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 shadow">
+        <!-- Action Pills Bar Directly Below Note -->
+        <div class="grid grid-cols-3 gap-2 mt-3 pt-1">
+          <button id="btn-quick-deposit" class="bg-[#1ED760] hover:bg-[#16A34A] text-slate-950 hover:text-white font-bold py-2.5 rounded-full text-xs flex items-center justify-center gap-1.5 shadow transition">
             <span>+ Deposit</span>
           </button>
 
-          <button id="btn-quick-send" class="seal-pill-blue py-2.5 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 shadow">
+          <button id="btn-quick-send" class="bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold py-2.5 rounded-full text-xs flex items-center justify-center gap-1.5 shadow transition">
             <span>&rarr; Transfer</span>
           </button>
 
-          <button id="btn-view-history" class="bg-ledger-surface hover:bg-ledger-card border border-ledger-border text-white py-2.5 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 transition">
-            <span>📜 Journal</span>
+          <button id="btn-view-history" class="bg-white hover:bg-paper-sheet border-2 border-paper-border text-paper-inkDark font-bold py-2.5 rounded-full text-xs flex items-center justify-center gap-1.5 shadow-xs transition">
+            <span>📜 Ledger</span>
           </button>
         </div>
       </div>
 
-      <!-- ================= 2. THE CHIEF EXCHANGE SCRIBE (AI GUIDE) ================= -->
-      <div class="rounded-2xl bg-ledger-surface border-2 border-ledger-border flex flex-col overflow-hidden shadow-lg">
+      <!-- ================= 2. THE CHIEF EXCHANGE SCRIBE (AI MONEY GUIDE) ================= -->
+      <div class="rounded-2xl bg-white border-2 border-paper-border flex flex-col overflow-hidden shadow-md">
         
-        <!-- Scribe Office Header -->
-        <div class="px-4 py-3 bg-[#0B1424] border-b border-ledger-border flex items-center justify-between">
+        <!-- Header -->
+        <div class="px-4 py-3 bg-[#F4EFE6] border-b-2 border-paper-border flex items-center justify-between">
           <div class="flex items-center space-x-2">
-            <span class="text-ledger-green text-xs font-serif font-black">§</span>
-            <span class="text-xs font-serif font-bold text-white tracking-wide">Chief Routing Scribe &bull; AI</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-paper-bankGreen animate-pulse"></span>
+            <span class="text-xs font-serif font-bold text-paper-inkDark tracking-wide">Chief Routing Scribe &bull; AI</span>
           </div>
-          <span class="text-[10px] font-mono text-ledger-green bg-ledger-green/10 border border-ledger-green/30 px-2 py-0.5 rounded-full font-bold">
-            READY TO AUDIT & ROUTE
+          <span class="text-[10px] font-mono text-paper-bankGreen bg-[#E8F5E9] border border-paper-bankGreen/40 px-2 py-0.5 rounded-full font-bold">
+            EDUCATIONAL GUIDE
           </span>
         </div>
 
-        <!-- Chat / Scribe Dispatches -->
-        <div id="chat-messages" class="p-4 space-y-3.5 min-h-[250px] max-h-[380px] overflow-y-auto custom-scroll text-xs">
+        <!-- Chat Stream (Typed on Bond Paper) -->
+        <div id="chat-messages" class="p-4 space-y-3 min-h-[250px] max-h-[380px] overflow-y-auto custom-scroll text-xs">
           <!-- Initial Welcome Dispatch -->
           <div class="flex items-start space-x-2.5">
-            <div class="w-7 h-7 rounded-full bg-ledger-card border border-ledger-green text-ledger-green flex items-center justify-center font-serif font-black text-xs flex-shrink-0 mt-0.5 shadow-sm">
+            <div class="w-7 h-7 rounded-full bg-[#EAF5ED] border-2 border-paper-bankGreen text-paper-bankGreen flex items-center justify-center font-serif font-black text-xs flex-shrink-0 mt-0.5 shadow-sm">
               AI
             </div>
-            <div class="bg-[#121F36] p-3.5 rounded-xl text-slate-200 leading-relaxed max-w-[88%] text-[12px] border border-ledger-border/70 shadow-sm">
-              <span class="font-serif font-bold text-white block mb-1">Memorandum to Account Holder:</span>
-              State what transaction or exchange you require in plain words. I will audit the feasible rails, present risks without bias, and draft a formal Bill of Exchange for your seal.
+            <div class="bg-[#FAF7F0] p-3.5 rounded-2xl rounded-tl-sm text-paper-inkDark leading-relaxed max-w-[88%] text-[12px] border border-paper-border shadow-xs">
+              <span class="font-serif font-bold text-[#12381E] block mb-1">Memorandum to Account Holder:</span>
+              State what transaction or exchange you require in normal words. I will audit available rails, present risks without bias, and draft a formal Bill of Exchange for your seal.
             </div>
           </div>
         </div>
 
-        <!-- Classic Inscribed Prompt Pills -->
-        <div class="px-3 py-2 bg-[#080E1C] border-t border-ledger-border/60 flex gap-1.5 overflow-x-auto no-scrollbar">
-          <button class="chip-prompt whitespace-nowrap text-xs font-mono bg-ledger-surface hover:bg-ledger-card text-ledger-green font-bold border border-ledger-green/50 px-3 py-1.5 rounded-full transition" data-prompt="I want to invest in crypto but I'm new. Where do I start?">
+        <!-- Prompt Pills -->
+        <div class="px-3 py-2 bg-[#F7F3EB] border-t-2 border-paper-border flex gap-1.5 overflow-x-auto no-scrollbar">
+          <button class="chip-prompt whitespace-nowrap text-xs font-mono bg-white hover:bg-[#EAF5ED] text-paper-bankGreen font-bold border border-paper-bankGreen/50 px-3 py-1.5 rounded-full transition shadow-xs" data-prompt="I want to invest in crypto but I'm new. Where do I start?">
             § 1. New to crypto?
           </button>
           
-          <button class="chip-prompt whitespace-nowrap text-xs font-mono bg-ledger-surface hover:bg-ledger-card text-white font-semibold border border-ledger-border px-3 py-1.5 rounded-full transition" data-prompt="Protect my savings from inflation with 200,000 NGN in USDC">
+          <button class="chip-prompt whitespace-nowrap text-xs font-mono bg-white hover:bg-paper-sheet text-paper-inkDark font-semibold border border-paper-border px-3 py-1.5 rounded-full transition shadow-xs" data-prompt="Protect my savings from inflation with 200,000 NGN in USDC">
             § 2. Protect ₦200k in USD
           </button>
           
-          <button class="chip-prompt whitespace-nowrap text-xs font-mono bg-ledger-surface hover:bg-ledger-card text-white font-semibold border border-ledger-border px-3 py-1.5 rounded-full transition" data-prompt="Pay my supplier in China $500">
+          <button class="chip-prompt whitespace-nowrap text-xs font-mono bg-white hover:bg-paper-sheet text-paper-inkDark font-semibold border border-paper-border px-3 py-1.5 rounded-full transition shadow-xs" data-prompt="Pay my supplier in China $500">
             § 3. Foreign Remittance
           </button>
         </div>
 
-        <!-- Inscribed Query Bar -->
-        <div class="p-3 bg-ledger-ink border-t border-ledger-border flex items-center space-x-2">
-          <input id="chat-input" type="text" placeholder="Inscribe your intent (e.g. Convert ₦200,000 to USDC)..." class="flex-1 bg-ledger-surface text-xs text-white placeholder-slate-400 px-4 py-2.5 rounded-full border border-ledger-border focus:outline-none focus:border-ledger-green transition font-mono">
-          <button id="btn-send-chat" class="w-9 h-9 rounded-full seal-pill-green flex items-center justify-center flex-shrink-0 font-bold shadow">
+        <!-- Chat Input Bar -->
+        <div class="p-3 bg-white border-t-2 border-paper-border flex items-center space-x-2">
+          <input id="chat-input" type="text" placeholder="State your intent (e.g. Convert ₦200,000 to USDC)..." class="flex-1 bg-[#F9F6EE] text-xs text-paper-inkDark placeholder-paper-inkMuted px-4 py-2.5 rounded-full border border-paper-border focus:outline-none focus:border-paper-bankGreen transition font-mono">
+          <button id="btn-send-chat" class="w-9 h-9 rounded-full bg-[#1ED760] hover:bg-[#16A34A] text-slate-950 flex items-center justify-center flex-shrink-0 font-bold shadow">
             &rarr;
           </button>
         </div>
@@ -241,111 +311,111 @@
 
     </main>
 
-    <!-- Bottom Navigation Dock -->
-    <nav class="absolute bottom-0 left-0 right-0 h-16 bg-[#0B1424] border-t-2 border-ledger-border flex justify-around items-center px-6 z-20">
-      <button class="flex flex-col items-center space-y-0.5 text-ledger-green font-serif font-bold text-xs">
+    <!-- Bottom Navigation Bar -->
+    <nav class="absolute bottom-0 left-0 right-0 h-16 bg-paper-sheet border-t-2 border-paper-border flex justify-around items-center px-6 z-20 shadow-md">
+      <button class="flex flex-col items-center space-y-0.5 text-paper-bankGreen font-serif font-bold text-xs">
         <span class="text-sm">🏛️</span>
         <span>Passbook</span>
       </button>
 
-      <button id="nav-btn-history" class="flex flex-col items-center space-y-0.5 text-ledger-muted hover:text-white transition font-serif text-xs">
+      <button id="nav-btn-history" class="flex flex-col items-center space-y-0.5 text-paper-inkMuted hover:text-paper-inkDark transition font-serif text-xs">
         <span class="text-sm">📜</span>
         <span>General Ledger</span>
       </button>
 
-      <button id="nav-btn-limits" class="flex flex-col items-center space-y-0.5 text-ledger-muted hover:text-white transition font-serif text-xs">
+      <button id="nav-btn-limits" class="flex flex-col items-center space-y-0.5 text-paper-inkMuted hover:text-paper-inkDark transition font-serif text-xs">
         <span class="text-sm">⚖️</span>
         <span>Folio Tiers</span>
       </button>
     </nav>
 
-    <!-- ================= 3. BILL OF EXCHANGE EXECUTION & PIN SEAL ================= -->
-    <div id="modal-pin" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-      <div class="bg-ledger-surface border-2 border-ledger-border rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-2xl">
-        <div class="text-center border-b border-ledger-border pb-3">
-          <div class="w-11 h-11 rounded-full border-2 border-ledger-green bg-ledger-ink text-ledger-green flex items-center justify-center mx-auto mb-2 font-serif font-black text-lg">
+    <!-- ================= 3. BILL OF EXCHANGE & PIN CONFIRMATION MODAL ================= -->
+    <div id="modal-pin" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+      <div class="bg-paper-sheet border-2 border-paper-border rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-2xl">
+        <div class="text-center border-b border-paper-border pb-3">
+          <div class="w-11 h-11 rounded-full border-2 border-paper-bankGreen bg-[#EAF5ED] text-paper-bankGreen flex items-center justify-center mx-auto mb-2 font-serif font-black text-lg">
             §
           </div>
-          <h3 class="font-serif font-bold text-lg text-white">Affix Secret Countersign</h3>
-          <p class="text-xs text-ledger-muted font-mono mt-0.5">Enter 4-digit PIN to endorse and execute this Indenture.</p>
+          <h3 class="font-serif font-bold text-lg text-paper-inkDark">Affix Secret Countersign</h3>
+          <p class="text-xs text-paper-inkMuted font-mono mt-0.5">Enter 4-digit PIN to endorse and execute this Indenture.</p>
         </div>
 
         <!-- 4 PIN Wells -->
         <div class="flex justify-center space-x-3 my-2">
-          <input type="password" maxlength="1" class="pin-digit w-12 h-14 text-center text-2xl font-mono font-bold bg-ledger-ink border-2 border-ledger-border rounded-xl text-ledger-green focus:outline-none focus:border-ledger-green" autofocus>
-          <input type="password" maxlength="1" class="pin-digit w-12 h-14 text-center text-2xl font-mono font-bold bg-ledger-ink border-2 border-ledger-border rounded-xl text-ledger-green focus:outline-none focus:border-ledger-green">
-          <input type="password" maxlength="1" class="pin-digit w-12 h-14 text-center text-2xl font-mono font-bold bg-ledger-ink border-2 border-ledger-border rounded-xl text-ledger-green focus:outline-none focus:border-ledger-green">
-          <input type="password" maxlength="1" class="pin-digit w-12 h-14 text-center text-2xl font-mono font-bold bg-ledger-ink border-2 border-ledger-border rounded-xl text-ledger-green focus:outline-none focus:border-ledger-green">
+          <input type="password" maxlength="1" class="pin-digit w-12 h-14 text-center text-2xl font-mono font-bold bg-white border-2 border-paper-border rounded-xl text-paper-bankGreen focus:outline-none focus:border-paper-bankGreen shadow-xs" autofocus>
+          <input type="password" maxlength="1" class="pin-digit w-12 h-14 text-center text-2xl font-mono font-bold bg-white border-2 border-paper-border rounded-xl text-paper-bankGreen focus:outline-none focus:border-paper-bankGreen shadow-xs">
+          <input type="password" maxlength="1" class="pin-digit w-12 h-14 text-center text-2xl font-mono font-bold bg-white border-2 border-paper-border rounded-xl text-paper-bankGreen focus:outline-none focus:border-paper-bankGreen shadow-xs">
+          <input type="password" maxlength="1" class="pin-digit w-12 h-14 text-center text-2xl font-mono font-bold bg-white border-2 border-paper-border rounded-xl text-paper-bankGreen focus:outline-none focus:border-paper-bankGreen shadow-xs">
         </div>
 
         <div id="pin-progress" class="hidden text-center py-2 space-y-1.5 font-mono">
-          <div class="inline-block animate-spin w-5 h-5 border-2 border-ledger-green border-t-transparent rounded-full"></div>
-          <p class="text-xs text-ledger-green font-bold">Posting debit & credit entries to double-entry ledger...</p>
+          <div class="inline-block animate-spin w-5 h-5 border-2 border-paper-bankGreen border-t-transparent rounded-full"></div>
+          <p class="text-xs text-paper-bankGreen font-bold">Posting debit &amp; credit entries to double-entry ledger...</p>
         </div>
 
-        <div id="pin-error" class="text-xs text-rose-400 font-mono text-center hidden"></div>
+        <div id="pin-error" class="text-xs text-rose-600 font-mono text-center hidden"></div>
 
-        <div class="flex gap-2.5 pt-2">
-          <button id="btn-cancel-pin" class="flex-1 bg-ledger-card hover:bg-ledger-border text-slate-300 text-xs font-bold py-3 rounded-full transition">
+        <div class="flex gap-2.5 pt-2 font-mono">
+          <button id="btn-cancel-pin" class="flex-1 bg-white hover:bg-paper-sheet border border-paper-border text-paper-inkDark text-xs font-bold py-3 rounded-full transition shadow-xs">
             Dismiss
           </button>
-          <button id="btn-submit-pin" class="flex-1 seal-pill-green text-xs font-bold py-3 rounded-full">
-            Endorse & Settle
+          <button id="btn-submit-pin" class="flex-1 bg-[#1ED760] hover:bg-[#16A34A] text-slate-950 font-bold text-xs py-3 rounded-full shadow transition">
+            Endorse &amp; Settle
           </button>
         </div>
       </div>
     </div>
 
     <!-- ================= 4. DEPOSIT INDENTURE MODAL ================= -->
-    <div id="modal-deposit" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-      <div class="bg-ledger-surface border-2 border-ledger-border rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-2xl">
-        <div class="border-b border-ledger-border pb-2.5">
-          <h3 class="font-serif font-bold text-base text-white">Deposit Inward Specie (NGN)</h3>
-          <p class="text-[11px] text-ledger-muted font-mono">Record instant bank deposit upon the central ledger.</p>
+    <div id="modal-deposit" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+      <div class="bg-paper-sheet border-2 border-paper-border rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-2xl">
+        <div class="border-b border-paper-border pb-2.5">
+          <h3 class="font-serif font-bold text-base text-paper-inkDark">Deposit Inward Specie (NGN)</h3>
+          <p class="text-[11px] text-paper-inkMuted font-mono">Record instant bank deposit upon the central ledger.</p>
         </div>
         
         <div class="space-y-2 pt-1 font-mono">
-          <button class="btn-deposit-preset w-full text-left p-3 rounded-xl bg-ledger-ink hover:bg-ledger-card border border-ledger-border flex justify-between items-center transition" data-amount="5000000">
+          <button class="btn-deposit-preset w-full text-left p-3 rounded-xl bg-white hover:bg-[#EAF5ED] border border-paper-border flex justify-between items-center transition shadow-xs" data-amount="5000000">
             <div>
-              <span class="text-xs font-bold text-white block">₦50,000.00</span>
-              <span class="text-[9px] text-ledger-muted">Folio Tier I Safe Entry</span>
+              <span class="text-xs font-bold text-paper-inkDark block">₦50,000.00</span>
+              <span class="text-[9px] text-paper-inkMuted">Folio Tier I Safe Entry</span>
             </div>
-            <span class="text-ledger-green font-bold">&rarr;</span>
+            <span class="text-paper-bankGreen font-bold">&rarr;</span>
           </button>
           
-          <button class="btn-deposit-preset w-full text-left p-3 rounded-xl bg-ledger-ink hover:bg-ledger-card border border-ledger-border flex justify-between items-center transition" data-amount="20000000">
+          <button class="btn-deposit-preset w-full text-left p-3 rounded-xl bg-white hover:bg-[#EAF5ED] border border-paper-border flex justify-between items-center transition shadow-xs" data-amount="20000000">
             <div>
-              <span class="text-xs font-bold text-white block">₦200,000.00</span>
-              <span class="text-[9px] text-ledger-green font-bold">Standard Folio Entry (Tier II)</span>
+              <span class="text-xs font-bold text-paper-inkDark block">₦200,000.00</span>
+              <span class="text-[9px] text-paper-bankGreen font-bold">Standard Folio Entry (Tier II)</span>
             </div>
-            <span class="text-ledger-green font-bold">&rarr;</span>
+            <span class="text-paper-bankGreen font-bold">&rarr;</span>
           </button>
 
-          <button class="btn-deposit-preset w-full text-left p-3 rounded-xl bg-ledger-ink hover:bg-ledger-card border border-ledger-border flex justify-between items-center transition" data-amount="50000000">
+          <button class="btn-deposit-preset w-full text-left p-3 rounded-xl bg-white hover:bg-[#EAF5ED] border border-paper-border flex justify-between items-center transition shadow-xs" data-amount="50000000">
             <div>
-              <span class="text-xs font-bold text-white block">₦500,000.00</span>
-              <span class="text-[9px] text-ledger-muted">High Specie Volume</span>
+              <span class="text-xs font-bold text-paper-inkDark block">₦500,000.00</span>
+              <span class="text-[9px] text-paper-inkMuted">High Specie Volume</span>
             </div>
-            <span class="text-ledger-green font-bold">&rarr;</span>
+            <span class="text-paper-bankGreen font-bold">&rarr;</span>
           </button>
         </div>
 
-        <button id="btn-close-deposit" class="w-full bg-ledger-card text-slate-300 text-xs font-mono font-bold py-2.5 rounded-full mt-2">Close Folio</button>
+        <button id="btn-close-deposit" class="w-full bg-white border border-paper-border text-paper-inkMuted text-xs font-mono font-bold py-2.5 rounded-full mt-2 shadow-xs">Close Folio</button>
       </div>
     </div>
 
     <!-- ================= 5. THE GENERAL LEDGER FOLIO DRAWER ================= -->
-    <div id="drawer-history" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-end justify-center p-0 hidden">
-      <div class="bg-ledger-surface border-t-2 border-ledger-border rounded-t-3xl w-full max-w-md max-h-[85vh] p-6 flex flex-col shadow-2xl">
-        <div class="flex justify-between items-center pb-3 border-b-2 border-ledger-border">
+    <div id="drawer-history" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-end justify-center p-0 hidden">
+      <div class="bg-paper-sheet border-t-2 border-paper-border rounded-t-3xl w-full max-w-md max-h-[85vh] p-6 flex flex-col shadow-2xl">
+        <div class="flex justify-between items-center pb-3 border-b-2 border-paper-border">
           <div>
-            <h3 class="font-serif font-bold text-base text-white">General Accounting Ledger</h3>
-            <p class="text-[10px] text-ledger-green font-mono uppercase font-bold">&Sigma; Debits &equiv; &Sigma; Credits &bull; Balanced Folio</p>
+            <h3 class="font-serif font-bold text-base text-paper-inkDark">General Accounting Ledger</h3>
+            <p class="text-[10px] text-paper-bankGreen font-mono uppercase font-bold">&Sigma; Debits &equiv; &Sigma; Credits &bull; Balanced Folio</p>
           </div>
-          <button id="btn-close-history" class="text-slate-300 hover:text-white text-xs font-mono bg-ledger-card px-3 py-1 rounded-full border border-ledger-border">Done</button>
+          <button id="btn-close-history" class="text-paper-inkDark text-xs font-mono bg-white px-3 py-1 rounded-full border border-paper-border font-bold">Done</button>
         </div>
 
-        <div id="history-items-list" class="flex-1 overflow-y-auto custom-scroll divide-y divide-ledger-border/60 py-2 space-y-2 font-mono">
+        <div id="history-items-list" class="flex-1 overflow-y-auto custom-scroll divide-y divide-paper-border/60 py-2 space-y-2 font-mono">
           <!-- Populated dynamically -->
         </div>
       </div>
@@ -425,7 +495,7 @@
           document.getElementById('secondary-balance-display').innerText = `[Dr.] Value: ${ngnBal} NGN in Local Passbook`;
         } else {
           document.getElementById('total-balance-display').innerText = ngnBal;
-          document.getElementById('secondary-balance-display').innerText = '[Dr.] Book Value: $328.94 USD • Single Reconciled Balance';
+          document.getElementById('secondary-balance-display').innerText = 'FIVE HUNDRED THOUSAND NAIRA • EQUIV. $328.94 USD';
         }
       } catch (err) {
         console.error('Failed to refresh balances:', err);
@@ -445,7 +515,7 @@
       // User Dispatch Bubble (Royal Blue Seal Style)
       chatBox.innerHTML += `
         <div class="flex items-start space-x-2.5 justify-end">
-          <div class="bg-ledger-blue text-white font-medium p-3.5 rounded-xl rounded-tr-none text-xs leading-relaxed max-w-[85%] shadow border border-ledger-blueSoft">
+          <div class="bg-[#2563EB] text-white font-medium p-3 rounded-xl rounded-tr-none text-xs leading-relaxed max-w-[85%] shadow border border-[#1D4ED8]">
             ${escapeHtml(text)}
           </div>
         </div>
@@ -456,8 +526,8 @@
       // Scribe Thinking Indicator
       const typingId = `typing-${Date.now()}`;
       chatBox.innerHTML += `
-        <div id="${typingId}" class="flex items-center space-x-2 text-ledger-green font-mono text-xs py-1">
-          <span class="inline-block animate-spin">§</span>
+        <div id="${typingId}" class="flex items-center space-x-2 text-paper-bankGreen font-mono text-xs py-1">
+          <span class="inline-block animate-spin font-serif font-bold text-sm">§</span>
           <span>Scribe auditing rails and calculating rates...</span>
         </div>
       `;
@@ -478,7 +548,7 @@
         renderAiResponse(data);
       } catch (err) {
         document.getElementById(typingId)?.remove();
-        chatBox.innerHTML += `<div class="text-xs text-rose-400 font-mono">Failed to communicate with Scribe server.</div>`;
+        chatBox.innerHTML += `<div class="text-xs text-rose-600 font-mono">Failed to communicate with Scribe server.</div>`;
       }
     }
 
@@ -486,34 +556,34 @@
       const chatBox = document.getElementById('chat-messages');
       let html = `
         <div class="flex items-start space-x-2.5">
-          <div class="w-7 h-7 rounded-full bg-ledger-card border border-ledger-green text-ledger-green flex items-center justify-center font-serif font-black text-xs flex-shrink-0 mt-0.5 shadow-sm">
+          <div class="w-7 h-7 rounded-full bg-[#EAF5ED] border-2 border-paper-bankGreen text-paper-bankGreen flex items-center justify-center font-serif font-black text-xs flex-shrink-0 mt-0.5 shadow-sm">
             AI
           </div>
           <div class="space-y-3 max-w-[90%]">
-            <div class="bg-[#121F36] p-3.5 rounded-xl text-slate-100 leading-relaxed text-xs border border-ledger-border shadow-sm">
+            <div class="bg-white p-3.5 rounded-xl text-paper-inkDark leading-relaxed text-xs border border-paper-border shadow-xs">
               ${formatMarkdownText(data.message)}
             </div>
       `;
 
-      // Render Options (Classic Mercantile Indentures)
+      // Render Options (Mercantile Indentures)
       if (data.options && data.options.length > 0) {
         html += `<div class="space-y-2 mt-1">`;
         data.options.forEach(opt => {
           const badgeColor = opt.suitableForBeginner
-            ? 'bg-ledger-green/15 text-ledger-green border-ledger-green/40'
-            : 'bg-amber-500/15 text-amber-300 border-amber-500/40';
+            ? 'bg-[#EAF5ED] text-paper-bankGreen border-paper-bankGreen/40'
+            : 'bg-amber-100 text-amber-800 border-amber-300';
 
           html += `
-            <div class="p-3.5 rounded-xl bg-ledger-ink border border-ledger-border hover:border-ledger-green/60 transition">
+            <div class="p-3.5 rounded-xl bg-[#FAF8F2] border border-paper-border hover:border-paper-bankGreen transition shadow-xs">
               <div class="flex justify-between items-center mb-1">
-                <span class="font-serif font-bold text-white text-xs">${opt.title}</span>
-                <span class="text-[9px] font-mono px-2 py-0.5 rounded-full border ${badgeColor}">
+                <span class="font-serif font-bold text-paper-inkDark text-xs">${opt.title}</span>
+                <span class="text-[9px] font-mono px-2 py-0.5 rounded-full border ${badgeColor} font-bold">
                   ${opt.suitableForBeginner ? 'Folio Safe' : 'Specialized'}
                 </span>
               </div>
-              <p class="text-[11px] text-slate-300 leading-normal font-sans">${opt.shortDescription}</p>
-              <div class="mt-2 text-[10px] font-mono font-bold text-ledger-green">Nominal Yield: ${opt.typicalReturnRange}</div>
-              ${opt.unsuitableReason ? `<div class="mt-1 text-[10px] font-mono text-amber-300">⚠️ ${opt.unsuitableReason}</div>` : ''}
+              <p class="text-[11px] text-paper-inkMuted leading-normal font-sans">${opt.shortDescription}</p>
+              <div class="mt-2 text-[10px] font-mono font-bold text-paper-bankGreen">Nominal Yield: ${opt.typicalReturnRange}</div>
+              ${opt.unsuitableReason ? `<div class="mt-1 text-[10px] font-mono text-amber-800 bg-amber-50 p-2 rounded-lg border border-amber-200">⚠️ ${opt.unsuitableReason}</div>` : ''}
             </div>
           `;
         });
@@ -526,55 +596,55 @@
         pendingPlanToConfirm = plan;
 
         html += `
-          <div class="rounded-2xl p-4.5 bg-[#0B1526] border-2 border-ledger-green shadow-xl space-y-3 relative">
+          <div class="rounded-2xl p-4.5 bg-[#FAF7F0] border-2 border-paper-bankGreen shadow-md space-y-3 relative">
             <!-- Top Bill of Exchange Banner -->
-            <div class="flex justify-between items-center border-b-2 border-ledger-border pb-2.5">
+            <div class="flex justify-between items-center border-b border-[#23733A]/30 pb-2">
               <div>
-                <span class="text-[9px] font-mono uppercase tracking-widest text-ledger-green font-bold block">MEMORANDUM OF EXCHANGE</span>
-                <h4 class="font-serif font-bold text-white text-sm">${plan.title}</h4>
+                <span class="text-[9px] font-mono uppercase tracking-widest text-paper-bankGreen font-bold block">MEMORANDUM OF EXCHANGE</span>
+                <h4 class="font-serif font-bold text-paper-inkDark text-sm">${plan.title}</h4>
               </div>
-              <span class="text-[9px] font-mono text-amber-300 bg-amber-950/60 border border-amber-500/40 px-2 py-0.5 rounded-full font-bold">
+              <span class="text-[9px] font-mono text-amber-800 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full font-bold">
                 Sight: 60s TTL
               </span>
             </div>
 
             <!-- Sum to Deliver & Receive -->
-            <div class="bg-ledger-ink p-3 rounded-xl border border-ledger-border font-mono text-xs flex justify-between items-center">
+            <div class="bg-white p-3 rounded-xl border border-paper-border font-mono text-xs flex justify-between items-center shadow-xs">
               <div>
-                <span class="text-[9px] text-ledger-muted block uppercase">Sum to Deduct</span>
-                <span class="text-white text-sm font-bold">₦${Number(plan.fromAmount).toLocaleString()}</span>
+                <span class="text-[9px] text-paper-inkMuted block uppercase font-bold">Sum to Deduct</span>
+                <span class="text-paper-inkDark text-sm font-bold">₦${Number(plan.fromAmount).toLocaleString()}</span>
               </div>
-              <span class="text-ledger-green text-sm">&rarr;</span>
+              <span class="text-paper-bankGreen text-base font-bold">&rarr;</span>
               <div class="text-right">
-                <span class="text-[9px] text-ledger-muted block uppercase">Sum to Credit</span>
-                <span class="text-ledger-green text-sm font-bold">$${plan.toAmountEstimated} ${plan.toCurrency}</span>
+                <span class="text-[9px] text-paper-inkMuted block uppercase font-bold">Sum to Credit</span>
+                <span class="text-paper-bankGreen text-sm font-bold">$${plan.toAmountEstimated} ${plan.toCurrency}</span>
               </div>
             </div>
 
             <!-- Ledger Particulars Grid -->
-            <div class="grid grid-cols-3 gap-1.5 text-center text-[10px] font-mono py-1 bg-ledger-surface/60 rounded-xl border border-ledger-border/60">
+            <div class="grid grid-cols-3 gap-1.5 text-center text-[10px] font-mono py-1.5 bg-white rounded-xl border border-paper-border shadow-xs">
               <div>
-                <span class="text-ledger-muted block">Exchange Rate</span>
-                <span class="font-bold text-white">${plan.rate}</span>
+                <span class="text-paper-inkMuted block">Exchange Rate</span>
+                <span class="font-bold text-paper-inkDark">${plan.rate}</span>
               </div>
               <div>
-                <span class="text-ledger-muted block">Stamp Duty (0.25%)</span>
-                <span class="font-bold text-white">₦${plan.fee}</span>
+                <span class="text-paper-inkMuted block">Commission</span>
+                <span class="font-bold text-paper-inkDark">₦${plan.fee} (0.25%)</span>
               </div>
               <div>
-                <span class="text-ledger-muted block">Clearing Sight</span>
-                <span class="font-bold text-ledger-green">~25s</span>
+                <span class="text-paper-inkMuted block">Clearing Sight</span>
+                <span class="font-bold text-paper-bankGreen">~25s</span>
               </div>
             </div>
 
             <!-- Covenant & Risk Warning -->
-            <div class="bg-amber-950/40 border border-amber-500/40 rounded-xl p-2.5 text-[10px] text-amber-200 font-sans leading-tight">
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-[10px] text-amber-900 font-sans leading-tight">
               ⚠️ <strong>Covenant of Risk:</strong> Specie values fluctuate with market tides. Capital is at risk. Exchange settled through audited custodial partner reserves.
             </div>
 
             <!-- Affirm Seal Button -->
-            <button onclick="openPinModal('${plan.planId}')" class="w-full seal-pill-green py-3.5 rounded-full text-xs font-bold font-mono uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-lg">
-              <span>Affix Seal & Execute Exchange</span>
+            <button onclick="openPinModal('${plan.planId}')" class="w-full bg-[#1ED760] hover:bg-[#16A34A] text-slate-950 hover:text-white py-3 rounded-full text-xs font-bold font-mono uppercase tracking-wider flex items-center justify-center gap-1.5 shadow transition">
+              <span>Affix Seal &amp; Execute Exchange</span>
             </button>
           </div>
         `;
@@ -591,7 +661,7 @@
 
     function formatMarkdownText(text) {
       return text
-        .replace(/\*\*(.*?)\*\*/g, '<strong class="text-white font-bold">$1</strong>')
+        .replace(/\*\*(.*?)\*\*/g, '<strong class="text-paper-inkDark font-bold">$1</strong>')
         .replace(/\n\n/g, '<br><br>')
         .replace(/\n/g, '<br>');
     }
@@ -662,20 +732,20 @@
         const chatBox = document.getElementById('chat-messages');
         chatBox.innerHTML += `
           <div class="flex items-start space-x-2.5">
-            <div class="w-7 h-7 rounded-full bg-ledger-green text-black flex items-center justify-center font-bold text-xs flex-shrink-0 mt-0.5">
+            <div class="w-7 h-7 rounded-full bg-[#EAF5ED] border-2 border-paper-bankGreen text-paper-bankGreen flex items-center justify-center font-bold text-xs flex-shrink-0 mt-0.5">
               ✓
             </div>
-            <div class="bg-ledger-card border-2 border-ledger-green p-4 rounded-xl text-xs space-y-2 max-w-[90%] shadow-lg">
+            <div class="bg-white border-2 border-paper-bankGreen p-4 rounded-xl text-xs space-y-2 max-w-[90%] shadow-md">
               <div class="flex items-center justify-between">
-                <span class="font-serif font-bold text-white text-sm">Indenture Executed & Inscribed</span>
-                <span class="text-[9px] font-mono font-bold text-ledger-green bg-ledger-green/10 border border-ledger-green/40 px-2 py-0.5 rounded-full">CONFIRMED</span>
+                <span class="font-serif font-bold text-paper-inkDark text-sm">Indenture Executed &amp; Inscribed</span>
+                <span class="text-[9px] font-mono font-bold text-paper-bankGreen bg-[#EAF5ED] border border-paper-bankGreen/40 px-2 py-0.5 rounded-full">CONFIRMED</span>
               </div>
-              <p class="text-xs text-slate-300 leading-relaxed font-sans">
+              <p class="text-xs text-paper-inkMuted leading-relaxed font-sans">
                 Escrow hold liquidated &bull; Currency exchanged via partner rail &bull; USDC credited to your Vault Folio.
               </p>
-              <div class="pt-2 border-t border-ledger-border flex justify-between items-center font-mono text-xs">
-                <span class="text-ledger-muted">Vault Balance:</span>
-                <span class="text-ledger-green font-bold">${data.updatedBalances.USDC}</span>
+              <div class="pt-2 border-t border-paper-border flex justify-between items-center font-mono text-xs">
+                <span class="text-paper-inkMuted">Vault Balance:</span>
+                <span class="text-paper-bankGreen font-bold">${data.updatedBalances.USDC}</span>
               </div>
             </div>
           </div>
@@ -743,31 +813,31 @@
       const drawer = document.getElementById('drawer-history');
       const list = document.getElementById('history-items-list');
       drawer.classList.remove('hidden');
-      list.innerHTML = `<div class="text-xs text-ledger-muted font-mono py-6 text-center">Auditing General Ledger Folio...</div>`;
+      list.innerHTML = `<div class="text-xs text-paper-inkMuted font-mono py-6 text-center">Auditing General Ledger Folio...</div>`;
 
       try {
         const res = await fetch(`${API_URL}/transactions?userId=${currentUser.id}`);
         const data = await res.json();
         
         if (!data.transactions || data.transactions.length === 0) {
-          list.innerHTML = `<div class="text-xs text-ledger-muted font-mono py-6 text-center">No journal entries inscribed yet.</div>`;
+          list.innerHTML = `<div class="text-xs text-paper-inkMuted font-mono py-6 text-center">No journal entries inscribed yet.</div>`;
           return;
         }
 
         list.innerHTML = data.transactions.map(tx => `
           <div class="py-3 text-xs space-y-1">
             <div class="flex justify-between items-center">
-              <span class="font-serif font-bold text-white text-xs tracking-tight">${tx.description}</span>
-              <span class="text-[9px] font-mono text-ledger-green font-bold bg-ledger-green/10 border border-ledger-green/30 px-2 py-0.5 rounded-full">${tx.reference}</span>
+              <span class="font-serif font-bold text-paper-inkDark text-xs tracking-tight">${tx.description}</span>
+              <span class="text-[9px] font-mono text-paper-bankGreen font-bold bg-[#EAF5ED] border border-paper-bankGreen/40 px-2 py-0.5 rounded-full">${tx.reference}</span>
             </div>
-            <div class="text-[11px] text-ledger-muted flex justify-between font-mono">
+            <div class="text-[11px] text-paper-inkMuted flex justify-between font-mono">
               <span>${new Date(tx.createdAt).toLocaleTimeString()}</span>
               <span>${tx.entries.length} Balanced Journal Legs</span>
             </div>
           </div>
         `).join('');
       } catch (err) {
-        list.innerHTML = `<div class="text-xs text-rose-400 font-mono py-3">Failed to inspect ledger records.</div>`;
+        list.innerHTML = `<div class="text-xs text-rose-600 font-mono py-3">Failed to inspect ledger records.</div>`;
       }
     }
 
