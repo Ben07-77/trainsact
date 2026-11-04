@@ -3,31 +3,34 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>trAInsact — One Balance. Any Currency.</title>
+  <title>trAInsact — The Ledger of Universal Exchange</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,800;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
       theme: {
         extend: {
           fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
             sans: ['"Plus Jakarta Sans"', 'sans-serif'],
             mono: ['"JetBrains Mono"', 'monospace'],
           },
           colors: {
-            spotify: {
-              black: '#0A0F1D',      // Rich dark navy-black
-              card: '#131B2E',       // Clean card surface
-              cardHover: '#1B253D',  // Subtle hover card
-              border: '#23304B',     // Soft clean border
-              green: '#1ED760',      // Signature Spotify Lime Green
-              greenHover: '#1fdf64', // Brighter lime
-              blue: '#2563EB',       // Rich Royal Blue
-              blueSoft: '#1D4ED8',
-              muted: '#94A3B8',      // Soft clean secondary text
-              light: '#F8FAFC'
+            ledger: {
+              ink: '#070D18',        // Deepest fountain-pen navy black
+              surface: '#0F1A2E',    // Rich dark folio paper
+              card: '#16233B',       // Bound passbook surface
+              border: '#2A3C5E',     // Ledger rule lines
+              borderRed: '#7F1D1D',  // Classic red accounting ruling line
+              green: '#1ED760',      // Banker's verification green / seal
+              greenLight: '#22C55E',
+              blue: '#2563EB',       // Official Bank Seal Blue
+              blueSoft: '#3B82F6',
+              white: '#FFFFFF',
+              parchment: '#F1ECE1',  // Vintage warm paper tone
+              muted: '#94A3B8'
             }
           }
         }
@@ -36,7 +39,7 @@
   </script>
   <style>
     body {
-      background-color: #060A13;
+      background-color: #070D18;
       color: #FFFFFF;
       -webkit-font-smoothing: antialiased;
     }
@@ -44,279 +47,305 @@
       width: 4px;
     }
     .custom-scroll::-webkit-scrollbar-thumb {
-      background: #23304B;
-      border-radius: 9999px;
+      background: #2A3C5E;
+      border-radius: 4px;
     }
-    .btn-spotify-green {
+    /* Accounting double underline for reconciled totals */
+    .accounting-double-line {
+      border-bottom: 3px double #1ED760;
+    }
+    .ledger-ruling {
+      background-image: linear-gradient(to bottom, rgba(42, 60, 94, 0.4) 1px, transparent 1px);
+      background-size: 100% 28px;
+    }
+    .seal-pill-green {
       background-color: #1ED760;
-      color: #000000;
+      color: #070D18;
       font-weight: 700;
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: all 0.2s ease;
     }
-    .btn-spotify-green:hover {
-      background-color: #22e66b;
-      transform: scale(1.02);
+    .seal-pill-green:hover {
+      background-color: #24eb6c;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(30, 215, 96, 0.3);
     }
-    .btn-spotify-green:active {
-      transform: scale(0.98);
-    }
-    .btn-spotify-blue {
+    .seal-pill-blue {
       background-color: #2563EB;
       color: #FFFFFF;
       font-weight: 600;
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: all 0.2s ease;
     }
-    .btn-spotify-blue:hover {
+    .seal-pill-blue:hover {
       background-color: #3B82F6;
-      transform: scale(1.02);
+      transform: translateY(-1px);
     }
   </style>
 </head>
-<body class="flex justify-center min-h-screen bg-[#060A13] text-white font-sans p-0 sm:p-5">
+<body class="flex justify-center min-h-screen bg-[#070D18] text-white font-sans p-0 sm:p-5">
 
-  <!-- Mobile Frame Container (Clean Spotify-style Shell) -->
-  <div class="w-full max-w-md bg-spotify-black sm:rounded-[32px] border border-spotify-border/60 shadow-[0_20px_60px_rgba(0,0,0,0.8)] flex flex-col h-screen sm:h-[900px] overflow-hidden relative">
+  <!-- Mobile Ledger Shell -->
+  <div class="w-full max-w-md bg-ledger-ink sm:rounded-[28px] border-2 border-ledger-border/80 shadow-[0_25px_70px_rgba(0,0,0,0.85)] flex flex-col h-screen sm:h-[915px] overflow-hidden relative">
 
-    <!-- App Header -->
-    <header class="px-5 py-4 border-b border-spotify-border/40 bg-spotify-black/95 backdrop-blur flex justify-between items-center z-20">
+    <!-- Header: Classic Banking Exchange House -->
+    <header class="px-5 py-3.5 border-b-2 border-ledger-border bg-[#0B1424] flex justify-between items-center z-20">
       <div class="flex items-center space-x-2.5">
-        <!-- Logo Mark: Lime Green & Blue Accent -->
-        <div class="w-8 h-8 rounded-full bg-spotify-green flex items-center justify-center font-extrabold text-black text-sm shadow-md">
-          <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14.5v-9l6 4.5-6 4.5z"/></svg>
+        <!-- Banker's Seal Logo -->
+        <div class="w-8 h-8 rounded-full border-2 border-ledger-green bg-[#070D18] flex items-center justify-center text-ledger-green shadow-sm">
+          <span class="font-serif font-black text-sm tracking-tighter">§</span>
         </div>
         <div>
-          <h1 class="text-base font-extrabold tracking-tight leading-none text-white">
-            tr<span class="text-spotify-green">AI</span>nsact
+          <h1 class="font-serif font-bold text-base tracking-tight leading-none text-white">
+            tr<span class="text-ledger-green italic">AI</span>nsact
           </h1>
-          <p class="text-[11px] text-spotify-muted font-medium mt-0.5">One balance. Any currency.</p>
+          <p class="text-[9px] font-mono tracking-widest uppercase text-ledger-muted mt-0.5">
+            EST. 2026 &bull; GENERAL LEDGER & RAILS
+          </p>
         </div>
       </div>
 
-      <!-- KYC Tier Pill -->
-      <button id="btn-kyc-modal" class="text-xs bg-spotify-card hover:bg-spotify-cardHover border border-spotify-border px-3 py-1.5 rounded-full text-white font-medium flex items-center gap-1.5 transition">
-        <span class="w-2 h-2 rounded-full bg-spotify-green"></span>
-        <span id="label-kyc-tier">Tier 2 Verified</span>
-      </button>
+      <!-- Verified Folio Stamp -->
+      <div class="flex items-center space-x-2">
+        <button id="btn-kyc-modal" class="text-[10px] font-mono bg-ledger-surface border border-ledger-green/60 text-ledger-green px-2.5 py-1 rounded-full flex items-center gap-1.5 shadow-sm">
+          <span class="w-1.5 h-1.5 rounded-full bg-ledger-green animate-pulse"></span>
+          <span id="label-kyc-tier" class="font-bold">FOLIO TIER II</span>
+        </button>
+      </div>
     </header>
 
-    <!-- Main Content Feed -->
+    <!-- Main Passbook Feed -->
     <main class="flex-1 overflow-y-auto custom-scroll p-4 space-y-4 pb-24">
 
-      <!-- ================= 1. PREMIUM BALANCE CARD ================= -->
-      <div class="rounded-3xl p-6 bg-gradient-to-b from-spotify-card to-[#0E1626] border border-spotify-border/80 shadow-lg relative">
-        <div class="flex justify-between items-center mb-1">
-          <span class="text-xs font-semibold uppercase tracking-wider text-spotify-muted">Total Balance</span>
-          <button id="btn-toggle-currency" class="text-xs font-semibold text-spotify-green hover:underline flex items-center gap-1">
+      <!-- ================= 1. THE MERCHANT'S PASSBOOK (BALANCE FOLIO) ================= -->
+      <div class="rounded-2xl p-5 bg-gradient-to-b from-ledger-surface to-ledger-card border-2 border-ledger-border shadow-xl relative">
+        
+        <!-- Header Ruling of Passbook -->
+        <div class="flex justify-between items-center pb-2.5 border-b border-ledger-border/70 text-[10px] font-mono text-ledger-muted uppercase tracking-wider">
+          <div class="flex items-center space-x-1.5">
+            <span class="text-ledger-green">№ 4092-B</span>
+            <span>&bull;</span>
+            <span>ACCOUNT OF FOLAKE ADEYEMI</span>
+          </div>
+          <button id="btn-toggle-currency" class="text-ledger-green hover:underline font-bold text-[11px] flex items-center gap-1">
             <span id="toggle-currency-label">View in USD</span>
             <span>&rarr;</span>
           </button>
         </div>
 
-        <!-- Big Clean Amount -->
-        <div class="my-1.5">
-          <h2 id="total-balance-display" class="text-4xl font-extrabold tracking-tight text-white">
-            ₦500,000.00
-          </h2>
-          <p id="secondary-balance-display" class="text-xs font-medium text-spotify-muted mt-1">
-            ≈ $328.94 USD
+        <!-- Ledger Balance Display with Classic Accounting Double Line -->
+        <div class="my-3.5">
+          <span class="text-[10px] font-mono uppercase text-ledger-muted tracking-widest block">Available Net Specie</span>
+          <div class="inline-block mt-0.5 pb-1 accounting-double-line">
+            <h2 id="total-balance-display" class="font-serif font-black text-3xl sm:text-4xl text-white tracking-tight">
+              ₦500,000.00
+            </h2>
+          </div>
+          <p id="secondary-balance-display" class="text-[11px] font-mono text-ledger-muted mt-1.5">
+            [Dr.] Book Value: $328.94 USD &bull; Single Reconciled Balance
           </p>
         </div>
 
-        <!-- Sub Balances Pills -->
-        <div class="grid grid-cols-3 gap-2 mt-5 pt-4 border-t border-spotify-border/40">
-          <div class="bg-spotify-black/60 rounded-2xl p-2.5 border border-spotify-border/30">
-            <span class="text-[10px] text-spotify-muted font-semibold block">NGN</span>
-            <span id="sub-balance-ngn" class="text-xs font-bold text-white block truncate mt-0.5">₦500,000.00</span>
+        <!-- Columnar Ledger Breakdown (Debit / Credit Balance Style) -->
+        <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-ledger-border/60 text-left font-mono">
+          <div class="bg-ledger-ink/80 rounded-xl p-2.5 border border-ledger-border/60">
+            <div class="flex justify-between text-[9px] text-ledger-muted">
+              <span>FOLIO NGN</span>
+              <span class="text-white font-bold">[Dr.]</span>
+            </div>
+            <span id="sub-balance-ngn" class="text-xs font-bold text-white block truncate mt-1">₦500,000.00</span>
           </div>
 
-          <div class="bg-spotify-black/60 rounded-2xl p-2.5 border border-spotify-border/30">
-            <span class="text-[10px] text-spotify-green font-semibold block">USDC (USD)</span>
-            <span id="sub-balance-usdc" class="text-xs font-bold text-white block truncate mt-0.5">USDC 0.00</span>
+          <div class="bg-ledger-ink/80 rounded-xl p-2.5 border border-ledger-border/60">
+            <div class="flex justify-between text-[9px] text-ledger-green">
+              <span>VAULT USDC</span>
+              <span class="font-bold">[Cr.]</span>
+            </div>
+            <span id="sub-balance-usdc" class="text-xs font-bold text-ledger-green block truncate mt-1">USDC 0.00</span>
           </div>
 
-          <div class="bg-spotify-black/60 rounded-2xl p-2.5 border border-spotify-border/30">
-            <span class="text-[10px] text-spotify-blue font-semibold block">BTC</span>
-            <span id="sub-balance-btc" class="text-xs font-bold text-white block truncate mt-0.5">₿0.00000000</span>
+          <div class="bg-ledger-ink/80 rounded-xl p-2.5 border border-ledger-border/60">
+            <div class="flex justify-between text-[9px] text-ledger-blueSoft">
+              <span>SPECIE BTC</span>
+              <span class="font-bold">[Dr.]</span>
+            </div>
+            <span id="sub-balance-btc" class="text-xs font-bold text-white block truncate mt-1">₿0.00000000</span>
           </div>
         </div>
 
-        <!-- Clean Spotify-style Action Buttons -->
-        <div class="grid grid-cols-3 gap-2.5 mt-5">
-          <button id="btn-quick-deposit" class="btn-spotify-green py-2.5 rounded-full text-xs flex items-center justify-center gap-1.5 shadow-md">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
-            <span>Deposit</span>
-          </button>
-          
-          <button id="btn-quick-send" class="bg-spotify-cardHover hover:bg-spotify-border text-white text-xs font-semibold py-2.5 rounded-full flex items-center justify-center gap-1.5 transition border border-spotify-border">
-            <svg class="w-3.5 h-3.5 text-spotify-green" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-            <span>Send</span>
+        <!-- Banker's Action Bar (Classic Pill Buttons) -->
+        <div class="grid grid-cols-3 gap-2 mt-4 pt-1">
+          <button id="btn-quick-deposit" class="seal-pill-green py-2.5 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 shadow">
+            <span>+ Deposit</span>
           </button>
 
-          <button id="btn-view-history" class="bg-spotify-cardHover hover:bg-spotify-border text-white text-xs font-semibold py-2.5 rounded-full flex items-center justify-center gap-1.5 transition border border-spotify-border">
-            <svg class="w-3.5 h-3.5 text-spotify-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-            <span>History</span>
+          <button id="btn-quick-send" class="seal-pill-blue py-2.5 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 shadow">
+            <span>&rarr; Transfer</span>
+          </button>
+
+          <button id="btn-view-history" class="bg-ledger-surface hover:bg-ledger-card border border-ledger-border text-white py-2.5 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+            <span>📜 Journal</span>
           </button>
         </div>
       </div>
 
-      <!-- ================= 2. SPOTIFY-STYLE AI MONEY GUIDE ================= -->
-      <div class="rounded-3xl bg-spotify-card border border-spotify-border/80 flex flex-col overflow-hidden shadow-lg">
+      <!-- ================= 2. THE CHIEF EXCHANGE SCRIBE (AI GUIDE) ================= -->
+      <div class="rounded-2xl bg-ledger-surface border-2 border-ledger-border flex flex-col overflow-hidden shadow-lg">
         
-        <!-- Header -->
-        <div class="px-5 py-3.5 bg-[#0D1524] border-b border-spotify-border/50 flex items-center justify-between">
+        <!-- Scribe Office Header -->
+        <div class="px-4 py-3 bg-[#0B1424] border-b border-ledger-border flex items-center justify-between">
           <div class="flex items-center space-x-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-spotify-green"></span>
-            <span class="text-xs font-bold text-white tracking-wide">AI Money Guide</span>
+            <span class="text-ledger-green text-xs font-serif font-black">§</span>
+            <span class="text-xs font-serif font-bold text-white tracking-wide">Chief Routing Scribe &bull; AI</span>
           </div>
-          <span class="text-[11px] font-semibold text-spotify-green bg-spotify-green/10 border border-spotify-green/20 px-2 py-0.5 rounded-full">
-            Ready to route
+          <span class="text-[10px] font-mono text-ledger-green bg-ledger-green/10 border border-ledger-green/30 px-2 py-0.5 rounded-full font-bold">
+            READY TO AUDIT & ROUTE
           </span>
         </div>
 
-        <!-- Chat Stream -->
-        <div id="chat-messages" class="p-4 space-y-3.5 min-h-[260px] max-h-[380px] overflow-y-auto custom-scroll text-xs">
-          <!-- Initial Welcome Message -->
+        <!-- Chat / Scribe Dispatches -->
+        <div id="chat-messages" class="p-4 space-y-3.5 min-h-[250px] max-h-[380px] overflow-y-auto custom-scroll text-xs">
+          <!-- Initial Welcome Dispatch -->
           <div class="flex items-start space-x-2.5">
-            <div class="w-7 h-7 rounded-full bg-spotify-green text-black flex items-center justify-center font-bold text-xs flex-shrink-0 mt-0.5">
+            <div class="w-7 h-7 rounded-full bg-ledger-card border border-ledger-green text-ledger-green flex items-center justify-center font-serif font-black text-xs flex-shrink-0 mt-0.5 shadow-sm">
               AI
             </div>
-            <div class="bg-[#18233A] p-3.5 rounded-2xl rounded-tl-sm text-slate-200 leading-relaxed max-w-[88%] text-[12px] border border-spotify-border/40">
-              Hello Folake! Tell me what you'd like to do with your money.
-              <br><br>
-              You don't need to know anything about crypto or wallets — just tell me your goal in normal words.
+            <div class="bg-[#121F36] p-3.5 rounded-xl text-slate-200 leading-relaxed max-w-[88%] text-[12px] border border-ledger-border/70 shadow-sm">
+              <span class="font-serif font-bold text-white block mb-1">Memorandum to Account Holder:</span>
+              State what transaction or exchange you require in plain words. I will audit the feasible rails, present risks without bias, and draft a formal Bill of Exchange for your seal.
             </div>
           </div>
         </div>
 
-        <!-- Clean Prompt Pills (Spotify tag style) -->
-        <div class="px-3 py-2.5 bg-[#0A0F1D] border-t border-spotify-border/40 flex gap-2 overflow-x-auto no-scrollbar">
-          <button class="chip-prompt whitespace-nowrap text-xs bg-spotify-card hover:bg-spotify-cardHover text-spotify-green font-semibold border border-spotify-green/40 px-3.5 py-1.5 rounded-full transition" data-prompt="I want to invest in crypto but I'm new. Where do I start?">
-            🚀 New to crypto?
+        <!-- Classic Inscribed Prompt Pills -->
+        <div class="px-3 py-2 bg-[#080E1C] border-t border-ledger-border/60 flex gap-1.5 overflow-x-auto no-scrollbar">
+          <button class="chip-prompt whitespace-nowrap text-xs font-mono bg-ledger-surface hover:bg-ledger-card text-ledger-green font-bold border border-ledger-green/50 px-3 py-1.5 rounded-full transition" data-prompt="I want to invest in crypto but I'm new. Where do I start?">
+            § 1. New to crypto?
           </button>
           
-          <button class="chip-prompt whitespace-nowrap text-xs bg-spotify-card hover:bg-spotify-cardHover text-white font-semibold border border-spotify-border px-3.5 py-1.5 rounded-full transition" data-prompt="Protect my savings from inflation with 200,000 NGN in USDC">
-            🛡️ Protect ₦200k in USD
+          <button class="chip-prompt whitespace-nowrap text-xs font-mono bg-ledger-surface hover:bg-ledger-card text-white font-semibold border border-ledger-border px-3 py-1.5 rounded-full transition" data-prompt="Protect my savings from inflation with 200,000 NGN in USDC">
+            § 2. Protect ₦200k in USD
           </button>
           
-          <button class="chip-prompt whitespace-nowrap text-xs bg-spotify-card hover:bg-spotify-cardHover text-white font-semibold border border-spotify-border px-3.5 py-1.5 rounded-full transition" data-prompt="Pay my supplier in China $500">
-            🌍 Pay supplier abroad
+          <button class="chip-prompt whitespace-nowrap text-xs font-mono bg-ledger-surface hover:bg-ledger-card text-white font-semibold border border-ledger-border px-3 py-1.5 rounded-full transition" data-prompt="Pay my supplier in China $500">
+            § 3. Foreign Remittance
           </button>
         </div>
 
-        <!-- Chat Input Bar -->
-        <div class="p-3 bg-spotify-black border-t border-spotify-border/50 flex items-center space-x-2">
-          <input id="chat-input" type="text" placeholder="e.g. Protect ₦200,000 from inflation..." class="flex-1 bg-spotify-card text-xs text-white placeholder-slate-400 px-4 py-3 rounded-full border border-spotify-border focus:outline-none focus:border-spotify-green transition">
-          <button id="btn-send-chat" class="w-10 h-10 rounded-full btn-spotify-green flex items-center justify-center flex-shrink-0 shadow">
-            <svg class="w-4 h-4 fill-black" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        <!-- Inscribed Query Bar -->
+        <div class="p-3 bg-ledger-ink border-t border-ledger-border flex items-center space-x-2">
+          <input id="chat-input" type="text" placeholder="Inscribe your intent (e.g. Convert ₦200,000 to USDC)..." class="flex-1 bg-ledger-surface text-xs text-white placeholder-slate-400 px-4 py-2.5 rounded-full border border-ledger-border focus:outline-none focus:border-ledger-green transition font-mono">
+          <button id="btn-send-chat" class="w-9 h-9 rounded-full seal-pill-green flex items-center justify-center flex-shrink-0 font-bold shadow">
+            &rarr;
           </button>
         </div>
       </div>
 
     </main>
 
-    <!-- Bottom Navigation Bar (Spotify Clean Bar) -->
-    <nav class="absolute bottom-0 left-0 right-0 h-16 bg-spotify-black/95 backdrop-blur border-t border-spotify-border/50 flex justify-around items-center px-6 z-20">
-      <button class="flex flex-col items-center space-y-1 text-spotify-green">
-        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3L4 9v12h5v-7h6v7h5V9z"/></svg>
-        <span class="text-[10px] font-bold">Home</span>
+    <!-- Bottom Navigation Dock -->
+    <nav class="absolute bottom-0 left-0 right-0 h-16 bg-[#0B1424] border-t-2 border-ledger-border flex justify-around items-center px-6 z-20">
+      <button class="flex flex-col items-center space-y-0.5 text-ledger-green font-serif font-bold text-xs">
+        <span class="text-sm">🏛️</span>
+        <span>Passbook</span>
       </button>
 
-      <button id="nav-btn-history" class="flex flex-col items-center space-y-1 text-spotify-muted hover:text-white transition">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-        <span class="text-[10px] font-medium">Ledger</span>
+      <button id="nav-btn-history" class="flex flex-col items-center space-y-0.5 text-ledger-muted hover:text-white transition font-serif text-xs">
+        <span class="text-sm">📜</span>
+        <span>General Ledger</span>
       </button>
 
-      <button id="nav-btn-limits" class="flex flex-col items-center space-y-1 text-spotify-muted hover:text-white transition">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-        <span class="text-[10px] font-medium">Profile</span>
+      <button id="nav-btn-limits" class="flex flex-col items-center space-y-0.5 text-ledger-muted hover:text-white transition font-serif text-xs">
+        <span class="text-sm">⚖️</span>
+        <span>Folio Tiers</span>
       </button>
     </nav>
 
-    <!-- ================= 3. CLEAN PIN CONFIRMATION MODAL ================= -->
-    <div id="modal-pin" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-      <div class="bg-spotify-card border border-spotify-border rounded-3xl w-full max-w-sm p-6 space-y-5 shadow-2xl">
-        <div class="text-center">
-          <div class="w-12 h-12 rounded-full bg-spotify-green/20 text-spotify-green flex items-center justify-center mx-auto mb-2 font-bold">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+    <!-- ================= 3. BILL OF EXCHANGE EXECUTION & PIN SEAL ================= -->
+    <div id="modal-pin" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+      <div class="bg-ledger-surface border-2 border-ledger-border rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-2xl">
+        <div class="text-center border-b border-ledger-border pb-3">
+          <div class="w-11 h-11 rounded-full border-2 border-ledger-green bg-ledger-ink text-ledger-green flex items-center justify-center mx-auto mb-2 font-serif font-black text-lg">
+            §
           </div>
-          <h3 class="font-bold text-lg text-white">Enter Your Security PIN</h3>
-          <p class="text-xs text-spotify-muted mt-0.5">Authorize this transfer on the ledger.</p>
+          <h3 class="font-serif font-bold text-lg text-white">Affix Secret Countersign</h3>
+          <p class="text-xs text-ledger-muted font-mono mt-0.5">Enter 4-digit PIN to endorse and execute this Indenture.</p>
         </div>
 
-        <!-- 4 Clean Digits -->
+        <!-- 4 PIN Wells -->
         <div class="flex justify-center space-x-3 my-2">
-          <input type="password" maxlength="1" class="pin-digit w-12 h-14 text-center text-2xl font-bold bg-[#0A0F1D] border border-spotify-border rounded-2xl text-spotify-green focus:outline-none focus:border-spotify-green" autofocus>
-          <input type="password" maxlength="1" class="pin-digit w-12 h-14 text-center text-2xl font-bold bg-[#0A0F1D] border border-spotify-border rounded-2xl text-spotify-green focus:outline-none focus:border-spotify-green">
-          <input type="password" maxlength="1" class="pin-digit w-12 h-14 text-center text-2xl font-bold bg-[#0A0F1D] border border-spotify-border rounded-2xl text-spotify-green focus:outline-none focus:border-spotify-green">
-          <input type="password" maxlength="1" class="pin-digit w-12 h-14 text-center text-2xl font-bold bg-[#0A0F1D] border border-spotify-border rounded-2xl text-spotify-green focus:outline-none focus:border-spotify-green">
+          <input type="password" maxlength="1" class="pin-digit w-12 h-14 text-center text-2xl font-mono font-bold bg-ledger-ink border-2 border-ledger-border rounded-xl text-ledger-green focus:outline-none focus:border-ledger-green" autofocus>
+          <input type="password" maxlength="1" class="pin-digit w-12 h-14 text-center text-2xl font-mono font-bold bg-ledger-ink border-2 border-ledger-border rounded-xl text-ledger-green focus:outline-none focus:border-ledger-green">
+          <input type="password" maxlength="1" class="pin-digit w-12 h-14 text-center text-2xl font-mono font-bold bg-ledger-ink border-2 border-ledger-border rounded-xl text-ledger-green focus:outline-none focus:border-ledger-green">
+          <input type="password" maxlength="1" class="pin-digit w-12 h-14 text-center text-2xl font-mono font-bold bg-ledger-ink border-2 border-ledger-border rounded-xl text-ledger-green focus:outline-none focus:border-ledger-green">
         </div>
 
-        <div id="pin-progress" class="hidden text-center py-2 space-y-2">
-          <div class="inline-block animate-spin w-6 h-6 border-2 border-spotify-green border-t-transparent rounded-full"></div>
-          <p class="text-xs text-spotify-green font-medium">Authorizing and settling on ledger...</p>
+        <div id="pin-progress" class="hidden text-center py-2 space-y-1.5 font-mono">
+          <div class="inline-block animate-spin w-5 h-5 border-2 border-ledger-green border-t-transparent rounded-full"></div>
+          <p class="text-xs text-ledger-green font-bold">Posting debit & credit entries to double-entry ledger...</p>
         </div>
 
-        <div id="pin-error" class="text-xs text-rose-400 font-medium text-center hidden"></div>
+        <div id="pin-error" class="text-xs text-rose-400 font-mono text-center hidden"></div>
 
         <div class="flex gap-2.5 pt-2">
-          <button id="btn-cancel-pin" class="flex-1 bg-spotify-cardHover hover:bg-spotify-border text-slate-300 text-xs font-bold py-3 rounded-full transition">
-            Cancel
+          <button id="btn-cancel-pin" class="flex-1 bg-ledger-card hover:bg-ledger-border text-slate-300 text-xs font-bold py-3 rounded-full transition">
+            Dismiss
           </button>
-          <button id="btn-submit-pin" class="flex-1 btn-spotify-green text-xs py-3 rounded-full">
-            Confirm
+          <button id="btn-submit-pin" class="flex-1 seal-pill-green text-xs font-bold py-3 rounded-full">
+            Endorse & Settle
           </button>
         </div>
       </div>
     </div>
 
-    <!-- ================= 4. DEPOSIT MODAL ================= -->
-    <div id="modal-deposit" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-      <div class="bg-spotify-card border border-spotify-border rounded-3xl w-full max-w-sm p-6 space-y-4 shadow-2xl">
-        <h3 class="font-bold text-base text-white">Deposit Local Currency (NGN)</h3>
-        <p class="text-xs text-spotify-muted">Simulate instant deposit to fund your balance.</p>
+    <!-- ================= 4. DEPOSIT INDENTURE MODAL ================= -->
+    <div id="modal-deposit" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+      <div class="bg-ledger-surface border-2 border-ledger-border rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-2xl">
+        <div class="border-b border-ledger-border pb-2.5">
+          <h3 class="font-serif font-bold text-base text-white">Deposit Inward Specie (NGN)</h3>
+          <p class="text-[11px] text-ledger-muted font-mono">Record instant bank deposit upon the central ledger.</p>
+        </div>
         
-        <div class="space-y-2 pt-1">
-          <button class="btn-deposit-preset w-full text-left p-3.5 rounded-2xl bg-[#0A0F1D] hover:bg-spotify-cardHover border border-spotify-border flex justify-between items-center transition" data-amount="5000000">
+        <div class="space-y-2 pt-1 font-mono">
+          <button class="btn-deposit-preset w-full text-left p-3 rounded-xl bg-ledger-ink hover:bg-ledger-card border border-ledger-border flex justify-between items-center transition" data-amount="5000000">
             <div>
               <span class="text-xs font-bold text-white block">₦50,000.00</span>
-              <span class="text-[10px] text-spotify-muted">Tier 1 Limit Safe</span>
+              <span class="text-[9px] text-ledger-muted">Folio Tier I Safe Entry</span>
             </div>
-            <span class="text-spotify-green font-bold">&rarr;</span>
+            <span class="text-ledger-green font-bold">&rarr;</span>
           </button>
           
-          <button class="btn-deposit-preset w-full text-left p-3.5 rounded-2xl bg-[#0A0F1D] hover:bg-spotify-cardHover border border-spotify-border flex justify-between items-center transition" data-amount="20000000">
+          <button class="btn-deposit-preset w-full text-left p-3 rounded-xl bg-ledger-ink hover:bg-ledger-card border border-ledger-border flex justify-between items-center transition" data-amount="20000000">
             <div>
               <span class="text-xs font-bold text-white block">₦200,000.00</span>
-              <span class="text-[10px] text-spotify-green font-semibold">Standard Test Amount (Tier 2)</span>
+              <span class="text-[9px] text-ledger-green font-bold">Standard Folio Entry (Tier II)</span>
             </div>
-            <span class="text-spotify-green font-bold">&rarr;</span>
+            <span class="text-ledger-green font-bold">&rarr;</span>
           </button>
 
-          <button class="btn-deposit-preset w-full text-left p-3.5 rounded-2xl bg-[#0A0F1D] hover:bg-spotify-cardHover border border-spotify-border flex justify-between items-center transition" data-amount="50000000">
+          <button class="btn-deposit-preset w-full text-left p-3 rounded-xl bg-ledger-ink hover:bg-ledger-card border border-ledger-border flex justify-between items-center transition" data-amount="50000000">
             <div>
               <span class="text-xs font-bold text-white block">₦500,000.00</span>
-              <span class="text-[10px] text-spotify-muted">High Volume (Tier 2/3)</span>
+              <span class="text-[9px] text-ledger-muted">High Specie Volume</span>
             </div>
-            <span class="text-spotify-green font-bold">&rarr;</span>
+            <span class="text-ledger-green font-bold">&rarr;</span>
           </button>
         </div>
 
-        <button id="btn-close-deposit" class="w-full bg-spotify-cardHover text-slate-300 text-xs font-bold py-2.5 rounded-full mt-2">Close</button>
+        <button id="btn-close-deposit" class="w-full bg-ledger-card text-slate-300 text-xs font-mono font-bold py-2.5 rounded-full mt-2">Close Folio</button>
       </div>
     </div>
 
-    <!-- ================= 5. LEDGER DRAWER ================= -->
-    <div id="drawer-history" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-end justify-center p-0 hidden">
-      <div class="bg-spotify-card border-t border-spotify-border rounded-t-3xl w-full max-w-md max-h-[85vh] p-6 flex flex-col shadow-2xl">
-        <div class="flex justify-between items-center pb-3 border-b border-spotify-border">
+    <!-- ================= 5. THE GENERAL LEDGER FOLIO DRAWER ================= -->
+    <div id="drawer-history" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-end justify-center p-0 hidden">
+      <div class="bg-ledger-surface border-t-2 border-ledger-border rounded-t-3xl w-full max-w-md max-h-[85vh] p-6 flex flex-col shadow-2xl">
+        <div class="flex justify-between items-center pb-3 border-b-2 border-ledger-border">
           <div>
-            <h3 class="font-bold text-base text-white">Transaction History</h3>
-            <p class="text-xs text-spotify-muted">Immutable double-entry journal entries</p>
+            <h3 class="font-serif font-bold text-base text-white">General Accounting Ledger</h3>
+            <p class="text-[10px] text-ledger-green font-mono uppercase font-bold">&Sigma; Debits &equiv; &Sigma; Credits &bull; Balanced Folio</p>
           </div>
-          <button id="btn-close-history" class="text-slate-400 hover:text-white text-xs bg-spotify-cardHover px-3 py-1.5 rounded-full font-bold">Done</button>
+          <button id="btn-close-history" class="text-slate-300 hover:text-white text-xs font-mono bg-ledger-card px-3 py-1 rounded-full border border-ledger-border">Done</button>
         </div>
 
-        <div id="history-items-list" class="flex-1 overflow-y-auto custom-scroll divide-y divide-spotify-border/40 py-2 space-y-2">
+        <div id="history-items-list" class="flex-1 overflow-y-auto custom-scroll divide-y divide-ledger-border/60 py-2 space-y-2 font-mono">
           <!-- Populated dynamically -->
         </div>
       </div>
@@ -324,7 +353,7 @@
 
   </div>
 
-  <!-- JavaScript Logic -->
+  <!-- Application Logic -->
   <script>
     const API_URL = window.location.hostname === 'localhost' && window.location.port !== '3001'
       ? 'http://localhost:3001/api'
@@ -360,7 +389,7 @@
           })
         });
 
-        // Pre-fund ₦500,000 balance
+        // Seed ₦500,000 initial ledger balance
         await fetch(`${API_URL}/deposit/mock`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -393,10 +422,10 @@
 
         if (viewInUsd) {
           document.getElementById('total-balance-display').innerText = '$328.94';
-          document.getElementById('secondary-balance-display').innerText = `≈ ${ngnBal} NGN`;
+          document.getElementById('secondary-balance-display').innerText = `[Dr.] Value: ${ngnBal} NGN in Local Passbook`;
         } else {
           document.getElementById('total-balance-display').innerText = ngnBal;
-          document.getElementById('secondary-balance-display').innerText = '≈ $328.94 USD';
+          document.getElementById('secondary-balance-display').innerText = '[Dr.] Book Value: $328.94 USD • Single Reconciled Balance';
         }
       } catch (err) {
         console.error('Failed to refresh balances:', err);
@@ -413,10 +442,10 @@
       if (!text.trim() || !currentUser) return;
       const chatBox = document.getElementById('chat-messages');
 
-      // User Message (Spotify Blue Pill)
+      // User Dispatch Bubble (Royal Blue Seal Style)
       chatBox.innerHTML += `
         <div class="flex items-start space-x-2.5 justify-end">
-          <div class="bg-spotify-blue text-white font-medium p-3.5 rounded-2xl rounded-tr-sm text-xs leading-relaxed max-w-[85%] shadow">
+          <div class="bg-ledger-blue text-white font-medium p-3.5 rounded-xl rounded-tr-none text-xs leading-relaxed max-w-[85%] shadow border border-ledger-blueSoft">
             ${escapeHtml(text)}
           </div>
         </div>
@@ -424,14 +453,12 @@
       chatBox.scrollTop = chatBox.scrollHeight;
       document.getElementById('chat-input').value = '';
 
-      // Thinking indicator
+      // Scribe Thinking Indicator
       const typingId = `typing-${Date.now()}`;
       chatBox.innerHTML += `
-        <div id="${typingId}" class="flex items-center space-x-2 text-spotify-green text-xs font-semibold py-1">
-          <div class="w-1.5 h-1.5 rounded-full bg-spotify-green animate-bounce"></div>
-          <div class="w-1.5 h-1.5 rounded-full bg-spotify-green animate-bounce [animation-delay:0.2s]"></div>
-          <div class="w-1.5 h-1.5 rounded-full bg-spotify-green animate-bounce [animation-delay:0.4s]"></div>
-          <span>Finding best route & rates...</span>
+        <div id="${typingId}" class="flex items-center space-x-2 text-ledger-green font-mono text-xs py-1">
+          <span class="inline-block animate-spin">§</span>
+          <span>Scribe auditing rails and calculating rates...</span>
         </div>
       `;
       chatBox.scrollTop = chatBox.scrollHeight;
@@ -451,7 +478,7 @@
         renderAiResponse(data);
       } catch (err) {
         document.getElementById(typingId)?.remove();
-        chatBox.innerHTML += `<div class="text-xs text-rose-400">Failed to connect to agent service.</div>`;
+        chatBox.innerHTML += `<div class="text-xs text-rose-400 font-mono">Failed to communicate with Scribe server.</div>`;
       }
     }
 
@@ -459,96 +486,95 @@
       const chatBox = document.getElementById('chat-messages');
       let html = `
         <div class="flex items-start space-x-2.5">
-          <div class="w-7 h-7 rounded-full bg-spotify-green text-black flex items-center justify-center font-bold text-xs flex-shrink-0 mt-0.5 shadow-sm">
+          <div class="w-7 h-7 rounded-full bg-ledger-card border border-ledger-green text-ledger-green flex items-center justify-center font-serif font-black text-xs flex-shrink-0 mt-0.5 shadow-sm">
             AI
           </div>
           <div class="space-y-3 max-w-[90%]">
-            <div class="bg-[#18233A] p-3.5 rounded-2xl rounded-tl-sm text-slate-100 leading-relaxed text-xs border border-spotify-border/40">
+            <div class="bg-[#121F36] p-3.5 rounded-xl text-slate-100 leading-relaxed text-xs border border-ledger-border shadow-sm">
               ${formatMarkdownText(data.message)}
             </div>
       `;
 
-      // Render Options (Spotify Playlist Card style)
+      // Render Options (Classic Mercantile Indentures)
       if (data.options && data.options.length > 0) {
         html += `<div class="space-y-2 mt-1">`;
         data.options.forEach(opt => {
           const badgeColor = opt.suitableForBeginner
-            ? 'bg-spotify-green/15 text-spotify-green border-spotify-green/30'
-            : 'bg-amber-500/15 text-amber-400 border-amber-500/30';
+            ? 'bg-ledger-green/15 text-ledger-green border-ledger-green/40'
+            : 'bg-amber-500/15 text-amber-300 border-amber-500/40';
 
           html += `
-            <div class="p-3.5 rounded-2xl bg-[#111A2D] border border-spotify-border hover:border-spotify-green/50 transition">
+            <div class="p-3.5 rounded-xl bg-ledger-ink border border-ledger-border hover:border-ledger-green/60 transition">
               <div class="flex justify-between items-center mb-1">
-                <span class="font-bold text-white text-xs">${opt.title}</span>
-                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${badgeColor}">
-                  ${opt.suitableForBeginner ? 'Beginner Friendly' : 'Advanced'}
+                <span class="font-serif font-bold text-white text-xs">${opt.title}</span>
+                <span class="text-[9px] font-mono px-2 py-0.5 rounded-full border ${badgeColor}">
+                  ${opt.suitableForBeginner ? 'Folio Safe' : 'Specialized'}
                 </span>
               </div>
-              <p class="text-[11px] text-slate-300 leading-normal">${opt.shortDescription}</p>
-              <div class="mt-2 text-[11px] font-bold text-spotify-green">Expected: ${opt.typicalReturnRange}</div>
-              ${opt.unsuitableReason ? `<div class="mt-1 text-[11px] text-amber-300">⚠️ ${opt.unsuitableReason}</div>` : ''}
+              <p class="text-[11px] text-slate-300 leading-normal font-sans">${opt.shortDescription}</p>
+              <div class="mt-2 text-[10px] font-mono font-bold text-ledger-green">Nominal Yield: ${opt.typicalReturnRange}</div>
+              ${opt.unsuitableReason ? `<div class="mt-1 text-[10px] font-mono text-amber-300">⚠️ ${opt.unsuitableReason}</div>` : ''}
             </div>
           `;
         });
         html += `</div>`;
       }
 
-      // Render Action Plan Card (Clean Spotify Checkout Card)
+      // Render Action Plan as a Classic Bill of Exchange / Promissory Note
       if (data.actionPlan) {
         const plan = data.actionPlan;
         pendingPlanToConfirm = plan;
 
         html += `
-          <div class="rounded-3xl p-4.5 bg-gradient-to-b from-[#16233B] to-[#10192A] border-2 border-spotify-green/60 shadow-xl space-y-3.5">
-            <!-- Header -->
-            <div class="flex justify-between items-center border-b border-spotify-border/60 pb-2.5">
+          <div class="rounded-2xl p-4.5 bg-[#0B1526] border-2 border-ledger-green shadow-xl space-y-3 relative">
+            <!-- Top Bill of Exchange Banner -->
+            <div class="flex justify-between items-center border-b-2 border-ledger-border pb-2.5">
               <div>
-                <span class="text-[10px] uppercase tracking-wider text-spotify-green font-bold block">Action Plan</span>
-                <h4 class="font-extrabold text-white text-sm">${plan.title}</h4>
+                <span class="text-[9px] font-mono uppercase tracking-widest text-ledger-green font-bold block">MEMORANDUM OF EXCHANGE</span>
+                <h4 class="font-serif font-bold text-white text-sm">${plan.title}</h4>
               </div>
-              <span class="text-[10px] text-amber-400 font-bold bg-amber-400/10 border border-amber-400/30 px-2 py-0.5 rounded-full">
-                Expires in 60s
+              <span class="text-[9px] font-mono text-amber-300 bg-amber-950/60 border border-amber-500/40 px-2 py-0.5 rounded-full font-bold">
+                Sight: 60s TTL
               </span>
             </div>
 
-            <!-- Route Summary Pill -->
-            <div class="bg-spotify-black p-3 rounded-2xl flex justify-between items-center font-bold text-xs border border-spotify-border/40">
+            <!-- Sum to Deliver & Receive -->
+            <div class="bg-ledger-ink p-3 rounded-xl border border-ledger-border font-mono text-xs flex justify-between items-center">
               <div>
-                <span class="text-[10px] text-spotify-muted font-normal block">You Convert</span>
-                <span class="text-white text-sm">₦${Number(plan.fromAmount).toLocaleString()}</span>
+                <span class="text-[9px] text-ledger-muted block uppercase">Sum to Deduct</span>
+                <span class="text-white text-sm font-bold">₦${Number(plan.fromAmount).toLocaleString()}</span>
               </div>
-              <span class="text-spotify-green text-base">&rarr;</span>
+              <span class="text-ledger-green text-sm">&rarr;</span>
               <div class="text-right">
-                <span class="text-[10px] text-spotify-muted font-normal block">You Receive</span>
-                <span class="text-spotify-green text-sm">$${plan.toAmountEstimated} ${plan.toCurrency}</span>
+                <span class="text-[9px] text-ledger-muted block uppercase">Sum to Credit</span>
+                <span class="text-ledger-green text-sm font-bold">$${plan.toAmountEstimated} ${plan.toCurrency}</span>
               </div>
             </div>
 
-            <!-- Fees & Rate -->
-            <div class="grid grid-cols-3 gap-2 text-center text-[10px] bg-spotify-black/40 p-2 rounded-xl">
+            <!-- Ledger Particulars Grid -->
+            <div class="grid grid-cols-3 gap-1.5 text-center text-[10px] font-mono py-1 bg-ledger-surface/60 rounded-xl border border-ledger-border/60">
               <div>
-                <span class="text-spotify-muted block">Rate</span>
+                <span class="text-ledger-muted block">Exchange Rate</span>
                 <span class="font-bold text-white">${plan.rate}</span>
               </div>
               <div>
-                <span class="text-spotify-muted block">Fee (0.25%)</span>
+                <span class="text-ledger-muted block">Stamp Duty (0.25%)</span>
                 <span class="font-bold text-white">₦${plan.fee}</span>
               </div>
               <div>
-                <span class="text-spotify-muted block">Duration</span>
-                <span class="font-bold text-spotify-green">~25s</span>
+                <span class="text-ledger-muted block">Clearing Sight</span>
+                <span class="font-bold text-ledger-green">~25s</span>
               </div>
             </div>
 
-            <!-- Risk Warning -->
-            <div class="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-2.5 text-[10px] text-amber-200">
-              ⚠️ <strong>Risk notice:</strong> Values can fluctuate. Capital at risk. Converted through licensed custody partners.
+            <!-- Covenant & Risk Warning -->
+            <div class="bg-amber-950/40 border border-amber-500/40 rounded-xl p-2.5 text-[10px] text-amber-200 font-sans leading-tight">
+              ⚠️ <strong>Covenant of Risk:</strong> Specie values fluctuate with market tides. Capital is at risk. Exchange settled through audited custodial partner reserves.
             </div>
 
-            <!-- Big Spotify Green Confirm Button -->
-            <button onclick="openPinModal('${plan.planId}')" class="w-full btn-spotify-green py-3.5 rounded-full text-xs font-extrabold flex items-center justify-center gap-2 shadow-lg">
-              <svg class="w-4 h-4 fill-black" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
-              <span>Confirm & Transfer</span>
+            <!-- Affirm Seal Button -->
+            <button onclick="openPinModal('${plan.planId}')" class="w-full seal-pill-green py-3.5 rounded-full text-xs font-bold font-mono uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-lg">
+              <span>Affix Seal & Execute Exchange</span>
             </button>
           </div>
         `;
@@ -601,7 +627,7 @@
       let pin = '';
       pinInputs.forEach(i => pin += i.value);
       if (pin.length !== 4) {
-        showPinError('Please enter full 4-digit PIN');
+        showPinError('Please enter full 4-digit countersign');
         return;
       }
 
@@ -625,31 +651,31 @@
         progressDiv.classList.add('hidden');
 
         if (!res.ok || !data.success) {
-          showPinError(data.error || 'Execution failed');
+          showPinError(data.error || 'Execution indenture failed');
           return;
         }
 
         document.getElementById('modal-pin').classList.add('hidden');
         await refreshBalances();
 
-        // Append success
+        // Append Ledger Entry Confirmation
         const chatBox = document.getElementById('chat-messages');
         chatBox.innerHTML += `
           <div class="flex items-start space-x-2.5">
-            <div class="w-7 h-7 rounded-full bg-spotify-green text-black flex items-center justify-center font-bold text-xs flex-shrink-0 mt-0.5">
+            <div class="w-7 h-7 rounded-full bg-ledger-green text-black flex items-center justify-center font-bold text-xs flex-shrink-0 mt-0.5">
               ✓
             </div>
-            <div class="bg-[#111A2E] border border-spotify-green/40 p-4 rounded-3xl rounded-tl-sm text-xs space-y-2 max-w-[90%] shadow-lg">
+            <div class="bg-ledger-card border-2 border-ledger-green p-4 rounded-xl text-xs space-y-2 max-w-[90%] shadow-lg">
               <div class="flex items-center justify-between">
-                <span class="font-bold text-white text-sm">Transfer Completed Successfully</span>
-                <span class="text-[10px] font-bold text-spotify-green bg-spotify-green/10 px-2 py-0.5 rounded-full">CONFIRMED</span>
+                <span class="font-serif font-bold text-white text-sm">Indenture Executed & Inscribed</span>
+                <span class="text-[9px] font-mono font-bold text-ledger-green bg-ledger-green/10 border border-ledger-green/40 px-2 py-0.5 rounded-full">CONFIRMED</span>
               </div>
-              <p class="text-xs text-slate-300 leading-relaxed">
-                Funds converted via partner liquidity rails and credited to your USDC balance.
+              <p class="text-xs text-slate-300 leading-relaxed font-sans">
+                Escrow hold liquidated &bull; Currency exchanged via partner rail &bull; USDC credited to your Vault Folio.
               </p>
-              <div class="pt-2 border-t border-spotify-border flex justify-between items-center text-xs">
-                <span class="text-spotify-muted">New USDC Balance:</span>
-                <span class="text-spotify-green font-bold">${data.updatedBalances.USDC}</span>
+              <div class="pt-2 border-t border-ledger-border flex justify-between items-center font-mono text-xs">
+                <span class="text-ledger-muted">Vault Balance:</span>
+                <span class="text-ledger-green font-bold">${data.updatedBalances.USDC}</span>
               </div>
             </div>
           </div>
@@ -657,7 +683,7 @@
         chatBox.scrollTop = chatBox.scrollHeight;
       } catch (err) {
         progressDiv.classList.add('hidden');
-        showPinError('Server or network error');
+        showPinError('Communication error endorsing transaction');
       }
     });
 
@@ -717,31 +743,31 @@
       const drawer = document.getElementById('drawer-history');
       const list = document.getElementById('history-items-list');
       drawer.classList.remove('hidden');
-      list.innerHTML = `<div class="text-xs text-spotify-muted py-6 text-center">Loading history...</div>`;
+      list.innerHTML = `<div class="text-xs text-ledger-muted font-mono py-6 text-center">Auditing General Ledger Folio...</div>`;
 
       try {
         const res = await fetch(`${API_URL}/transactions?userId=${currentUser.id}`);
         const data = await res.json();
         
         if (!data.transactions || data.transactions.length === 0) {
-          list.innerHTML = `<div class="text-xs text-spotify-muted py-6 text-center">No transactions recorded yet.</div>`;
+          list.innerHTML = `<div class="text-xs text-ledger-muted font-mono py-6 text-center">No journal entries inscribed yet.</div>`;
           return;
         }
 
         list.innerHTML = data.transactions.map(tx => `
           <div class="py-3 text-xs space-y-1">
             <div class="flex justify-between items-center">
-              <span class="font-bold text-white text-xs">${tx.description}</span>
-              <span class="text-[10px] text-spotify-green font-bold bg-spotify-green/10 px-2 py-0.5 rounded-full">${tx.reference}</span>
+              <span class="font-serif font-bold text-white text-xs tracking-tight">${tx.description}</span>
+              <span class="text-[9px] font-mono text-ledger-green font-bold bg-ledger-green/10 border border-ledger-green/30 px-2 py-0.5 rounded-full">${tx.reference}</span>
             </div>
-            <div class="text-[11px] text-spotify-muted flex justify-between">
+            <div class="text-[11px] text-ledger-muted flex justify-between font-mono">
               <span>${new Date(tx.createdAt).toLocaleTimeString()}</span>
-              <span>${tx.entries.length} Balanced Entries</span>
+              <span>${tx.entries.length} Balanced Journal Legs</span>
             </div>
           </div>
         `).join('');
       } catch (err) {
-        list.innerHTML = `<div class="text-xs text-rose-400 py-3">Failed to load history.</div>`;
+        list.innerHTML = `<div class="text-xs text-rose-400 font-mono py-3">Failed to inspect ledger records.</div>`;
       }
     }
 
