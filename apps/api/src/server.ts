@@ -70,7 +70,7 @@ export function createApiServer() {
       }
 
       // Root & App Static Route: Serve Mobile Web UI
-      if ((path === '/' || path === '/app' || path === '/index.html') && method === 'GET') {
+      if (!path.startsWith('/api') && method === 'GET') {
         const potentialPaths = [
           join(process.cwd(), 'apps', 'mobile', 'public', 'index.html'),
           join(process.cwd(), '..', 'mobile', 'public', 'index.html'),

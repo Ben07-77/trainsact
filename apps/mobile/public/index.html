@@ -3,32 +3,46 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>trAInsact — Unified Money & AI Money Guide</title>
+  <title>trAInsact — The Universal AI Money App</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
       theme: {
         extend: {
           fontFamily: {
             sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            display: ['"Space Grotesk"', 'sans-serif'],
             mono: ['"JetBrains Mono"', 'monospace'],
           },
           colors: {
             brand: {
-              50: '#f0fdf4',
-              500: '#10b981',
-              600: '#059669',
-              700: '#047857',
-              900: '#064e3b'
+              neon: '#00F59B',
+              cyan: '#00E5FF',
+              violet: '#7C3AED',
+              emerald: '#10B981',
+              dark: '#030712'
+            }
+          },
+          animation: {
+            'glow-pulse': 'glowPulse 3s ease-in-out infinite',
+            'float': 'float 4s ease-in-out infinite',
+            'beam': 'beam 2s linear infinite'
+          },
+          keyframes: {
+            glowPulse: {
+              '0%, 100%': { opacity: '0.4', transform: 'scale(1)' },
+              '50%': { opacity: '0.8', transform: 'scale(1.05)' }
             },
-            surface: {
-              dark: '#0B0F19',
-              card: '#131B2E',
-              subtle: '#1C2640',
-              border: '#283556'
+            float: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-6px)' }
+            },
+            beam: {
+              '0%': { backgroundPosition: '0% 50%' },
+              '100%': { backgroundPosition: '100% 50%' }
             }
           }
         }
@@ -36,259 +50,402 @@
     }
   </script>
   <style>
+    /* Futuristic Aesthetics & Scrollbars */
+    :root {
+      color-scheme: dark;
+    }
     body {
-      background-color: #060911;
+      background-color: #030712;
       color: #F8FAFC;
       -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
     }
     .custom-scrollbar::-webkit-scrollbar {
-      width: 4px;
+      width: 3px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
     }
     .custom-scrollbar::-webkit-scrollbar-thumb {
-      background: #283556;
-      border-radius: 4px;
+      background: rgba(0, 245, 155, 0.25);
+      border-radius: 999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: rgba(0, 245, 155, 0.5);
+    }
+
+    /* Ambient Glassmorphism */
+    .glass-panel {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.01) 100%);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.8), inset 0 1px 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .glass-card {
+      background: linear-gradient(145deg, rgba(17, 24, 39, 0.7) 0%, rgba(10, 15, 29, 0.85) 100%);
+      backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.7), inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-card-interactive {
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .glass-card-interactive:hover {
+      border-color: rgba(0, 245, 155, 0.35);
+      box-shadow: 0 16px 36px -10px rgba(0, 245, 155, 0.15), inset 0 1px 0 0 rgba(0, 245, 155, 0.2);
+      transform: translateY(-1px);
+    }
+
+    /* Holographic Gradient Text */
+    .holo-text {
+      background: linear-gradient(135deg, #FFFFFF 20%, #00F59B 65%, #00E5FF 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .holo-glow {
+      text-shadow: 0 0 24px rgba(0, 245, 155, 0.4);
+    }
+
+    /* Pulse Beam */
+    .route-line {
+      background: linear-gradient(90deg, #00F59B 0%, #00E5FF 50%, #7C3AED 100%);
+      background-size: 200% 200%;
+      animation: beam 3s ease infinite;
+    }
+
+    /* Dynamic Mesh Background */
+    .ambient-sphere-1 {
+      position: absolute;
+      width: 320px;
+      height: 320px;
+      background: radial-gradient(circle, rgba(0, 245, 155, 0.15) 0%, rgba(0, 0, 0, 0) 70%);
+      filter: blur(50px);
+      pointer-events: none;
+    }
+    .ambient-sphere-2 {
+      position: absolute;
+      width: 380px;
+      height: 380px;
+      background: radial-gradient(circle, rgba(0, 229, 255, 0.12) 0%, rgba(0, 0, 0, 0) 70%);
+      filter: blur(60px);
+      pointer-events: none;
+    }
+    .ambient-sphere-3 {
+      position: absolute;
+      width: 280px;
+      height: 280px;
+      background: radial-gradient(circle, rgba(124, 58, 237, 0.12) 0%, rgba(0, 0, 0, 0) 70%);
+      filter: blur(55px);
+      pointer-events: none;
     }
   </style>
 </head>
-<body class="flex justify-center min-h-screen bg-[#060911] text-slate-100 font-sans p-0 sm:p-4">
+<body class="flex justify-center min-h-screen bg-[#030712] text-slate-100 font-sans p-0 sm:p-5 selection:bg-brand-neon/30 selection:text-white">
 
-  <!-- Mobile Frame Container -->
-  <div class="w-full max-w-md bg-surface-dark sm:rounded-3xl border border-surface-border/50 shadow-2xl flex flex-col h-screen sm:h-[900px] overflow-hidden relative">
+  <!-- Ambient Light Orbs in Background -->
+  <div class="ambient-sphere-1 -top-20 -left-20"></div>
+  <div class="ambient-sphere-2 top-1/3 -right-32"></div>
+  <div class="ambient-sphere-3 -bottom-20 left-10"></div>
 
-    <!-- Top Status Bar & App Header -->
-    <header class="p-4 border-b border-surface-border/40 bg-surface-dark/95 backdrop-blur z-20 flex justify-between items-center">
-      <div class="flex items-center space-x-2">
-        <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-emerald-500 to-cyan-400 flex items-center justify-center font-extrabold text-slate-950 text-sm shadow-lg shadow-emerald-500/20">
-          Ai
+  <!-- Mobile Frame Container (Futuristic Handset Shell) -->
+  <div class="w-full max-w-md bg-[#070B16]/90 sm:rounded-[36px] border border-white/[0.08] shadow-[0_25px_70px_rgba(0,0,0,0.85)] flex flex-col h-screen sm:h-[915px] overflow-hidden relative z-10">
+
+    <!-- Top Status & Holographic Header -->
+    <header class="px-5 pt-4 pb-3 border-b border-white/[0.06] bg-[#070B16]/80 backdrop-blur-xl z-20 flex justify-between items-center">
+      <div class="flex items-center space-x-2.5">
+        <!-- Futuristic AI Core Icon -->
+        <div class="relative w-8 h-8 rounded-xl bg-gradient-to-tr from-brand-neon via-brand-cyan to-brand-violet p-[1px] shadow-[0_0_15px_rgba(0,245,155,0.35)]">
+          <div class="w-full h-full bg-[#070B16] rounded-[11px] flex items-center justify-center">
+            <span class="font-display font-black text-xs text-transparent bg-clip-text bg-gradient-to-r from-brand-neon to-brand-cyan tracking-wider">
+              Ai
+            </span>
+          </div>
+          <div class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-brand-neon border-2 border-[#070B16] animate-pulse"></div>
         </div>
+
         <div>
-          <h1 class="font-bold text-base tracking-tight leading-tight flex items-center gap-1.5">
-            <span>tr<span class="text-emerald-400">AI</span>nsact</span>
-            <span class="text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-1.5 py-0.2 rounded-full font-mono font-medium">MVP</span>
+          <h1 class="font-display font-bold text-base tracking-tight leading-none flex items-center gap-1.5">
+            <span class="holo-text font-black">tr<span class="text-white">AI</span>nsact</span>
           </h1>
-          <p class="text-[11px] text-slate-400">One balance. Any rail.</p>
+          <p class="text-[10px] text-slate-400 font-mono tracking-tight mt-0.5 flex items-center gap-1">
+            <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span>HYPER-RAILS ACTIVE</span>
+          </p>
         </div>
       </div>
 
-      <!-- User Tier & Profile Pill -->
+      <!-- User Tier & Profile Badge -->
       <div class="flex items-center space-x-2">
-        <button id="btn-kyc-modal" class="text-xs bg-surface-subtle hover:bg-surface-border px-2.5 py-1 rounded-full border border-surface-border text-slate-300 flex items-center gap-1.5 transition">
-          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span id="label-kyc-tier">Tier 2</span>
+        <button id="btn-kyc-modal" class="text-[11px] font-mono glass-panel hover:bg-white/[0.08] px-3 py-1 rounded-full text-slate-200 flex items-center gap-1.5 transition border border-white/[0.1] shadow-sm">
+          <span class="w-1.5 h-1.5 rounded-full bg-brand-neon shadow-[0_0_8px_#00F59B]"></span>
+          <span id="label-kyc-tier" class="font-semibold text-brand-neon">Tier 2</span>
         </button>
       </div>
     </header>
 
-    <!-- Main Scrollable Content Area -->
-    <main class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-4 pb-20">
+    <!-- Main Scrollable Feed -->
+    <main class="flex-1 overflow-y-auto custom-scrollbar px-4 py-3.5 space-y-4 pb-24">
 
-      <!-- Balance Card -->
-      <div class="rounded-2xl p-5 bg-gradient-to-br from-surface-card via-surface-card to-emerald-950/20 border border-surface-border/80 relative overflow-hidden shadow-xl">
-        <div class="absolute -right-6 -bottom-6 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none"></div>
-        
-        <div class="flex justify-between items-start mb-2">
-          <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Total Available Balance</span>
-          <button id="btn-toggle-currency" class="text-[11px] text-emerald-400 hover:text-emerald-300 bg-emerald-950/60 border border-emerald-500/30 rounded-lg px-2 py-0.5 font-medium transition">
-            View in USD
+      <!-- ================= HERO BALANCE: THE QUANTUM VAULT ================= -->
+      <div class="rounded-3xl p-5 relative overflow-hidden glass-card border border-white/[0.1] shadow-2xl">
+        <!-- Glowing gradient corner glow -->
+        <div class="absolute -right-12 -top-12 w-44 h-44 bg-gradient-to-bl from-brand-neon/20 via-brand-cyan/10 to-transparent rounded-full blur-2xl pointer-events-none"></div>
+
+        <div class="flex justify-between items-center mb-1.5">
+          <div class="flex items-center space-x-1.5">
+            <span class="w-2 h-2 rounded-full bg-brand-neon animate-ping"></span>
+            <span class="text-[11px] font-mono uppercase tracking-widest text-slate-400 font-semibold">Consolidated Balance</span>
+          </div>
+          <!-- Futuristic Toggle -->
+          <button id="btn-toggle-currency" class="text-[10px] font-mono font-medium text-slate-300 hover:text-white glass-panel px-2.5 py-1 rounded-lg transition border border-white/[0.08] flex items-center gap-1">
+            <span class="text-brand-neon">⇄</span>
+            <span id="toggle-currency-label">USD View</span>
           </button>
         </div>
 
-        <div class="flex items-baseline space-x-2">
-          <h2 id="total-balance-display" class="text-3xl font-extrabold tracking-tight text-white font-sans">
+        <!-- Big Amount Display -->
+        <div class="flex items-baseline space-x-2 my-1">
+          <h2 id="total-balance-display" class="text-3xl sm:text-4xl font-display font-extrabold tracking-tight text-white holo-glow">
             ₦500,000.00
           </h2>
         </div>
-        <p id="secondary-balance-display" class="text-xs text-slate-400 mt-0.5 font-mono">≈ $328.94 USD</p>
+        <p id="secondary-balance-display" class="text-xs text-slate-400 font-mono tracking-tight">
+          ≈ $328.94 USD &bull; One account, reaches any rail
+        </p>
 
-        <!-- Sub-Balances Grid -->
-        <div class="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-surface-border/40">
-          <div class="bg-surface-subtle/50 rounded-xl p-2.5">
-            <span class="text-[10px] text-slate-400 block font-medium">NGN (Naira)</span>
-            <span id="sub-balance-ngn" class="text-xs font-semibold text-slate-200 block truncate">₦500,000.00</span>
+        <!-- Sub-Currency Vault Capsules -->
+        <div class="grid grid-cols-3 gap-2 mt-4 pt-3.5 border-t border-white/[0.06]">
+          <div class="p-2.5 rounded-2xl bg-white/[0.02] border border-white/[0.05]">
+            <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
+              <span>NGN</span>
+              <span class="text-[8px] bg-slate-800 text-slate-300 px-1 rounded">FIAT</span>
+            </div>
+            <span id="sub-balance-ngn" class="text-xs font-mono font-bold text-slate-100 block truncate mt-1">₦500,000.00</span>
           </div>
-          <div class="bg-surface-subtle/50 rounded-xl p-2.5">
-            <span class="text-[10px] text-slate-400 block font-medium">USDC (Stable)</span>
-            <span id="sub-balance-usdc" class="text-xs font-semibold text-emerald-400 block truncate">0.00</span>
+
+          <div class="p-2.5 rounded-2xl bg-white/[0.02] border border-white/[0.05]">
+            <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
+              <span class="text-brand-cyan">USDC</span>
+              <span class="text-[8px] bg-cyan-950/60 text-brand-cyan border border-brand-cyan/30 px-1 rounded">1:1 USD</span>
+            </div>
+            <span id="sub-balance-usdc" class="text-xs font-mono font-bold text-brand-cyan block truncate mt-1">USDC 0.00</span>
           </div>
-          <div class="bg-surface-subtle/50 rounded-xl p-2.5">
-            <span class="text-[10px] text-slate-400 block font-medium">BTC (Bitcoin)</span>
-            <span id="sub-balance-btc" class="text-xs font-semibold text-amber-400 block truncate">0.00000000</span>
+
+          <div class="p-2.5 rounded-2xl bg-white/[0.02] border border-white/[0.05]">
+            <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
+              <span class="text-amber-400">BTC</span>
+              <span class="text-[8px] bg-amber-950/60 text-amber-400 border border-amber-500/30 px-1 rounded">CORE</span>
+            </div>
+            <span id="sub-balance-btc" class="text-xs font-mono font-bold text-amber-300 block truncate mt-1">₿0.00000000</span>
           </div>
         </div>
 
-        <!-- Quick Actions Row -->
+        <!-- Quick Action Dock -->
         <div class="grid grid-cols-3 gap-2 mt-4">
-          <button id="btn-quick-deposit" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs py-2 rounded-xl flex items-center justify-center gap-1.5 transition shadow-lg shadow-emerald-500/20">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
-            Deposit
+          <button id="btn-quick-deposit" class="group relative overflow-hidden bg-gradient-to-r from-brand-neon to-brand-emerald text-slate-950 font-bold text-xs py-2.5 rounded-2xl flex items-center justify-center gap-1.5 transition shadow-[0_0_20px_rgba(0,245,155,0.3)] hover:shadow-[0_0_28px_rgba(0,245,155,0.5)]">
+            <svg class="w-4 h-4 transition-transform group-hover:scale-110" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+            <span>Deposit</span>
           </button>
-          <button id="btn-quick-send" class="bg-surface-subtle hover:bg-surface-border text-slate-200 font-medium text-xs py-2 rounded-xl flex items-center justify-center gap-1.5 transition border border-surface-border/60">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-            Send
+          
+          <button id="btn-quick-send" class="glass-panel hover:bg-white/[0.08] text-slate-200 font-medium text-xs py-2.5 rounded-2xl flex items-center justify-center gap-1.5 transition border border-white/[0.1]">
+            <svg class="w-4 h-4 text-brand-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+            <span>Send Out</span>
           </button>
-          <button id="btn-view-history" class="bg-surface-subtle hover:bg-surface-border text-slate-200 font-medium text-xs py-2 rounded-xl flex items-center justify-center gap-1.5 transition border border-surface-border/60">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-            History
+
+          <button id="btn-view-history" class="glass-panel hover:bg-white/[0.08] text-slate-200 font-medium text-xs py-2.5 rounded-2xl flex items-center justify-center gap-1.5 transition border border-white/[0.1]">
+            <svg class="w-4 h-4 text-brand-violet" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            <span>Ledger</span>
           </button>
         </div>
       </div>
 
-      <!-- AI Money Guide Chat Container -->
-      <div class="rounded-2xl bg-surface-card border border-surface-border/80 flex flex-col overflow-hidden shadow-lg">
-        <div class="p-3 bg-surface-subtle/70 border-b border-surface-border/50 flex items-center justify-between">
+      <!-- ================= AI MONEY GUIDE: NEURAL COPILOT HUD ================= -->
+      <div class="rounded-3xl glass-card border border-white/[0.09] flex flex-col overflow-hidden shadow-2xl relative">
+        
+        <!-- HUD Header -->
+        <div class="px-4 py-3 bg-white/[0.03] border-b border-white/[0.06] flex items-center justify-between">
           <div class="flex items-center space-x-2">
-            <div class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></div>
-            <span class="text-xs font-semibold text-slate-200">AI Money Guide</span>
+            <!-- Animated Soundwave Waveform Indicator -->
+            <div class="flex items-center space-x-0.5">
+              <span class="w-0.5 h-3 bg-brand-neon rounded-full animate-bounce [animation-delay:0.1s]"></span>
+              <span class="w-0.5 h-4 bg-brand-cyan rounded-full animate-bounce [animation-delay:0.2s]"></span>
+              <span class="w-0.5 h-2 bg-brand-violet rounded-full animate-bounce [animation-delay:0.3s]"></span>
+            </div>
+            <span class="text-xs font-display font-bold text-white tracking-wide">AI Money Guide</span>
           </div>
-          <span class="text-[10px] text-slate-400 font-mono">Strictly Educational &bull; No Execution Privilege</span>
+
+          <!-- Cryptographic Sandbox Badge -->
+          <div class="flex items-center space-x-1.5 text-[10px] font-mono text-slate-400 bg-black/40 px-2 py-0.5 rounded-full border border-white/[0.06]">
+            <svg class="w-3 h-3 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+            <span>READ-ONLY PILOT</span>
+          </div>
         </div>
 
-        <!-- Chat Stream -->
-        <div id="chat-messages" class="p-4 space-y-3.5 min-h-[260px] max-h-[380px] overflow-y-auto custom-scrollbar text-xs">
+        <!-- Conversational Feed -->
+        <div id="chat-messages" class="p-4 space-y-4 min-h-[280px] max-h-[420px] overflow-y-auto custom-scrollbar text-xs">
           <!-- Initial Assistant Message -->
           <div class="flex items-start space-x-2.5">
-            <div class="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-[10px] flex-shrink-0 mt-0.5">
+            <div class="w-6 h-6 rounded-lg bg-gradient-to-tr from-brand-neon/30 to-brand-cyan/30 text-brand-neon border border-brand-neon/40 flex items-center justify-center font-display font-bold text-[10px] flex-shrink-0 mt-0.5 shadow-sm">
               AI
             </div>
-            <div class="bg-surface-subtle p-3 rounded-2xl rounded-tl-none border border-surface-border/60 text-slate-300 leading-relaxed max-w-[88%]">
-              Hello Folake! I'm your money guide. You hold local currency and can explore crypto, protect your savings, or send international payments without ever managing wallets or gas fees.
+            <div class="glass-panel p-3.5 rounded-2xl rounded-tl-none text-slate-300 leading-relaxed max-w-[88%] text-[12px] border border-white/[0.08]">
+              Hello Folake! I'm your money guide. You hold local currency, but you can access global crypto savings, yield, or international payments without ever managing wallets, seed phrases, or gas fees.
               <br><br>
-              How can I help you today?
+              <span class="text-slate-400">Tell me what you'd like to do, or tap an idea below to start:</span>
             </div>
           </div>
         </div>
 
-        <!-- Prompt Suggestions Chips -->
-        <div class="px-3 py-2 bg-surface-subtle/30 border-t border-surface-border/30 flex gap-1.5 overflow-x-auto no-scrollbar">
-          <button class="chip-prompt whitespace-nowrap text-[11px] bg-surface-subtle hover:bg-surface-border text-emerald-400 border border-emerald-500/30 px-2.5 py-1 rounded-full transition" data-prompt="I want to invest in crypto but I'm new. Where do I start?">
-            🚀 New to crypto?
+        <!-- Futuristic Prompt Capsules -->
+        <div class="px-3 py-2 bg-black/40 border-t border-white/[0.05] flex gap-2 overflow-x-auto no-scrollbar">
+          <button class="chip-prompt whitespace-nowrap text-[11px] font-mono glass-panel hover:bg-brand-neon/10 text-brand-neon border border-brand-neon/30 px-3 py-1.5 rounded-full transition flex items-center gap-1.5 shadow-sm" data-prompt="I want to invest in crypto but I'm new. Where do I start?">
+            <span>✨</span>
+            <span>New to crypto?</span>
           </button>
-          <button class="chip-prompt whitespace-nowrap text-[11px] bg-surface-subtle hover:bg-surface-border text-slate-300 border border-surface-border px-2.5 py-1 rounded-full transition" data-prompt="Protect my savings from inflation with 200,000 NGN in USDC">
-            🛡️ Protect ₦200k from inflation
+          
+          <button class="chip-prompt whitespace-nowrap text-[11px] font-mono glass-panel hover:bg-brand-cyan/10 text-brand-cyan border border-brand-cyan/30 px-3 py-1.5 rounded-full transition flex items-center gap-1.5 shadow-sm" data-prompt="Protect my savings from inflation with 200,000 NGN in USDC">
+            <span>🛡️</span>
+            <span>Protect ₦200k in USDC</span>
           </button>
-          <button class="chip-prompt whitespace-nowrap text-[11px] bg-surface-subtle hover:bg-surface-border text-slate-300 border border-surface-border px-2.5 py-1 rounded-full transition" data-prompt="Pay my supplier in China $500">
-            🌍 Pay supplier abroad
+          
+          <button class="chip-prompt whitespace-nowrap text-[11px] font-mono glass-panel hover:bg-white/[0.08] text-slate-300 border border-white/[0.1] px-3 py-1.5 rounded-full transition flex items-center gap-1.5" data-prompt="Pay my supplier in China $500">
+            <span>🌍</span>
+            <span>Pay supplier abroad</span>
           </button>
         </div>
 
-        <!-- Chat Input Field -->
-        <div class="p-2.5 bg-surface-dark border-t border-surface-border/60 flex items-center space-x-2">
-          <input id="chat-input" type="text" placeholder="Tell the AI what you want to achieve..." class="flex-1 bg-surface-subtle text-xs text-white placeholder-slate-500 px-3.5 py-2.5 rounded-xl border border-surface-border/80 focus:outline-none focus:border-emerald-500 transition">
-          <button id="btn-send-chat" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 p-2.5 rounded-xl transition flex items-center justify-center font-bold">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+        <!-- Chat Input Bar -->
+        <div class="p-3 bg-[#050811] border-t border-white/[0.07] flex items-center space-x-2">
+          <input id="chat-input" type="text" placeholder="State your intent in normal language..." class="flex-1 bg-white/[0.03] text-xs text-white placeholder-slate-500 px-4 py-3 rounded-2xl border border-white/[0.08] focus:outline-none focus:border-brand-neon focus:ring-1 focus:ring-brand-neon/50 transition font-sans">
+          <button id="btn-send-chat" class="bg-gradient-to-tr from-brand-neon to-brand-cyan hover:opacity-90 text-slate-950 p-3 rounded-2xl transition flex items-center justify-center font-bold shadow-[0_0_15px_rgba(0,245,155,0.4)]">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
           </button>
         </div>
+
       </div>
 
     </main>
 
-    <!-- Bottom Navigation Bar -->
-    <nav class="absolute bottom-0 left-0 right-0 h-16 bg-surface-dark/95 backdrop-blur border-t border-surface-border/50 flex justify-around items-center px-6 z-20">
-      <button class="flex flex-col items-center space-y-1 text-emerald-400">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-        <span class="text-[10px] font-medium">Home</span>
+    <!-- ================= FLOATING GLASS DOCK (BOTTOM NAV) ================= -->
+    <nav class="absolute bottom-3 left-4 right-4 h-14 bg-[#070B16]/90 backdrop-blur-2xl border border-white/[0.1] rounded-2xl flex justify-around items-center px-4 z-20 shadow-[0_10px_30px_rgba(0,0,0,0.8)]">
+      <button class="flex items-center space-x-1.5 text-brand-neon font-medium text-xs">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        <span class="font-display">Home</span>
       </button>
-      <button id="nav-btn-history" class="flex flex-col items-center space-y-1 text-slate-400 hover:text-slate-200 transition">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-        <span class="text-[10px] font-medium">Ledger</span>
+
+      <button id="nav-btn-history" class="flex items-center space-y-0.5 text-slate-400 hover:text-white transition text-xs">
+        <svg class="w-4 h-4 mr-1 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        <span class="font-display">Ledger</span>
       </button>
-      <button id="nav-btn-limits" class="flex flex-col items-center space-y-1 text-slate-400 hover:text-slate-200 transition">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
-        <span class="text-[10px] font-medium">KYC Limits</span>
+
+      <button id="nav-btn-limits" class="flex items-center space-y-0.5 text-slate-400 hover:text-white transition text-xs">
+        <svg class="w-4 h-4 mr-1 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+        <span class="font-display">Limits</span>
       </button>
     </nav>
 
-    <!-- PIN Confirmation Modal -->
-    <div id="modal-pin" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-      <div class="bg-surface-card border border-surface-border rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-2xl relative">
+    <!-- ================= PIN CONFIRMATION HOLOGRAPHIC MODAL ================= -->
+    <div id="modal-pin" class="fixed inset-0 bg-black/85 backdrop-blur-xl z-50 flex items-center justify-center p-4 hidden">
+      <div class="glass-card border border-brand-neon/30 rounded-3xl w-full max-w-sm p-6 space-y-5 shadow-[0_0_50px_rgba(0,245,155,0.2)] relative">
         <div class="text-center">
-          <div class="w-12 h-12 rounded-full bg-emerald-500/10 text-emerald-400 flex items-center justify-center mx-auto mb-2 border border-emerald-500/20">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+          <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-brand-neon/20 to-brand-cyan/20 border border-brand-neon/40 text-brand-neon flex items-center justify-center mx-auto mb-3 shadow-[0_0_25px_rgba(0,245,155,0.3)] animate-float">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
           </div>
-          <h3 class="font-bold text-base text-white">Confirm Action Plan</h3>
-          <p class="text-xs text-slate-400 mt-1">Enter your 4-digit security PIN to authorize this transfer.</p>
+          <h3 class="font-display font-extrabold text-lg text-white tracking-tight">Authorize Action Plan</h3>
+          <p class="text-xs text-slate-400 mt-1 font-mono">Enter your 4-digit PIN to release cryptographic authorization.</p>
         </div>
 
-        <div class="flex justify-center space-x-3 my-4">
-          <input type="password" maxlength="1" class="pin-digit w-10 h-12 text-center text-xl font-bold bg-surface-subtle border border-surface-border rounded-xl text-emerald-400 focus:outline-none focus:border-emerald-400" autofocus>
-          <input type="password" maxlength="1" class="pin-digit w-10 h-12 text-center text-xl font-bold bg-surface-subtle border border-surface-border rounded-xl text-emerald-400 focus:outline-none focus:border-emerald-400">
-          <input type="password" maxlength="1" class="pin-digit w-10 h-12 text-center text-xl font-bold bg-surface-subtle border border-surface-border rounded-xl text-emerald-400 focus:outline-none focus:border-emerald-400">
-          <input type="password" maxlength="1" class="pin-digit w-10 h-12 text-center text-xl font-bold bg-surface-subtle border border-surface-border rounded-xl text-emerald-400 focus:outline-none focus:border-emerald-400">
+        <!-- Glowing PIN Digits Display -->
+        <div class="flex justify-center space-x-3 my-3">
+          <input type="password" maxlength="1" class="pin-digit w-12 h-14 text-center text-2xl font-mono font-black bg-white/[0.04] border border-white/[0.1] rounded-2xl text-brand-neon focus:outline-none focus:border-brand-neon focus:ring-2 focus:ring-brand-neon/40 transition" autofocus>
+          <input type="password" maxlength="1" class="pin-digit w-12 h-14 text-center text-2xl font-mono font-black bg-white/[0.04] border border-white/[0.1] rounded-2xl text-brand-neon focus:outline-none focus:border-brand-neon focus:ring-2 focus:ring-brand-neon/40 transition">
+          <input type="password" maxlength="1" class="pin-digit w-12 h-14 text-center text-2xl font-mono font-black bg-white/[0.04] border border-white/[0.1] rounded-2xl text-brand-neon focus:outline-none focus:border-brand-neon focus:ring-2 focus:ring-brand-neon/40 transition">
+          <input type="password" maxlength="1" class="pin-digit w-12 h-14 text-center text-2xl font-mono font-black bg-white/[0.04] border border-white/[0.1] rounded-2xl text-brand-neon focus:outline-none focus:border-brand-neon focus:ring-2 focus:ring-brand-neon/40 transition">
         </div>
 
-        <!-- Execution Progress State -->
-        <div id="pin-progress" class="hidden text-center py-2 space-y-2">
-          <div class="inline-block animate-spin w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full"></div>
-          <p id="pin-progress-text" class="text-xs text-slate-300 font-mono">Verifying HMAC & executing saga...</p>
+        <!-- Saga Real-time Pipeline Progress -->
+        <div id="pin-progress" class="hidden text-center py-2 space-y-2.5">
+          <div class="inline-block animate-spin w-7 h-7 border-2 border-brand-neon border-t-transparent rounded-full shadow-[0_0_15px_#00F59B]"></div>
+          <div class="space-y-1 font-mono text-[11px] text-slate-300">
+            <div id="progress-step-1" class="text-brand-neon">⚡ Verifying HMAC-SHA256 signature...</div>
+            <div id="progress-step-2" class="text-slate-500">🔒 Orchestrating Saga Escrow Hold...</div>
+            <div id="progress-step-3" class="text-slate-500">💎 Settling Target Liquidity Vault...</div>
+          </div>
         </div>
 
-        <div id="pin-error" class="text-xs text-rose-400 text-center hidden"></div>
+        <div id="pin-error" class="text-xs text-rose-400 font-mono text-center hidden"></div>
 
-        <div class="flex gap-2 pt-2">
-          <button id="btn-cancel-pin" class="flex-1 bg-surface-subtle hover:bg-surface-border text-slate-300 text-xs font-semibold py-2.5 rounded-xl transition">
+        <div class="flex gap-2.5 pt-2">
+          <button id="btn-cancel-pin" class="flex-1 glass-panel hover:bg-white/[0.08] text-slate-300 text-xs font-semibold py-3 rounded-2xl transition border border-white/[0.08]">
             Cancel
           </button>
-          <button id="btn-submit-pin" class="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold py-2.5 rounded-xl transition shadow-lg shadow-emerald-500/20">
-            Authorize
+          <button id="btn-submit-pin" class="flex-1 bg-gradient-to-r from-brand-neon to-brand-emerald text-slate-950 font-display font-bold text-xs py-3 rounded-2xl transition shadow-[0_0_20px_rgba(0,245,155,0.4)] hover:shadow-[0_0_30px_rgba(0,245,155,0.6)]">
+            Authorize Now
           </button>
         </div>
       </div>
     </div>
 
-    <!-- Deposit Modal -->
-    <div id="modal-deposit" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-      <div class="bg-surface-card border border-surface-border rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-2xl">
-        <h3 class="font-bold text-base text-white">Deposit NGN (Simulated Bank Transfer)</h3>
-        <p class="text-xs text-slate-400">Fund your account instantly to test routes and plans.</p>
+    <!-- ================= DEPOSIT MODAL ================= -->
+    <div id="modal-deposit" class="fixed inset-0 bg-black/85 backdrop-blur-xl z-50 flex items-center justify-center p-4 hidden">
+      <div class="glass-card border border-white/[0.1] rounded-3xl w-full max-w-sm p-6 space-y-4 shadow-2xl">
+        <h3 class="font-display font-extrabold text-base text-white">Deposit NGN (Bank Rail)</h3>
+        <p class="text-xs text-slate-400 font-mono">Instant simulation of Nigerian Instant Payment (NIP).</p>
         
         <div class="space-y-2">
-          <button class="btn-deposit-preset w-full text-left p-3 rounded-xl bg-surface-subtle hover:bg-surface-border border border-surface-border flex justify-between items-center transition" data-amount="5000000">
+          <button class="btn-deposit-preset w-full text-left p-3.5 rounded-2xl glass-card-interactive flex justify-between items-center" data-amount="5000000">
             <div>
-              <span class="text-xs font-bold text-white block">₦50,000.00</span>
-              <span class="text-[10px] text-slate-400">Within Tier 1 Limit</span>
+              <span class="text-xs font-display font-bold text-white block">₦50,000.00</span>
+              <span class="text-[10px] text-slate-400 font-mono">Within Tier 1 Limit</span>
             </div>
-            <span class="text-xs text-emerald-400">&rarr;</span>
+            <span class="text-brand-neon font-mono">&rarr;</span>
           </button>
-          <button class="btn-deposit-preset w-full text-left p-3 rounded-xl bg-surface-subtle hover:bg-surface-border border border-surface-border flex justify-between items-center transition" data-amount="20000000">
+          <button class="btn-deposit-preset w-full text-left p-3.5 rounded-2xl glass-card-interactive flex justify-between items-center" data-amount="20000000">
             <div>
-              <span class="text-xs font-bold text-white block">₦200,000.00</span>
-              <span class="text-[10px] text-slate-400">Standard Test Amount (Tier 2)</span>
+              <span class="text-xs font-display font-bold text-white block">₦200,000.00</span>
+              <span class="text-[10px] text-brand-neon font-mono">Standard Test Amount (Tier 2)</span>
             </div>
-            <span class="text-xs text-emerald-400">&rarr;</span>
+            <span class="text-brand-neon font-mono">&rarr;</span>
           </button>
-          <button class="btn-deposit-preset w-full text-left p-3 rounded-xl bg-surface-subtle hover:bg-surface-border border border-surface-border flex justify-between items-center transition" data-amount="50000000">
+          <button class="btn-deposit-preset w-full text-left p-3.5 rounded-2xl glass-card-interactive flex justify-between items-center" data-amount="50000000">
             <div>
-              <span class="text-xs font-bold text-white block">₦500,000.00</span>
-              <span class="text-[10px] text-slate-400">High Balance (Tier 2/3)</span>
+              <span class="text-xs font-display font-bold text-white block">₦500,000.00</span>
+              <span class="text-[10px] text-slate-400 font-mono">High Balance (Tier 2/3)</span>
             </div>
-            <span class="text-xs text-emerald-400">&rarr;</span>
+            <span class="text-brand-neon font-mono">&rarr;</span>
           </button>
         </div>
 
-        <button id="btn-close-deposit" class="w-full bg-surface-subtle text-slate-400 text-xs py-2 rounded-xl">Close</button>
+        <button id="btn-close-deposit" class="w-full glass-panel text-slate-400 text-xs py-2.5 rounded-xl font-mono">Close</button>
       </div>
     </div>
 
-    <!-- History / Ledger Drawer -->
-    <div id="drawer-history" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-end justify-center p-0 hidden">
-      <div class="bg-surface-card border-t border-surface-border rounded-t-3xl w-full max-w-md max-h-[85vh] p-5 flex flex-col shadow-2xl">
-        <div class="flex justify-between items-center pb-3 border-b border-surface-border/60">
+    <!-- ================= LEDGER & AUDIT DRAWER ================= -->
+    <div id="drawer-history" class="fixed inset-0 bg-black/85 backdrop-blur-xl z-50 flex items-end justify-center p-0 hidden">
+      <div class="glass-card border-t border-white/[0.15] rounded-t-[36px] w-full max-w-md max-h-[85vh] p-6 flex flex-col shadow-2xl">
+        <div class="flex justify-between items-center pb-3 border-b border-white/[0.08]">
           <div>
-            <h3 class="font-bold text-sm text-white">Immutable Double-Entry Ledger</h3>
-            <p class="text-[11px] text-slate-400">Verified atomic journal entries</p>
+            <div class="flex items-center space-x-2">
+              <span class="w-2 h-2 rounded-full bg-brand-neon shadow-[0_0_8px_#00F59B]"></span>
+              <h3 class="font-display font-bold text-sm text-white">Universal Double-Entry Ledger</h3>
+            </div>
+            <p class="text-[10px] text-slate-400 font-mono mt-0.5">&Sigma; Debits &equiv; &Sigma; Credits &bull; Idempotent Journal</p>
           </div>
-          <button id="btn-close-history" class="text-slate-400 hover:text-white text-xs p-1">Close</button>
+          <button id="btn-close-history" class="text-slate-400 hover:text-white text-xs font-mono px-2 py-1 glass-panel rounded-lg">Close</button>
         </div>
 
-        <div id="history-items-list" class="flex-1 overflow-y-auto custom-scrollbar divide-y divide-surface-border/40 py-2 space-y-2">
-          <!-- Populated dynamically -->
+        <div id="history-items-list" class="flex-1 overflow-y-auto custom-scrollbar divide-y divide-white/[0.05] py-3 space-y-2">
+          <!-- Loaded dynamically -->
         </div>
       </div>
     </div>
 
   </div>
 
-  <!-- Application Logic -->
+  <!-- ================= FRONTEND JAVASCRIPT ================= -->
   <script>
     const API_URL = window.location.hostname === 'localhost' && window.location.port !== '3001'
       ? 'http://localhost:3001/api'
@@ -298,7 +455,6 @@
     let pendingPlanToConfirm = null;
     let viewInUsd = false;
 
-    // Initialize Demo User on load
     async function initUser() {
       try {
         const res = await fetch(`${API_URL}/auth/register`, {
@@ -314,7 +470,7 @@
         const data = await res.json();
         currentUser = data.user || data;
 
-        // Upgrade demo user to Tier 2 for seamless testing
+        // Upgrade demo user to Tier 2
         await fetch(`${API_URL}/user/kyc/verify`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -325,7 +481,7 @@
           })
         });
 
-        // Seed ₦500,000 initial balance
+        // Pre-fund initial balance ₦500,000
         await fetch(`${API_URL}/deposit/mock`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -358,32 +514,30 @@
 
         if (viewInUsd) {
           document.getElementById('total-balance-display').innerText = '$328.94';
-          document.getElementById('secondary-balance-display').innerText = `≈ ${ngnBal} NGN`;
+          document.getElementById('secondary-balance-display').innerText = `≈ ${ngnBal} NGN (Hold in NGN, reach any asset)`;
         } else {
           document.getElementById('total-balance-display').innerText = ngnBal;
-          document.getElementById('secondary-balance-display').innerText = '≈ $328.94 USD Equivalent';
+          document.getElementById('secondary-balance-display').innerText = '≈ $328.94 USD • One account, reaches any rail';
         }
       } catch (err) {
         console.error('Failed to refresh balances:', err);
       }
     }
 
-    // Toggle currency display
     document.getElementById('btn-toggle-currency').addEventListener('click', () => {
       viewInUsd = !viewInUsd;
-      document.getElementById('btn-toggle-currency').innerText = viewInUsd ? 'View in NGN' : 'View in USD';
+      document.getElementById('toggle-currency-label').innerText = viewInUsd ? 'NGN View' : 'USD View';
       refreshBalances();
     });
 
-    // Send Chat
     async function sendChatMessage(text) {
       if (!text.trim() || !currentUser) return;
       const chatBox = document.getElementById('chat-messages');
 
-      // Append User message
+      // User Message Bubble
       chatBox.innerHTML += `
         <div class="flex items-start space-x-2.5 justify-end">
-          <div class="bg-emerald-600 text-white p-3 rounded-2xl rounded-tr-none text-xs leading-relaxed max-w-[85%] shadow-md">
+          <div class="bg-gradient-to-tr from-brand-emerald to-emerald-600 text-slate-950 font-medium p-3.5 rounded-2xl rounded-tr-none text-xs leading-relaxed max-w-[85%] shadow-[0_4px_15px_rgba(0,245,155,0.2)]">
             ${escapeHtml(text)}
           </div>
         </div>
@@ -391,14 +545,12 @@
       chatBox.scrollTop = chatBox.scrollHeight;
       document.getElementById('chat-input').value = '';
 
-      // Typing indicator
+      // Futuristic Thinking Waves
       const typingId = `typing-${Date.now()}`;
       chatBox.innerHTML += `
-        <div id="${typingId}" class="flex items-center space-x-2 text-slate-400 text-[11px] py-1">
-          <div class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-bounce"></div>
-          <div class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-bounce [animation-delay:0.2s]"></div>
-          <div class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-bounce [animation-delay:0.4s]"></div>
-          <span>Thinking & calculating best rails...</span>
+        <div id="${typingId}" class="flex items-center space-x-2 text-brand-neon font-mono text-[11px] py-1">
+          <span class="inline-block w-2 h-2 rounded-full bg-brand-neon animate-ping"></span>
+          <span>Routing across global liquidity engines...</span>
         </div>
       `;
       chatBox.scrollTop = chatBox.scrollHeight;
@@ -418,7 +570,7 @@
         renderAiResponse(data);
       } catch (err) {
         document.getElementById(typingId)?.remove();
-        chatBox.innerHTML += `<div class="text-xs text-rose-400">Failed to connect to agent service.</div>`;
+        chatBox.innerHTML += `<div class="text-xs text-rose-400 font-mono">Error contacting AI routing server.</div>`;
       }
     }
 
@@ -426,90 +578,118 @@
       const chatBox = document.getElementById('chat-messages');
       let html = `
         <div class="flex items-start space-x-2.5">
-          <div class="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-[10px] flex-shrink-0 mt-0.5">
+          <div class="w-6 h-6 rounded-lg bg-gradient-to-tr from-brand-neon/30 to-brand-cyan/30 text-brand-neon border border-brand-neon/40 flex items-center justify-center font-display font-bold text-[10px] flex-shrink-0 mt-0.5 shadow-sm">
             AI
           </div>
-          <div class="space-y-3 max-w-[90%]">
-            <div class="bg-surface-subtle p-3 rounded-2xl rounded-tl-none border border-surface-border/60 text-slate-300 leading-relaxed text-xs">
+          <div class="space-y-3.5 max-w-[92%]">
+            <div class="glass-panel p-3.5 rounded-2xl rounded-tl-none text-slate-200 leading-relaxed text-[12px] border border-white/[0.08]">
               ${formatMarkdownText(data.message)}
             </div>
       `;
 
-      // Render Options if returned
+      // Render Strategy Capsules
       if (data.options && data.options.length > 0) {
-        html += `<div class="space-y-2 mt-2">`;
+        html += `<div class="space-y-2 mt-1">`;
         data.options.forEach(opt => {
-          const badgeColor = opt.suitableForBeginner ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' : 'bg-amber-500/10 text-amber-400 border-amber-500/30';
+          const badgeClass = opt.suitableForBeginner
+            ? 'bg-brand-neon/10 text-brand-neon border-brand-neon/30'
+            : 'bg-amber-400/10 text-amber-400 border-amber-400/30';
+
           html += `
-            <div class="p-3 rounded-xl bg-surface-card border border-surface-border hover:border-emerald-500/40 transition">
-              <div class="flex justify-between items-center mb-1">
-                <span class="font-bold text-white text-xs">${opt.title}</span>
-                <span class="text-[9px] px-1.5 py-0.5 rounded border ${badgeColor}">${opt.suitableForBeginner ? 'Beginner Fit' : 'Advanced Only'}</span>
+            <div class="p-3.5 rounded-2xl glass-card-interactive border border-white/[0.08]">
+              <div class="flex justify-between items-center mb-1.5">
+                <span class="font-display font-bold text-white text-xs">${opt.title}</span>
+                <span class="text-[9px] font-mono px-2 py-0.5 rounded-full border ${badgeClass}">
+                  ${opt.suitableForBeginner ? 'Beginner Suitable' : 'Advanced Protocol'}
+                </span>
               </div>
-              <p class="text-[11px] text-slate-400">${opt.shortDescription}</p>
-              <div class="mt-2 text-[10px] font-mono text-emerald-400/90">Return: ${opt.typicalReturnRange}</div>
-              ${opt.unsuitableReason ? `<div class="mt-1 text-[10px] text-amber-400/90">⚠️ ${opt.unsuitableReason}</div>` : ''}
+              <p class="text-[11px] text-slate-400 leading-normal">${opt.shortDescription}</p>
+              
+              <div class="mt-2.5 pt-2 border-t border-white/[0.05] flex justify-between items-center text-[10px] font-mono">
+                <span class="text-slate-400">Yield / Range:</span>
+                <span class="text-brand-neon font-semibold">${opt.typicalReturnRange}</span>
+              </div>
+
+              ${opt.unsuitableReason ? `
+                <div class="mt-2 text-[10px] font-mono text-amber-300 bg-amber-950/40 border border-amber-500/30 p-2 rounded-xl">
+                  ⚠️ ${opt.unsuitableReason}
+                </div>
+              ` : ''}
             </div>
           `;
         });
         html += `</div>`;
       }
 
-      // Render Action Plan Card if created
+      // Render Holographic Action Plan Card
       if (data.actionPlan) {
         const plan = data.actionPlan;
         pendingPlanToConfirm = plan;
 
         html += `
-          <div class="rounded-2xl p-4 bg-gradient-to-b from-surface-card to-surface-subtle border-2 border-emerald-500/40 shadow-xl space-y-3 relative overflow-hidden">
-            <div class="flex justify-between items-center border-b border-surface-border/40 pb-2">
-              <div>
-                <span class="text-[10px] uppercase tracking-wider text-emerald-400 font-bold block">Action Plan (Signed)</span>
-                <h4 class="font-bold text-white text-xs">${plan.title}</h4>
+          <div class="rounded-3xl p-4.5 bg-gradient-to-br from-[#0B1528] via-[#070D1B] to-[#040813] border-2 border-brand-neon/40 shadow-[0_10px_40px_rgba(0,245,155,0.18)] space-y-3.5 relative overflow-hidden">
+            <!-- Shimmering top banner -->
+            <div class="flex justify-between items-center pb-2.5 border-b border-white/[0.08]">
+              <div class="flex items-center space-x-1.5">
+                <span class="w-2 h-2 rounded-full bg-brand-neon animate-pulse shadow-[0_0_8px_#00F59B]"></span>
+                <span class="text-[10px] font-mono font-bold tracking-wider text-brand-neon uppercase">Action Plan (Signed)</span>
               </div>
-              <div class="text-right">
-                <span class="text-[10px] text-amber-400 font-mono" id="plan-timer-${plan.planId}">Expires in 60s</span>
+              <span id="plan-timer-${plan.planId}" class="text-[10px] font-mono text-amber-300 bg-amber-950/60 border border-amber-500/30 px-2 py-0.5 rounded-full animate-pulse">
+                60s Quote TTL
+              </span>
+            </div>
+
+            <!-- Route Visualizer Nodes -->
+            <div class="bg-black/50 p-3 rounded-2xl border border-white/[0.07] space-y-2">
+              <div class="flex items-center justify-between font-mono text-xs">
+                <div>
+                  <span class="text-[9px] uppercase tracking-wider text-slate-400 block font-semibold">Source Account</span>
+                  <span class="font-bold text-white text-sm">₦${Number(plan.fromAmount).toLocaleString()}</span>
+                  <span class="text-[10px] text-slate-400 block">${plan.fromCurrency} Balance</span>
+                </div>
+
+                <div class="flex flex-col items-center px-2">
+                  <span class="text-[9px] font-mono text-brand-cyan mb-0.5">Instant Rail</span>
+                  <div class="w-12 h-1 route-line rounded-full shadow-[0_0_10px_#00E5FF]"></div>
+                  <span class="text-[9px] text-slate-500 mt-0.5">~25s</span>
+                </div>
+
+                <div class="text-right">
+                  <span class="text-[9px] uppercase tracking-wider text-brand-cyan block font-semibold">Target Yield Vault</span>
+                  <span class="font-bold text-brand-neon text-sm">$${plan.toAmountEstimated}</span>
+                  <span class="text-[10px] text-brand-cyan block">${plan.toCurrency}</span>
+                </div>
               </div>
             </div>
 
-            <!-- Route Summary -->
-            <div class="bg-surface-dark/60 p-2.5 rounded-xl flex justify-between items-center font-mono text-xs">
-              <div>
-                <span class="text-[10px] text-slate-400 block">From</span>
-                <span class="font-bold text-slate-200">₦${Number(plan.fromAmount).toLocaleString()}</span>
+            <!-- Transparent Metrics Grid -->
+            <div class="grid grid-cols-3 gap-2 text-center text-[10px] font-mono py-1">
+              <div class="glass-panel p-2 rounded-xl">
+                <span class="text-slate-400 block text-[9px]">Rate</span>
+                <span class="font-bold text-slate-200">${plan.rate}</span>
               </div>
-              <span class="text-emerald-400">&rarr;</span>
-              <div class="text-right">
-                <span class="text-[10px] text-slate-400 block">Estimated Received</span>
-                <span class="font-bold text-emerald-400">$${plan.toAmountEstimated} ${plan.toCurrency}</span>
+              <div class="glass-panel p-2 rounded-xl">
+                <span class="text-slate-400 block text-[9px]">Platform Fee</span>
+                <span class="font-bold text-brand-neon">₦${plan.fee} (0.25%)</span>
               </div>
-            </div>
-
-            <!-- Fees, Rate, Duration -->
-            <div class="grid grid-cols-3 gap-1.5 text-center text-[10px] py-1 border-y border-surface-border/30">
-              <div>
-                <span class="text-slate-400 block">Rate</span>
-                <span class="font-semibold text-slate-200">${plan.rate}</span>
-              </div>
-              <div>
-                <span class="text-slate-400 block">Fee (0.25%)</span>
-                <span class="font-semibold text-slate-200">₦${plan.fee}</span>
-              </div>
-              <div>
-                <span class="text-slate-400 block">Est. Time</span>
-                <span class="font-semibold text-slate-200">~25s</span>
+              <div class="glass-panel p-2 rounded-xl">
+                <span class="text-slate-400 block text-[9px]">Network Gas</span>
+                <span class="font-bold text-brand-cyan">₦0.00 (Abstracted)</span>
               </div>
             </div>
 
-            <!-- Risk Disclosure Warning -->
-            <div class="bg-amber-950/20 border border-amber-500/30 rounded-xl p-2 text-[10px] text-amber-300">
-              ⚠️ <strong>Risk Disclosure:</strong> Values fluctuate. You can lose capital. Funds convert via regulated partner rails.
+            <!-- Mandatory Risk Banner -->
+            <div class="bg-amber-950/30 border border-amber-500/30 rounded-2xl p-2.5 text-[10px] text-amber-200/90 leading-tight flex items-start gap-2">
+              <span class="text-amber-400 text-sm leading-none">⚠️</span>
+              <div>
+                <strong>Mandatory Risk Disclosure:</strong> Currency values fluctuate. Capital is at risk. Converted through audited partner custodial reserves.
+              </div>
             </div>
 
             <!-- Confirm Button -->
-            <button onclick="openPinModal('${plan.planId}')" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs py-2.5 rounded-xl transition flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/20">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-              Confirm & Execute Transfer
+            <button onclick="openPinModal('${plan.planId}')" class="w-full bg-gradient-to-r from-brand-neon via-brand-emerald to-brand-cyan text-slate-950 font-display font-extrabold text-xs py-3.5 rounded-2xl transition shadow-[0_0_25px_rgba(0,245,155,0.4)] hover:shadow-[0_0_35px_rgba(0,245,155,0.6)] flex items-center justify-center gap-2 tracking-wide">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+              <span>Confirm & Authorize with PIN</span>
             </button>
           </div>
         `;
@@ -520,19 +700,18 @@
       chatBox.scrollTop = chatBox.scrollHeight;
     }
 
-    // Helper functions
     function escapeHtml(str) {
       return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
     function formatMarkdownText(text) {
       return text
-        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*\*(.*?)\*\*/g, '<strong class="text-white font-bold">$1</strong>')
         .replace(/\n\n/g, '<br><br>')
         .replace(/\n/g, '<br>');
     }
 
-    // PIN Modal & Confirmation Handler
+    // Modal Handling
     function openPinModal(planId) {
       document.getElementById('modal-pin').classList.remove('hidden');
       document.getElementById('pin-error').classList.add('hidden');
@@ -545,7 +724,6 @@
       document.getElementById('modal-pin').classList.add('hidden');
     });
 
-    // PIN digits auto-advance
     const pinInputs = document.querySelectorAll('.pin-digit');
     pinInputs.forEach((input, index) => {
       input.addEventListener('input', (e) => {
@@ -568,7 +746,8 @@
         return;
       }
 
-      document.getElementById('pin-progress').classList.remove('hidden');
+      const progressDiv = document.getElementById('pin-progress');
+      progressDiv.classList.remove('hidden');
       document.getElementById('pin-error').classList.add('hidden');
 
       try {
@@ -584,42 +763,42 @@
         });
 
         const data = await res.json();
-        document.getElementById('pin-progress').classList.add('hidden');
+        progressDiv.classList.add('hidden');
 
         if (!res.ok || !data.success) {
           showPinError(data.error || 'Execution failed');
           return;
         }
 
-        // Success!
         document.getElementById('modal-pin').classList.add('hidden');
         await refreshBalances();
 
-        // Append execution success to chat
+        // Display Futuristic Success Pod
         const chatBox = document.getElementById('chat-messages');
         chatBox.innerHTML += `
           <div class="flex items-start space-x-2.5">
-            <div class="w-6 h-6 rounded-lg bg-emerald-500 text-slate-950 flex items-center justify-center font-bold text-[10px] flex-shrink-0 mt-0.5">
+            <div class="w-6 h-6 rounded-lg bg-brand-neon text-slate-950 flex items-center justify-center font-display font-black text-[10px] flex-shrink-0 mt-0.5 shadow-[0_0_15px_#00F59B]">
               ✓
             </div>
-            <div class="bg-emerald-950/40 border border-emerald-500/40 p-3.5 rounded-2xl rounded-tl-none text-emerald-200 text-xs space-y-1.5 shadow-lg">
-              <div class="font-bold flex items-center gap-1.5 text-white">
-                <span>Transfer Executed Successfully</span>
-                <span class="text-[9px] bg-emerald-500/20 px-1.5 py-0.5 rounded text-emerald-300 font-mono">SAGA: COMPLETED</span>
+            <div class="glass-card p-4 rounded-3xl rounded-tl-none border border-brand-neon/40 text-xs space-y-2 max-w-[90%] shadow-[0_0_30px_rgba(0,245,155,0.2)]">
+              <div class="flex items-center justify-between">
+                <span class="font-display font-bold text-white text-sm">Transfer Settled on Ledger</span>
+                <span class="text-[9px] font-mono bg-brand-neon/20 text-brand-neon border border-brand-neon/30 px-2 py-0.5 rounded-full">SAGA_COMPLETED</span>
               </div>
-              <p class="text-[11px] text-slate-300">
-                Escrow hold cleared &bull; Partner liquidity rail converted &bull; Assets settled in double-entry ledger.
+              <p class="text-[11px] text-slate-300 leading-relaxed font-sans">
+                Escrow hold reconciled &bull; Multi-rail swap completed with partner &bull; USDC credited to your account.
               </p>
-              <div class="text-[10px] font-mono text-emerald-400 pt-1">
-                New USDC Balance: <strong>${data.updatedBalances.USDC}</strong>
+              <div class="pt-2 border-t border-white/[0.08] flex justify-between items-center font-mono text-[11px]">
+                <span class="text-slate-400">New USDC Vault Balance:</span>
+                <span class="text-brand-neon font-bold">${data.updatedBalances.USDC}</span>
               </div>
             </div>
           </div>
         `;
         chatBox.scrollTop = chatBox.scrollHeight;
       } catch (err) {
-        document.getElementById('pin-progress').classList.add('hidden');
-        showPinError('Network or server error during execution');
+        progressDiv.classList.add('hidden');
+        showPinError('Network failure connecting to Saga engine');
       }
     });
 
@@ -629,14 +808,12 @@
       errBox.classList.remove('hidden');
     }
 
-    // Quick Prompt Chips
     document.querySelectorAll('.chip-prompt').forEach(btn => {
       btn.addEventListener('click', () => {
         sendChatMessage(btn.dataset.prompt);
       });
     });
 
-    // Chat Input Enter Key
     document.getElementById('chat-input').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         sendChatMessage(e.target.value);
@@ -647,7 +824,6 @@
       sendChatMessage(document.getElementById('chat-input').value);
     });
 
-    // Deposit Modal Events
     document.getElementById('btn-quick-deposit').addEventListener('click', () => {
       document.getElementById('modal-deposit').classList.remove('hidden');
     });
@@ -672,7 +848,6 @@
       });
     });
 
-    // History / Ledger Drawer Events
     document.getElementById('btn-view-history').addEventListener('click', openHistoryDrawer);
     document.getElementById('nav-btn-history').addEventListener('click', openHistoryDrawer);
     document.getElementById('btn-close-history').addEventListener('click', () => {
@@ -683,34 +858,34 @@
       const drawer = document.getElementById('drawer-history');
       const list = document.getElementById('history-items-list');
       drawer.classList.remove('hidden');
-      list.innerHTML = `<div class="text-xs text-slate-400 py-4 text-center">Loading ledger...</div>`;
+      list.innerHTML = `<div class="text-xs text-brand-neon font-mono py-6 text-center animate-pulse">Syncing immutable journal entries...</div>`;
 
       try {
         const res = await fetch(`${API_URL}/transactions?userId=${currentUser.id}`);
         const data = await res.json();
         
         if (!data.transactions || data.transactions.length === 0) {
-          list.innerHTML = `<div class="text-xs text-slate-400 py-4 text-center">No transactions recorded yet.</div>`;
+          list.innerHTML = `<div class="text-xs text-slate-400 font-mono py-6 text-center">No transactions recorded yet.</div>`;
           return;
         }
 
         list.innerHTML = data.transactions.map(tx => `
-          <div class="py-2.5 text-xs space-y-1">
+          <div class="py-3 text-xs space-y-1.5">
             <div class="flex justify-between items-center">
-              <span class="font-bold text-white text-xs">${tx.description}</span>
-              <span class="text-[10px] text-emerald-400 font-mono">${tx.reference}</span>
+              <span class="font-display font-bold text-white text-xs tracking-wide">${tx.description}</span>
+              <span class="text-[9px] font-mono text-brand-neon bg-brand-neon/10 border border-brand-neon/30 px-2 py-0.5 rounded-full">${tx.reference}</span>
             </div>
-            <div class="text-[10px] text-slate-400 font-mono">
-              ${new Date(tx.createdAt).toLocaleTimeString()} &bull; ${tx.entries.length} Balanced Journal Entries
+            <div class="text-[10px] text-slate-400 font-mono flex items-center justify-between">
+              <span>${new Date(tx.createdAt).toLocaleTimeString()}</span>
+              <span class="text-slate-500">${tx.entries.length} Balanced Debits/Credits</span>
             </div>
           </div>
         `).join('');
       } catch (err) {
-        list.innerHTML = `<div class="text-xs text-rose-400 py-2">Failed to load ledger records.</div>`;
+        list.innerHTML = `<div class="text-xs text-rose-400 font-mono py-3">Failed to load ledger records.</div>`;
       }
     }
 
-    // Launch
     window.addEventListener('DOMContentLoaded', initUser);
   </script>
 </body>
