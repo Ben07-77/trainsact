@@ -76,37 +76,61 @@ export class AgentService {
       };
     }
 
-    // Scenario 2: Inflation protection / Dollar savings
+    // Scenario 2: Inflation protection / Dollar savings / Currency Conversion
     if (
-      lower.includes('protect my savings') ||
-      lower.includes('dollar savings') ||
-      lower.includes('hedge inflation') ||
-      lower.includes('save in usd') ||
-      lower.includes('usdc')
+      lower.includes('protect') ||
+      lower.includes('savings') ||
+      lower.includes('convert') ||
+      lower.includes('swap') ||
+      lower.includes('dollar') ||
+      lower.includes('usdc') ||
+      lower.includes('hedge')
     ) {
-      // Default amount or extract from message
-      const amountMatch = lower.match(/([0-9,]+)\s*(ngn|naira|₦)/) || lower.match(/(?:₦|ngn)\s*([0-9,]+)/);
-      const parsedAmount = amountMatch ? amountMatch[1].replace(/,/g, '') : '200000';
-      const amountMinor = toMinorUnits(parsedAmount, 'NGN');
+      // Universal currency detection
+      let detectedCurrency: CurrencyCode = 'NGN';
+      let parsedAmount = '200000';
+
+      if (lower.includes('$') || lower.includes('usd') || lower.includes('dollar')) {
+        detectedCurrency = 'USD';
+        parsedAmount = '500';
+      } else if (lower.includes('€') || lower.includes('eur') || lower.includes('euro')) {
+        detectedCurrency = 'EUR';
+        parsedAmount = '500';
+      } else if (lower.includes('ghs') || lower.includes('cedi')) {
+        detectedCurrency = 'GHS';
+        parsedAmount = '3000';
+      } else if (lower.includes('kes') || lower.includes('shilling')) {
+        detectedCurrency = 'KES';
+        parsedAmount = '50000';
+      }
+
+      // Extract explicit numbers if present
+      const amountMatch = lower.match(/(?:[$€£₦]|ngn|usd|eur|ghs|kes)?\s*([0-9,]+)\s*(?:[$€£₦]|ngn|usd|eur|ghs|kes|naira|dollars|euros)?/);
+      if (amountMatch && amountMatch[1] && amountMatch[1].replace(/,/g, '') !== '0') {
+        parsedAmount = amountMatch[1].replace(/,/g, '');
+      }
+
+      const amountMinor = toMinorUnits(parsedAmount, detectedCurrency);
 
       toolCallsExecuted.push('get_quote', 'create_action_plan');
 
       const actionPlan = await agentToolExecutor.executeTool('create_action_plan', {
         userId,
         intent: 'DOLLAR_SAVINGS',
-        title: `Protect Savings: Convert ₦${Number(parsedAmount).toLocaleString()} to USDC`,
-        summary: `Hold digital US Dollars backed 1:1 by audited US bank reserves`,
-        fromCurrency: 'NGN',
+        title: `Universal Route: Exchange ${detectedCurrency} to USDC`,
+        summary: `Hold digital US Dollars backed 1:1 by audited bank reserves`,
+        fromCurrency: detectedCurrency,
         fromAmountMinor: amountMinor.toString(),
         toCurrency: 'USDC'
       });
 
       return {
-        message: `I've prepared a clear **Action Plan** to convert ₦${Number(parsedAmount).toLocaleString()} to USDC.\n\n` +
-          `• **Target Currency**: USDC (audited 1:1 US Dollar stablecoin)\n` +
+        message: `I've prepared a universal **Action Plan** to convert ${parsedAmount} ${detectedCurrency} to USDC.\n\n` +
+          `• **Source Rail**: ${detectedCurrency} Inward Liquidity\n` +
+          `• **Target Reserve**: USDC (Audited 1:1 Dollar Stablecoin)\n` +
           `• **Estimated Yield**: 0% - 5.0% APY variable savings yield\n` +
-          `• **Risks**: Issuer solvency and foreign exchange fluctuations. Your capital is never locked.\n\n` +
-          `Please review the steps, exact fees, and rate on the Action Plan card below. **To execute this, tap Confirm and enter your secure PIN.**`,
+          `• **Risks**: Capital is at risk. Real-time rates fluctuate continuously.\n\n` +
+          `Review the transparent Action Plan below and confirm with your secure countersign (PIN).`,
         actionPlan,
         toolCallsExecuted
       };

@@ -23,26 +23,34 @@ export class MockFxCryptoSwapAdapter implements IProviderAdapter {
     { from: 'USDC', to: 'NGN' },
     { from: 'USD', to: 'USDC' },
     { from: 'USDC', to: 'USD' },
+    { from: 'EUR', to: 'USDC' },
+    { from: 'USDC', to: 'EUR' },
+    { from: 'GHS', to: 'USDC' },
+    { from: 'KES', to: 'USDC' },
     { from: 'NGN', to: 'BTC' },
     { from: 'USDC', to: 'BTC' },
     { from: 'NGN', to: 'ETH' },
     { from: 'NGN', to: 'GHS' },
-    { from: 'NGN', to: 'KES' }
+    { from: 'NGN', to: 'KES' },
+    { from: 'USD', to: 'NGN' }
   ];
 
   // Market rates (scaled to 1,000,000)
-  // For NGN -> USDC: 1 NGN = 0.00065789 USD => 658n per 1M
-  // For USDC -> NGN: 1 USDC = 1515 NGN => 1,515,000,000n per 1M
   private rates: Record<string, { rateScaled: bigint; display: string }> = {
     'NGN:USDC': { rateScaled: 658n, display: '1 USD = ₦1,520.00' },
     'USDC:NGN': { rateScaled: 1_515_000_000n, display: '1 USDC = ₦1,515.00' },
     'USD:USDC': { rateScaled: 1_000_000n, display: '1 USD = 1.00 USDC' },
     'USDC:USD': { rateScaled: 1_000_000n, display: '1 USDC = 1.00 USD' },
-    'USDC:BTC': { rateScaled: 11n, display: '1 BTC = $90,000.00' }, // 1 USD = 0.00001111 BTC
+    'EUR:USDC': { rateScaled: 1_080_000n, display: '1 EUR = 1.08 USDC' },
+    'USDC:EUR': { rateScaled: 925_000n, display: '1 USDC = 0.925 EUR' },
+    'GHS:USDC': { rateScaled: 63_291n, display: '1 USD = GH₵15.80' },
+    'KES:USDC': { rateScaled: 7_692n, display: '1 USD = KSh 130.00' },
+    'USDC:BTC': { rateScaled: 11n, display: '1 BTC = $90,000.00' },
     'NGN:BTC': { rateScaled: 7n, display: '1 BTC = ₦136,800,000.00' },
     'NGN:ETH': { rateScaled: 240n, display: '1 ETH = ₦4,166,000.00' },
     'NGN:GHS': { rateScaled: 9_800n, display: '1 GHS = ₦102.00' },
-    'NGN:KES': { rateScaled: 84_000n, display: '1 KES = ₦11.90' }
+    'NGN:KES': { rateScaled: 84_000n, display: '1 KES = ₦11.90' },
+    'USD:NGN': { rateScaled: 1_515_000_000n, display: '1 USD = ₦1,515.00' }
   };
 
   private activeQuotes = new Map<string, ProviderQuote>();
