@@ -90,10 +90,13 @@ export class AgentService {
       let detectedCurrency: CurrencyCode = 'NGN';
       let parsedAmount = '200000';
 
-      if (lower.includes('$') || lower.includes('usd') || lower.includes('dollar')) {
+      if (lower.includes('ngn') || lower.includes('naira') || lower.includes('₦')) {
+        detectedCurrency = 'NGN';
+        parsedAmount = '200000';
+      } else if (/\b(usd|dollar|dollars)\b/.test(lower) || (lower.includes('$') && !lower.includes('usdc'))) {
         detectedCurrency = 'USD';
         parsedAmount = '500';
-      } else if (lower.includes('€') || lower.includes('eur') || lower.includes('euro')) {
+      } else if (lower.includes('€') || /\b(eur|euro|euros)\b/.test(lower)) {
         detectedCurrency = 'EUR';
         parsedAmount = '500';
       } else if (lower.includes('ghs') || lower.includes('cedi')) {
@@ -130,7 +133,7 @@ export class AgentService {
           `• **Target Reserve**: USDC (Audited 1:1 Dollar Stablecoin)\n` +
           `• **Estimated Yield**: 0% - 5.0% APY variable savings yield\n` +
           `• **Risks**: Capital is at risk. Real-time rates fluctuate continuously.\n\n` +
-          `Review the transparent Action Plan below and confirm with your secure countersign (PIN).`,
+          `Please review the steps, rate, and exact fees on the Action Plan card below. To execute this transfer, tap Confirm and enter your secure PIN.`,
         actionPlan,
         toolCallsExecuted
       };
