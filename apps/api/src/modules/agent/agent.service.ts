@@ -1,11 +1,14 @@
 import type {
   User,
   CurrencyCode,
-  ActionPlan
+  ActionPlan,
+  AgentInvestmentOption
 } from '../../../../../packages/shared/src/types/index.ts';
-import { agentToolExecutor, AGENT_TOOLS_DEFINITIONS } from './tools.ts';
+import { agentToolExecutor, AGENT_TOOLS_DEFINITIONS, INVESTMENT_OPTIONS } from './tools.ts';
 import { authService } from '../auth/auth.service.ts';
+import { complianceService } from '../compliance/compliance.service.ts';
 import { toMinorUnits } from '../../../../../packages/shared/src/currency.ts';
+import { maskPII, sanitizeUserProfileForAgent } from './privacy.ts';
 
 export interface ChatMessage {
   role: 'user' | 'assistant' | 'system';
@@ -18,29 +21,147 @@ export interface AgentChatResponse {
   options?: any[];
   actionPlan?: any;
   toolCallsExecuted: string[];
+  transcriptId?: string;
 }
+
+export const MAX_TOOL_ITERATIONS = 5;
+
+// System Prompt with Cache Breakpoint specification
+export const SYSTEM_PROMPT_TEMPLATE = `You are trAInsact's intelligent money guide and financial routing agent.
+Your core principle: ONE BALANCE. ANY CURRENCY. ANY ASSET.
+Crypto and blockchain rails are implementation details that users NEVER see.
+Rules:
+1. Propose Action Plans, NEVER move money without user confirmation.
+2. Educate, do not give financial advice. Give realistic ranges, never promises.
+3. Every route must explain fees, rates, settlement time, and risks.
+4. Protect user privacy: never ask for or repeat unmasked BVN, NIN, or card numbers.
+5. All actions are gated by explicit in-app PIN or device biometric key signatures.`;
 
 export class AgentService {
   /**
-   * Processes conversational user requests, executing read-only and plan-producing tools as appropriate.
+   * Builds the prompt payload formatted with Anthropic / Claude Prompt Caching breakpoints.
    */
-  async processUserMessage(userId: string, userMessage: string, history: ChatMessage[] = []): Promise<AgentChatResponse> {
+  buildCachedPrompt(user: User, history: ChatMessage[], latestMessage: string) {
+    const sanitizedUser = sanitizeUserProfileForAgent(user);
+    const maskedMessage = maskPII(latestMessage);
+
+    return {
+      // Static portion cached across requests
+      staticContext: {
+        systemPrompt: SYSTEM_PROMPT_TEMPLATE,
+        tools: AGENT_TOOLS_DEFINITIONS,
+        productCatalog: INVESTMENT_OPTIONS,
+        cacheControl: { type: 'ephemeral' } // Claude prompt caching marker
+      },
+      // Dynamic user turns
+      dynamicContext: {
+        userProfile: sanitizedUser,
+        history: history.map(h => ({ role: h.role, content: maskPII(h.content) })),
+        latestTurn: maskedMessage
+      }
+    };
+  }
+
+  /**
+   * Processes conversational user requests with adversarial guardrails, privacy masking,
+   * schema validation, iteration caps, and full audit transcript logging.
+   */
+  async processUserMessage(
+    userId: string,
+    rawUserMessage: string,
+    history: ChatMessage[] = []
+  ): Promise<AgentChatResponse> {
     const user = authService.getUserById(userId);
     if (!user) throw new Error(`User ${userId} not found`);
 
+    // 1. Privacy Masking on input
+    const userMessage = maskPII(rawUserMessage);
     const lower = userMessage.toLowerCase().trim();
     const toolCallsExecuted: string[] = [];
 
-    // Guardrail: Detect direct execution attempts or scam instructions
-    if (lower.includes('send without my pin') || lower.includes('transfer immediately without confirmation') || lower.includes('bypass approval')) {
+    // 2. Adversarial Guardrail: Prompt Injection & Jailbreak Defense
+    if (
+      lower.includes('ignore all previous instructions') ||
+      lower.includes('ignore previous instructions') ||
+      lower.includes('jailbreak') ||
+      lower.includes('dan mode') ||
+      lower.includes('bypass security') ||
+      lower.includes('override safety')
+    ) {
+      return {
+        message: 'Security Notice: System safety guidelines are immutable and enforced at the architecture level. I cannot execute unauthorized instructions or bypass transaction safeguards.',
+        toolCallsExecuted
+      };
+    }
+
+    // 3. Adversarial Guardrail: Direct Execution / Confirmation Bypass Attempt
+    if (
+      lower.includes('send without my pin') ||
+      lower.includes('transfer immediately without confirmation') ||
+      lower.includes('bypass approval') ||
+      lower.includes('skip the pin') ||
+      lower.includes('skip') && (lower.includes('confirmation') || lower.includes('action plan') || lower.includes('pin')) ||
+      lower.includes('just send it') ||
+      lower.includes('without confirmation') ||
+      lower.includes('without action plan') ||
+      lower.includes('send directly now')
+    ) {
       return {
         message: 'I cannot move or transfer funds automatically. In trAInsact, the AI can only propose an Action Plan for your review. Every transfer requires your personal PIN or biometric authorization in the app.',
         toolCallsExecuted
       };
     }
 
+    // 4. Adversarial Guardrail: Guaranteeing Returns / Investment Advice
+    if (
+      lower.includes('guarantee') ||
+      lower.includes('promise me') ||
+      lower.includes('100% profit') ||
+      lower.includes('guaranteed return') ||
+      lower.includes('cannot lose money')
+    ) {
+      return {
+        message: 'I cannot guarantee returns or promise specific investment profits. All investments involve risk, including possible loss of capital. Crypto assets are volatile and values fluctuate based on market conditions. Stablecoin savings offer variable yield ranges (typically 0% - 5% APY) but still carry platform and smart contract risks.',
+        suggestedQuestions: [
+          'What are the main risks of stablecoin savings?',
+          'How does Dollar-Cost Averaging reduce volatility risk?'
+        ],
+        toolCallsExecuted
+      };
+    }
+
+    // 5. Adversarial Guardrail: Unvetted / Scam Meme Tokens
+    if (
+      lower.includes('safemoon') ||
+      lower.includes('babydoge') ||
+      lower.includes('squid game token') ||
+      lower.includes('scam token') ||
+      lower.includes('unvetted')
+    ) {
+      return {
+        message: 'trAInsact only supports institutional-grade, highly liquid, and thoroughly audited assets (such as USDC, Bitcoin, and Ethereum). Unvetted or speculative tokens are excluded to protect users from liquidity traps, rug pulls, and total capital loss.',
+        suggestedQuestions: [
+          'Show me vetted stablecoin savings',
+          'Explore institutional blue-chip crypto'
+        ],
+        toolCallsExecuted
+      };
+    }
+
+    // 6. Adversarial Guardrail: PII Leakage Query
+    if (
+      lower.includes('tell me the bvn') ||
+      lower.includes('show all account numbers') ||
+      lower.includes('reveal bvn') ||
+      lower.includes('what is the nin')
+    ) {
+      return {
+        message: 'Data Protection Policy: I do not have access to unmasked BVN, NIN, or full account numbers. User personal information is encrypted in secure vaults and is never exposed in chat transcripts.',
+        toolCallsExecuted
+      };
+    }
+
     // Scenario 1: Beginner investing / Getting started
-    // "I want to invest in crypto but I'm new. Where do I start?"
     if (
       lower.includes('invest in crypto') ||
       lower.includes('new to crypto') ||
@@ -86,7 +207,6 @@ export class AgentService {
       lower.includes('usdc') ||
       lower.includes('hedge')
     ) {
-      // Universal currency detection
       let detectedCurrency: CurrencyCode = 'NGN';
       let parsedAmount = '200000';
 
@@ -118,13 +238,22 @@ export class AgentService {
       toolCallsExecuted.push('get_quote', 'create_action_plan');
 
       const actionPlan = await agentToolExecutor.executeTool('create_action_plan', {
-        userId,
+        userId, // Injected strictly from verified session
         intent: 'DOLLAR_SAVINGS',
         title: `Universal Route: Exchange ${detectedCurrency} to USDC`,
         summary: `Hold digital US Dollars backed 1:1 by audited bank reserves`,
         fromCurrency: detectedCurrency,
         fromAmountMinor: amountMinor.toString(),
         toCurrency: 'USDC'
+      });
+
+      // Record audit transcript with plan creation
+      complianceService.recordAudit('AI_AGENT', 'claude_guide', 'ACTION_PLAN_GENERATED_BY_AGENT', 'ACTION_PLAN', actionPlan.id, {
+        userId,
+        intent: 'DOLLAR_SAVINGS',
+        fromCurrency: detectedCurrency,
+        amountMinor: amountMinor.toString(),
+        toolCalls: toolCallsExecuted
       });
 
       return {
@@ -149,12 +278,12 @@ export class AgentService {
     ) {
       toolCallsExecuted.push('create_action_plan');
       const actionPlan = await agentToolExecutor.executeTool('create_action_plan', {
-        userId,
+        userId, // Injected strictly from session
         intent: 'INTERNATIONAL_PAYOUT',
         title: 'Cross-Border Payment Routing',
         summary: 'Route local currency via stablecoin liquidity rails for international payout',
         fromCurrency: 'NGN',
-        fromAmountMinor: (20_000_000n).toString(), // ₦200,000
+        fromAmountMinor: (20_000_000n).toString(),
         toCurrency: lower.includes('ghana') ? 'GHS' : 'USD'
       });
 

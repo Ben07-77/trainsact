@@ -4,16 +4,25 @@ import type {
   SagaExecutionRecord,
   SagaStatus,
   SagaStepDefinition,
-  SagaStepContext
+  SagaStepContext,
+  ProviderTransactionStatus
 } from '../../../../../packages/shared/src/types/index.ts';
 import { db } from '../../db/store.ts';
 import { ledgerService } from '../ledger/ledger.service.ts';
 import { providerRegistry } from '../providers/registry.ts';
 import { actionPlanService } from '../action-plan/action-plan.service.ts';
 
+// In-memory cache of active saga contexts so async sagas can resume
+const activeContexts = new Map<string, {
+  context: SagaStepContext;
+  steps: SagaStepDefinition[];
+  executedSteps: SagaStepDefinition[];
+}>();
+
 export class SagaEngine {
   /**
    * Executes an Action Plan using a resilient Saga pattern with compensation on failure.
+   * Supports asynchronous provider rails with WAITING_EXTERNAL_EVENT state.
    */
   async executePlan(plan: ActionPlan, idempotencyKey: string): Promise<SagaExecutionRecord> {
     const sagaId = `saga_${randomUUID()}`;
@@ -40,6 +49,7 @@ export class SagaEngine {
     };
 
     const executedSteps: SagaStepDefinition[] = [];
+    activeContexts.set(sagaId, { context, steps, executedSteps });
 
     // Forward execution loop
     for (let i = 0; i < steps.length; i++) {
@@ -53,6 +63,16 @@ export class SagaEngine {
         }
 
         executedSteps.push(step);
+
+        if (result.waitingForEvent) {
+          record.status = 'WAITING_EXTERNAL_EVENT';
+          record.waitingForEventRef = result.waitingForEventRef;
+          record.stepResults.push({ stepName: step.name, status: 'WAITING' });
+          record.updatedAt = new Date().toISOString();
+          db.sagaExecutions.set(sagaId, record);
+          return record;
+        }
+
         record.stepResults.push({ stepName: step.name, status: 'SUCCESS' });
       } catch (err: unknown) {
         const errorMsg = err instanceof Error ? err.message : String(err);
@@ -64,13 +84,132 @@ export class SagaEngine {
       }
     }
 
-    // All steps succeeded
+    // All steps succeeded immediately
     record.status = 'COMPLETED';
     record.updatedAt = new Date().toISOString();
     db.sagaExecutions.set(sagaId, record);
     actionPlanService.updatePlanStatus(plan.id, 'EXECUTED', sagaId);
+    activeContexts.delete(sagaId);
 
     return record;
+  }
+
+  /**
+   * Resumes an asynchronous Saga waiting for a provider webhook or external settlement event.
+   */
+  async resumeSagaByProviderRef(
+    providerRef: string,
+    targetStatus: ProviderTransactionStatus,
+    eventDetails?: Record<string, unknown>
+  ): Promise<SagaExecutionRecord | null> {
+    let targetSagaId: string | null = null;
+    let targetRecord: SagaExecutionRecord | null = null;
+
+    for (const [id, rec] of db.sagaExecutions.entries()) {
+      if (rec.waitingForEventRef === providerRef && rec.status === 'WAITING_EXTERNAL_EVENT') {
+        targetSagaId = id;
+        targetRecord = rec;
+        break;
+      }
+    }
+
+    if (!targetSagaId || !targetRecord) {
+      return null;
+    }
+
+    const cached = activeContexts.get(targetSagaId);
+    if (!cached) {
+      // Reconstitute context if restarted
+      const plan = actionPlanService.getPlan(targetRecord.planId);
+      if (!plan) return null;
+      const steps = this.buildStepsForPlan(plan);
+      cached = {
+        context: { plan, idempotencyKey: `resume_${targetSagaId}`, stepData: { providerRef, ...eventDetails } },
+        steps,
+        executedSteps: steps.slice(0, targetRecord.currentStepIndex + 1)
+      };
+      activeContexts.set(targetSagaId, cached);
+    }
+
+    if (targetStatus === 'FAILED' || targetStatus === 'CANCELLED') {
+      const errorMsg = (eventDetails?.error as string) || 'Provider transaction failed externally';
+      targetRecord.stepResults[targetRecord.currentStepIndex] = {
+        stepName: cached.steps[targetRecord.currentStepIndex].name,
+        status: 'FAILED',
+        error: errorMsg
+      };
+      await this.runCompensation(targetRecord, cached.executedSteps, cached.context, errorMsg);
+      activeContexts.delete(targetSagaId);
+      return targetRecord;
+    }
+
+    if (targetStatus === 'REQUIRES_REVIEW') {
+      targetRecord.updatedAt = new Date().toISOString();
+      db.sagaExecutions.set(targetSagaId, targetRecord);
+      return targetRecord;
+    }
+
+    if (targetStatus === 'COMPLETED') {
+      targetRecord.stepResults[targetRecord.currentStepIndex] = {
+        stepName: cached.steps[targetRecord.currentStepIndex].name,
+        status: 'SUCCESS'
+      };
+
+      // Continue remaining steps (e.g. Step 3 Ledger Settle)
+      for (let i = targetRecord.currentStepIndex + 1; i < cached.steps.length; i++) {
+        const step = cached.steps[i];
+        targetRecord.currentStepIndex = i;
+
+        try {
+          const result = await step.execute(cached.context);
+          if (!result.success) throw new Error(result.error || `Step ${step.name} failed`);
+          cached.executedSteps.push(step);
+          targetRecord.stepResults.push({ stepName: step.name, status: 'SUCCESS' });
+        } catch (err: unknown) {
+          const errorMsg = err instanceof Error ? err.message : String(err);
+          targetRecord.stepResults.push({ stepName: step.name, status: 'FAILED', error: errorMsg });
+          await this.runCompensation(targetRecord, cached.executedSteps, cached.context, errorMsg);
+          activeContexts.delete(targetSagaId);
+          return targetRecord;
+        }
+      }
+
+      targetRecord.status = 'COMPLETED';
+      targetRecord.updatedAt = new Date().toISOString();
+      db.sagaExecutions.set(targetSagaId, targetRecord);
+      actionPlanService.updatePlanStatus(cached.context.plan.id, 'EXECUTED', targetSagaId);
+      activeContexts.delete(targetSagaId);
+      return targetRecord;
+    }
+
+    return targetRecord;
+  }
+
+  /**
+   * Polling fallback job: checks external provider status for all sagas currently in WAITING_EXTERNAL_EVENT
+   */
+  async pollWaitingSagas(): Promise<number> {
+    let resolvedCount = 0;
+    for (const [sagaId, record] of db.sagaExecutions.entries()) {
+      if (record.status === 'WAITING_EXTERNAL_EVENT' && record.waitingForEventRef) {
+        try {
+          const plan = actionPlanService.getPlan(record.planId);
+          if (!plan) continue;
+          const providerStep = plan.steps.find(s => s.type === 'EXECUTE_CONVERSION' || s.type === 'PAYOUT');
+          const providerId = providerStep?.providerId || 'yellow-card';
+          const provider = providerRegistry.getAdapter(providerId);
+          const statusResult = await provider.status(record.waitingForEventRef);
+
+          if (statusResult.status === 'COMPLETED' || statusResult.status === 'FAILED' || statusResult.status === 'CANCELLED') {
+            await this.resumeSagaByProviderRef(record.waitingForEventRef, statusResult.status, statusResult.details);
+            resolvedCount++;
+          }
+        } catch (pollErr) {
+          // Continue loop
+        }
+      }
+    }
+    return resolvedCount;
   }
 
   /**
@@ -111,7 +250,7 @@ export class SagaEngine {
   private buildStepsForPlan(plan: ActionPlan): SagaStepDefinition[] {
     const steps: SagaStepDefinition[] = [];
 
-    // Step 1: HOLD_FUNDS
+    // Step 1: HOLD_FUNDS_IN_ESCROW
     steps.push({
       name: 'HOLD_FUNDS_IN_ESCROW',
       execute: async (ctx) => {
@@ -141,24 +280,26 @@ export class SagaEngine {
         });
 
         ctx.stepData.holdTxId = tx.id;
+        ctx.stepData.fundsLocation = 'ESCROW';
         return { success: true, data: { txId: tx.id } };
       },
       compensate: async (ctx) => {
-        // Release funds from escrow back to user account
         const userAccount = ledgerService.getUserAccount(ctx.plan.userId, ctx.plan.fromCurrency);
-        const escrowAccount = ledgerService.getSystemAccount('ESCROW', ctx.plan.fromCurrency);
+        const sourceHoldingAccount = ctx.stepData.fundsLocation === 'CLEARING'
+          ? ledgerService.getSystemAccount('CLEARING', ctx.plan.fromCurrency)
+          : ledgerService.getSystemAccount('ESCROW', ctx.plan.fromCurrency);
 
         ledgerService.postTransaction({
           idempotencyKey: `${ctx.idempotencyKey}_step1_comp`,
           reference: `COMP-HOLD-${ctx.plan.id.slice(0, 8)}`,
-          description: `Refund escrow hold for failed plan ${ctx.plan.id}`,
+          description: `Refund hold for failed plan ${ctx.plan.id}`,
           entries: [
             {
-              accountId: escrowAccount.id,
+              accountId: sourceHoldingAccount.id,
               entryType: 'CREDIT',
               amountMinor: ctx.plan.fromAmountMinor,
               currency: ctx.plan.fromCurrency,
-              description: 'Release from escrow back to user'
+              description: 'Release hold back to user wallet'
             },
             {
               accountId: userAccount.id,
@@ -174,11 +315,10 @@ export class SagaEngine {
       }
     });
 
-    // Step 2: EXECUTE_PROVIDER_CONVERSION (or provider payout)
+    // Step 2: EXECUTE_PROVIDER_RAIL (with clearing account transit for money in flight)
     steps.push({
       name: 'EXECUTE_PROVIDER_RAIL',
       execute: async (ctx) => {
-        // Check if a simulated failure flag was injected in plan steps
         const providerStep = ctx.plan.steps.find(s => s.type === 'EXECUTE_CONVERSION' || s.type === 'PAYOUT');
         const providerId = providerStep?.providerId || 'mock-fx-swap';
         const provider = providerRegistry.getAdapter(providerId);
@@ -187,6 +327,32 @@ export class SagaEngine {
         if ((ctx.plan as any)._simulateProviderFailure) {
           throw new Error('Partner rail simulated connectivity timeout');
         }
+
+        // Transit funds from ESCROW to CLEARING for money in flight
+        const escrowAccount = ledgerService.getSystemAccount('ESCROW', ctx.plan.fromCurrency);
+        const clearingAccount = ledgerService.getSystemAccount('CLEARING', ctx.plan.fromCurrency);
+        ledgerService.postTransaction({
+          idempotencyKey: `${ctx.idempotencyKey}_step2_clearing_transit`,
+          reference: `CLR-${ctx.plan.id.slice(0, 8)}`,
+          description: `Transit to clearing for provider rail`,
+          entries: [
+            {
+              accountId: escrowAccount.id,
+              entryType: 'CREDIT',
+              amountMinor: ctx.plan.fromAmountMinor,
+              currency: ctx.plan.fromCurrency,
+              description: 'Release escrow to in-flight clearing'
+            },
+            {
+              accountId: clearingAccount.id,
+              entryType: 'DEBIT',
+              amountMinor: ctx.plan.fromAmountMinor,
+              currency: ctx.plan.fromCurrency,
+              description: 'Funds held in-flight clearing'
+            }
+          ]
+        });
+        ctx.stepData.fundsLocation = 'CLEARING';
 
         const result = await provider.execute({
           transactionId: ctx.idempotencyKey,
@@ -200,6 +366,18 @@ export class SagaEngine {
         }
 
         ctx.stepData.providerRef = result.providerRef;
+
+        // If provider is async (like Yellow Card) or plan specifies async rail, pause for external webhook
+        const isAsync = provider.providerId === 'yellow-card' || (ctx.plan as any)._asyncRail === true;
+        if (isAsync) {
+          return {
+            success: true,
+            waitingForEvent: true,
+            waitingForEventRef: result.providerRef,
+            data: result
+          };
+        }
+
         return { success: true, data: result };
       },
       compensate: async (ctx) => {
@@ -219,24 +397,26 @@ export class SagaEngine {
       execute: async (ctx) => {
         const userTargetAccount = ledgerService.getUserAccount(ctx.plan.userId, ctx.plan.toCurrency);
         const treasuryTarget = ledgerService.getSystemAccount('TREASURY', ctx.plan.toCurrency);
-        const escrowSource = ledgerService.getSystemAccount('ESCROW', ctx.plan.fromCurrency);
+        const sourceHolding = ctx.stepData.fundsLocation === 'CLEARING'
+          ? ledgerService.getSystemAccount('CLEARING', ctx.plan.fromCurrency)
+          : ledgerService.getSystemAccount('ESCROW', ctx.plan.fromCurrency);
         const settlementSource = ledgerService.getSystemAccount('SETTLEMENT', ctx.plan.fromCurrency);
 
         // Multi-currency settlement transaction:
-        // Leg 1: Clear Escrow Source -> Settlement Source
+        // Leg 1: Clear In-Flight Holding -> Settlement Source
         // Leg 2: Credit User Target -> Debit Treasury Target
         ledgerService.postTransaction({
           idempotencyKey: `${ctx.idempotencyKey}_step3_settle`,
           reference: `SETTLE-${ctx.plan.id.slice(0, 8)}`,
           description: `Settle ${ctx.plan.toCurrency} for ${ctx.plan.title}`,
           entries: [
-            // Clear escrow
+            // Clear source holding
             {
-              accountId: escrowSource.id,
+              accountId: sourceHolding.id,
               entryType: 'CREDIT',
               amountMinor: ctx.plan.fromAmountMinor,
               currency: ctx.plan.fromCurrency,
-              description: 'Clear escrow holding'
+              description: 'Clear in-flight holding to settlement'
             },
             {
               accountId: settlementSource.id,
@@ -266,7 +446,6 @@ export class SagaEngine {
         return { success: true };
       },
       compensate: async () => {
-        // Step 3 is the terminal step; if it fails before commit, nothing was posted in step 3
         return { compensated: true };
       }
     });

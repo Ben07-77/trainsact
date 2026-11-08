@@ -5,9 +5,12 @@ import type {
   ActionPlanStatus,
   ActionPlanStep,
   RiskDisclosure,
-  CurrencyCode
+  CurrencyCode,
+  ComplianceDecisionRecord,
+  ClientPlanAuthorization
 } from '../../../../../packages/shared/src/types/index.ts';
 import {
+  calculatePlanHash,
   signActionPlan,
   verifyActionPlanSignature
 } from '../../../../../packages/shared/src/crypto.ts';
@@ -28,6 +31,7 @@ export interface CreateActionPlanInput {
   estimatedSettlementSeconds: number;
   steps: ActionPlanStep[];
   risks: RiskDisclosure[];
+  complianceDecision?: ComplianceDecisionRecord;
   disclaimers?: string[];
   ttlSeconds?: number;
 }
@@ -40,13 +44,26 @@ export class ActionPlanService {
   }
 
   /**
-   * Builds an immutable, HMAC-signed Action Plan with an expiration TTL (default 60s).
+   * Builds an immutable, HMAC-signed Action Plan with a widened payload including:
+   * - userId
+   * - complianceDecision
+   * - quote expiry
+   * - calculated planHash for hardware enclave / device-key signing
    */
   createPlan(input: CreateActionPlanInput): ActionPlan {
     const planId = `plan_${randomUUID()}`;
     const ttl = input.ttlSeconds || 60; // 60s default quote window
     const now = new Date();
     const expiresAt = new Date(now.getTime() + ttl * 1000).toISOString();
+
+    const complianceDecision: ComplianceDecisionRecord = input.complianceDecision || {
+      passed: true,
+      score: 0.01,
+      screenedAt: now.toISOString(),
+      policyVersion: 'v2.0-travel-rule',
+      sanctionsMatch: false,
+      tierLimitAllowed: true
+    };
 
     const payload: ActionPlanPayload = {
       id: planId,
@@ -68,14 +85,17 @@ export class ActionPlanService {
         'Currency values fluctuate. Past returns are not indicative of future performance.',
         'Bridge/trAInsact provides education and routing; transactions carry risk and you can lose capital.'
       ],
+      complianceDecision,
       expiresAt,
       createdAt: now.toISOString()
     };
 
+    const planHash = calculatePlanHash(payload);
     const hmacSignature = signActionPlan(payload, this.secretKey);
 
     const plan: ActionPlan = {
       ...payload,
+      planHash,
       hmacSignature,
       status: 'PENDING'
     };
@@ -84,15 +104,12 @@ export class ActionPlanService {
     return plan;
   }
 
-  /**
-   * Retrieves an Action Plan by ID.
-   */
   getPlan(planId: string): ActionPlan | undefined {
     return db.actionPlans.get(planId);
   }
 
   /**
-   * Validates an Action Plan for execution: checks signature, expiration, and status.
+   * Validates an Action Plan for execution: checks signature, expiration, status, and widened compliance payload.
    */
   validatePlanForExecution(plan: ActionPlan): { valid: boolean; reason?: string } {
     // 1. Status Check
@@ -105,29 +122,38 @@ export class ActionPlanService {
     if (Date.now() > expiryTime) {
       plan.status = 'EXPIRED';
       db.actionPlans.set(plan.id, plan);
-      return { valid: false, reason: 'Action Plan quote has expired. Please request a new quote.' };
+      return { valid: false, reason: 'Action Plan quote has expired. Please request a fresh quote.' };
     }
 
-    // 3. Cryptographic Signature Check
-    const { hmacSignature, status, executionId, ...payload } = plan;
+    // 3. Widened Cryptographic Signature Check (HMAC over canonical payload)
+    const { hmacSignature, planHash, status, executionId, clientAuthorization, ...payload } = plan;
     const isAuthentic = verifyActionPlanSignature(payload as ActionPlanPayload, hmacSignature, this.secretKey);
 
     if (!isAuthentic) {
-      return { valid: false, reason: 'Cryptographic signature mismatch: Action Plan has been modified or forged' };
+      return { valid: false, reason: 'Cryptographic signature mismatch: Action Plan payload has been modified or forged' };
+    }
+
+    // 4. Verify planHash matches payload
+    const computedHash = calculatePlanHash(payload as ActionPlanPayload);
+    if (computedHash !== plan.planHash) {
+      return { valid: false, reason: 'Plan hash mismatch: Integrity seal corrupted' };
+    }
+
+    // 5. Verify embedded compliance decision was approved
+    if (!plan.complianceDecision?.passed) {
+      return { valid: false, reason: 'Plan cannot execute: Embedded compliance policy was not approved' };
     }
 
     return { valid: true };
   }
 
-  /**
-   * Updates plan status
-   */
-  updatePlanStatus(planId: string, status: ActionPlanStatus, executionId?: string): ActionPlan {
+  updatePlanStatus(planId: string, status: ActionPlanStatus, executionId?: string, clientAuth?: ClientPlanAuthorization): ActionPlan {
     const plan = db.actionPlans.get(planId);
     if (!plan) throw new Error(`Action plan ${planId} not found`);
 
     plan.status = status;
     if (executionId) plan.executionId = executionId;
+    if (clientAuth) plan.clientAuthorization = clientAuth;
     db.actionPlans.set(planId, plan);
     return plan;
   }

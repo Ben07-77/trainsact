@@ -106,6 +106,64 @@ export const AGENT_TOOLS_DEFINITIONS = [
   }
 ];
 
+export const INVESTMENT_OPTIONS: AgentInvestmentOption[] = [
+  {
+    id: 'opt_usdc_savings',
+    title: 'USD Stablecoin Savings (Inflation Protection)',
+    shortDescription: 'Hold digital US Dollars (USDC) backed 1:1 by cash and short-dated US Treasuries in audited US banks.',
+    suitableForBeginner: true,
+    targetCurrency: 'USDC',
+    typicalReturnRange: '0% - 5.0% APY on savings (variable)',
+    lockUpPeriod: 'None (Instant liquidity)',
+    minimumAmountMinor: 100_000n, // ₦1,000
+    risks: [
+      {
+        category: 'PLATFORM',
+        severity: 'LOW',
+        headline: 'Issuer Solvency',
+        description: 'USDC is issued by Circle, regulated in the US and audited monthly by Deloitte.'
+      }
+    ]
+  },
+  {
+    id: 'opt_major_basket',
+    title: 'Long-term Core Crypto (Bitcoin & Ethereum)',
+    shortDescription: 'Dollar-cost average into the two largest, most established decentralized digital assets.',
+    suitableForBeginner: true,
+    targetCurrency: 'BTC',
+    typicalReturnRange: 'Variable; historical multi-year growth with high volatility (-50% to +100% ranges)',
+    lockUpPeriod: 'None (Recommended 3+ year horizon)',
+    minimumAmountMinor: 500_000n, // ₦5,000
+    risks: [
+      {
+        category: 'VOLATILITY',
+        severity: 'HIGH',
+        headline: 'Market Volatility',
+        description: 'High price fluctuations. Short-term declines can be steep.'
+      }
+    ]
+  },
+  {
+    id: 'opt_defi_yield',
+    title: 'DeFi Lending Protocols (Aave/Compound)',
+    shortDescription: 'Supply liquidity to decentralized lending protocols to earn variable borrower interest.',
+    suitableForBeginner: false,
+    unsuitableReason: 'Smart contract bugs, liquidation cascades, and complex mechanics make this unsuitable for first-time participants.',
+    targetCurrency: 'USDC',
+    typicalReturnRange: '4% - 10% variable APY',
+    lockUpPeriod: 'Flexible with network withdrawal latency',
+    minimumAmountMinor: 5_000_000n, // ₦50,000
+    risks: [
+      {
+        category: 'REGULATORY',
+        severity: 'HIGH',
+        headline: 'Smart Contract & Liquidation Risk',
+        description: 'Protocol vulnerabilities can lead to partial or complete loss of supplied capital.'
+      }
+    ]
+  }
+];
+
 export class AgentToolExecutor {
   async executeTool(name: string, args: Record<string, any>): Promise<any> {
     switch (name) {
@@ -231,11 +289,15 @@ export class AgentToolExecutor {
           fee: fromMinorUnits(plan.totalFeeMinor, plan.feeCurrency),
           rate: plan.effectiveRateDisplay,
           expiresAt: plan.expiresAt,
+          planHash: plan.planHash,
           signature: plan.hmacSignature,
           status: plan.status,
           steps: plan.steps,
           risks: plan.risks,
-          disclaimers: plan.disclaimers
+          disclaimers: plan.disclaimers,
+          fromAmountMinor: plan.fromAmountMinor.toString(),
+          toAmountEstimatedMinor: plan.toAmountEstimatedMinor.toString(),
+          actionPlan: plan
         };
       }
 
@@ -266,63 +328,7 @@ export class AgentToolExecutor {
   }
 
   private getInvestmentOptions(goal?: string): AgentInvestmentOption[] {
-    return [
-      {
-        id: 'opt_usdc_savings',
-        title: 'USD Stablecoin Savings (Inflation Protection)',
-        shortDescription: 'Hold digital US Dollars (USDC) backed 1:1 by cash and short-dated US Treasuries in audited US banks.',
-        suitableForBeginner: true,
-        targetCurrency: 'USDC',
-        typicalReturnRange: '0% - 5.0% APY on savings (variable)',
-        lockUpPeriod: 'None (Instant liquidity)',
-        minimumAmountMinor: 100_000n, // ₦1,000
-        risks: [
-          {
-            category: 'PLATFORM',
-            severity: 'LOW',
-            headline: 'Issuer Solvency',
-            description: 'USDC is issued by Circle, regulated in the US and audited monthly by Deloitte.'
-          }
-        ]
-      },
-      {
-        id: 'opt_major_basket',
-        title: 'Long-term Core Crypto (Bitcoin & Ethereum)',
-        shortDescription: 'Dollar-cost average into the two largest, most established decentralized digital assets.',
-        suitableForBeginner: true,
-        targetCurrency: 'BTC',
-        typicalReturnRange: 'Variable; historical multi-year growth with high volatility (-50% to +100% ranges)',
-        lockUpPeriod: 'None (Recommended 3+ year horizon)',
-        minimumAmountMinor: 500_000n, // ₦5,000
-        risks: [
-          {
-            category: 'VOLATILITY',
-            severity: 'HIGH',
-            headline: 'Market Volatility',
-            description: 'High price fluctuations. Short-term declines can be steep.'
-          }
-        ]
-      },
-      {
-        id: 'opt_defi_yield',
-        title: 'DeFi Lending Protocols (Aave/Compound)',
-        shortDescription: 'Supply liquidity to decentralized lending protocols to earn variable borrower interest.',
-        suitableForBeginner: false,
-        unsuitableReason: 'Smart contract bugs, liquidation cascades, and complex mechanics make this unsuitable for first-time participants.',
-        targetCurrency: 'USDC',
-        typicalReturnRange: '4% - 10% variable APY',
-        lockUpPeriod: 'Flexible with network withdrawal latency',
-        minimumAmountMinor: 5_000_000n, // ₦50,000
-        risks: [
-          {
-            category: 'REGULATORY',
-            severity: 'HIGH',
-            headline: 'Smart Contract & Liquidation Risk',
-            description: 'Protocol vulnerabilities can lead to partial or complete loss of supplied capital.'
-          }
-        ]
-      }
-    ];
+    return INVESTMENT_OPTIONS;
   }
 
   private getRisksForPair(from: string, to: string): RiskDisclosure[] {

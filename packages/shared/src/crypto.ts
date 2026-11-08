@@ -1,4 +1,12 @@
-import { createHmac, createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import {
+  createHmac,
+  createHash,
+  randomBytes,
+  timingSafeEqual,
+  generateKeyPairSync,
+  sign,
+  verify
+} from 'node:crypto';
 import type { ActionPlanPayload } from './types/index.ts';
 
 /**
@@ -23,11 +31,19 @@ export function canonicalizeJson(obj: unknown): string {
 }
 
 /**
- * Signs an ActionPlan payload using HMAC-SHA256
+ * Calculates SHA-256 hash of an ActionPlan payload (covers userId, complianceDecision, quoteExpiry, amounts)
+ */
+export function calculatePlanHash(payload: ActionPlanPayload): string {
+  const canonical = canonicalizeJson(payload);
+  return createHash('sha256').update(canonical).digest('hex');
+}
+
+/**
+ * Signs an ActionPlan payload using HMAC-SHA256 on its canonical representation
  */
 export function signActionPlan(payload: ActionPlanPayload, secretKey: string): string {
-  const canonical = canonicalizeJson(payload);
-  return createHmac('sha256', secretKey).update(canonical).digest('hex');
+  const planHash = calculatePlanHash(payload);
+  return createHmac('sha256', secretKey).update(planHash).digest('hex');
 }
 
 /**
@@ -51,7 +67,38 @@ export function verifyActionPlanSignature(
 }
 
 /**
- * Generates an SHA-256 hash of arbitrary content (useful for audit log payload hashes)
+ * Generates a local device keypair simulating hardware Secure Enclave / Passkey
+ */
+export function generateDeviceKeyPair(): { publicKey: string; privateKey: string } {
+  const { publicKey, privateKey } = generateKeyPairSync('ed25519', {
+    publicKeyEncoding: { type: 'spki', format: 'pem' },
+    privateKeyEncoding: { type: 'pkcs8', format: 'pem' }
+  });
+  return { publicKey, privateKey };
+}
+
+/**
+ * Signs a plan hash with the device's private key (unlocked by PIN/biometrics)
+ */
+export function signPlanWithDeviceKey(planHash: string, privateKeyPem: string): string {
+  const signature = sign(null, Buffer.from(planHash, 'utf8'), privateKeyPem);
+  return signature.toString('hex');
+}
+
+/**
+ * Verifies the device-key signature on the server against the registered public key
+ */
+export function verifyDeviceKeySignature(planHash: string, signatureHex: string, publicKeyPem: string): boolean {
+  try {
+    const signature = Buffer.from(signatureHex, 'hex');
+    return verify(null, Buffer.from(planHash, 'utf8'), publicKeyPem, signature);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Generates an SHA-256 hash of arbitrary content
  */
 export function sha256Hash(content: unknown): string {
   const canonical = canonicalizeJson(content);

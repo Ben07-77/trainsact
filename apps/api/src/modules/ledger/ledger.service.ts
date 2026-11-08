@@ -76,11 +76,11 @@ export class LedgerService {
   }
 
   /**
-   * Helper to get or create system holding/escrow/treasury accounts.
+   * Helper to get or create system holding/escrow/treasury/clearing/suspense accounts.
    */
-  getSystemAccount(name: 'SETTLEMENT' | 'ESCROW' | 'FEES' | 'TREASURY', currency: CurrencyCode): LedgerAccount {
+  getSystemAccount(name: 'SETTLEMENT' | 'ESCROW' | 'FEES' | 'TREASURY' | 'CLEARING' | 'SUSPENSE', currency: CurrencyCode): LedgerAccount {
     const code = `SYS:${name}:${currency}`;
-    const type: AccountType = name === 'FEES' ? 'REVENUE' : 'LIABILITY';
+    const type: AccountType = name === 'FEES' ? 'REVENUE' : (name === 'SUSPENSE' || name === 'CLEARING' ? 'ASSET' : 'LIABILITY');
     return this.getOrCreateAccount(code, currency, type, `System ${name} ${currency}`, null);
   }
 

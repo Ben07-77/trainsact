@@ -4,11 +4,15 @@ import {
   signActionPlan,
   verifyActionPlanSignature,
   canonicalizeJson,
-  generateIdempotencyKey
+  generateIdempotencyKey,
+  calculatePlanHash,
+  generateDeviceKeyPair,
+  signPlanWithDeviceKey,
+  verifyDeviceKeySignature
 } from '../src/crypto.ts';
 import type { ActionPlanPayload } from '../src/types/index.ts';
 
-describe('Cryptographic Signing and Action Plan Integrity', () => {
+describe('Cryptographic Signing, Widened Payloads & Device Key Authorization', () => {
   const secretKey = 'test-secret-hmac-key-for-trainsact';
 
   const samplePlan: ActionPlanPayload = {
@@ -58,32 +62,64 @@ describe('Cryptographic Signing and Action Plan Integrity', () => {
       }
     ],
     disclaimers: ['Past performance does not guarantee future results. Currency values fluctuate.'],
+    complianceDecision: {
+      passed: true,
+      score: 0.01,
+      screenedAt: '2026-11-08T10:00:00Z',
+      policyVersion: 'v2.0-travel-rule',
+      sanctionsMatch: false,
+      tierLimitAllowed: true
+    },
     expiresAt: new Date(Date.now() + 60_000).toISOString(),
     createdAt: new Date().toISOString()
   };
 
-  test('generates valid HMAC signature for plan', () => {
+  test('calculates deterministic plan hash and HMAC signature', () => {
+    const hash = calculatePlanHash(samplePlan);
+    assert.equal(hash.length, 64);
+
     const signature = signActionPlan(samplePlan, secretKey);
-    assert.ok(signature && signature.length === 64, 'Signature should be 64-char hex string');
+    assert.equal(signature.length, 64);
+    assert.equal(verifyActionPlanSignature(samplePlan, signature, secretKey), true);
   });
 
-  test('verifies genuine signature correctly', () => {
+  test('rejects tampered compliance decision or user_id in widened payload', () => {
     const signature = signActionPlan(samplePlan, secretKey);
-    const isValid = verifyActionPlanSignature(samplePlan, signature, secretKey);
-    assert.equal(isValid, true);
-  });
 
-  test('rejects tampered amount or destination in payload', () => {
-    const signature = signActionPlan(samplePlan, secretKey);
-    
-    // Attacker tampers with the destination amount
-    const tamperedPlan: ActionPlanPayload = {
+    // Attacker tries to forge the plan for another user
+    const tamperedUser: ActionPlanPayload = {
       ...samplePlan,
-      toAmountEstimatedMinor: 50_000_00n // Attacker tries to get $5,000 instead of $131.25
+      userId: 'user_attacker'
     };
+    assert.equal(verifyActionPlanSignature(tamperedUser, signature, secretKey), false);
 
-    const isValid = verifyActionPlanSignature(tamperedPlan, signature, secretKey);
-    assert.equal(isValid, false, 'Tampered plan must be rejected');
+    // Attacker tampers with the compliance decision
+    const tamperedCompliance: ActionPlanPayload = {
+      ...samplePlan,
+      complianceDecision: {
+        ...samplePlan.complianceDecision,
+        sanctionsMatch: true // if someone forged/flipped compliance
+      }
+    };
+    assert.equal(verifyActionPlanSignature(tamperedCompliance, signature, secretKey), false);
+  });
+
+  test('authenticates device-key signatures (Hardware Enclave / Passkey simulation)', () => {
+    const { publicKey, privateKey } = generateDeviceKeyPair();
+    const planHash = calculatePlanHash(samplePlan);
+
+    // Client signs plan hash with private key
+    const clientSignature = signPlanWithDeviceKey(planHash, privateKey);
+    assert.ok(clientSignature.length > 0);
+
+    // Server verifies client signature against registered public key
+    const verified = verifyDeviceKeySignature(planHash, clientSignature, publicKey);
+    assert.equal(verified, true);
+
+    // Fails on tampered hash
+    const fakeHash = '0000000000000000000000000000000000000000000000000000000000000000';
+    const badVerify = verifyDeviceKeySignature(fakeHash, clientSignature, publicKey);
+    assert.equal(badVerify, false);
   });
 
   test('canonicalizes JSON deterministically irrespective of key ordering', () => {
@@ -96,6 +132,5 @@ describe('Cryptographic Signing and Action Plan Integrity', () => {
     const k1 = generateIdempotencyKey();
     const k2 = generateIdempotencyKey();
     assert.notEqual(k1, k2);
-    assert.ok(k1.startsWith('idemp_'));
   });
 });

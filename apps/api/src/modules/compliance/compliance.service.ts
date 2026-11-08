@@ -26,6 +26,25 @@ const SANCTIONED_NAMES = [
   'DARKNET ESCROW'
 ];
 
+function computeLevenshtein(a: string, b: string): number {
+  const m = a.length;
+  const n = b.length;
+  const dp: number[][] = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+  for (let i = 0; i <= m; i++) dp[i][0] = i;
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
+
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      if (a[i - 1] === b[j - 1]) {
+        dp[i][j] = dp[i - 1][j - 1];
+      } else {
+        dp[i][j] = 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+      }
+    }
+  }
+  return dp[m][n];
+}
+
 export class ComplianceService {
   /**
    * Checks whether a transaction amount is within the user's KYC tier limits.
@@ -68,19 +87,34 @@ export class ComplianceService {
   }
 
   /**
-   * Screens counterparty details or addresses against sanctions and PEP blacklists.
+   * Screens counterparty details or addresses against sanctions and PEP blacklists with fuzzy matching.
    */
   screenSanctions(nameOrEntity: string): SanctionsCheckResult {
     const normalized = nameOrEntity.toUpperCase().trim();
-    const isSanctioned = SANCTIONED_NAMES.some(s => normalized.includes(s));
 
-    if (isSanctioned) {
-      return {
-        passed: false,
-        score: 0.99,
-        matchedName: normalized,
-        reason: 'Potential match with OFAC / PEP Designated Sanctions list'
-      };
+    // 1. Exact or substring match
+    for (const sanctioned of SANCTIONED_NAMES) {
+      if (normalized.includes(sanctioned) || sanctioned.includes(normalized)) {
+        return {
+          passed: false,
+          score: 0.99,
+          matchedName: sanctioned,
+          fuzzyDistance: 0,
+          reason: `Exact or substring match with OFAC / PEP Designated Sanctions list: ${sanctioned}`
+        };
+      }
+
+      // 2. Fuzzy Levenshtein distance check (tolerant to typos and aliases)
+      const distance = computeLevenshtein(normalized, sanctioned);
+      if (distance <= 2 && Math.abs(normalized.length - sanctioned.length) <= 2) {
+        return {
+          passed: false,
+          score: 0.85,
+          matchedName: sanctioned,
+          fuzzyDistance: distance,
+          reason: `Fuzzy phonetic / typographical match with OFAC Sanctions list: ${sanctioned} (edit distance: ${distance})`
+        };
+      }
     }
 
     return {

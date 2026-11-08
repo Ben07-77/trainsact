@@ -8,6 +8,10 @@ import { actionPlanService } from './modules/action-plan/action-plan.service.ts'
 import { sagaEngine } from './modules/execution/saga.engine.ts';
 import { agentService } from './modules/agent/agent.service.ts';
 import { complianceService } from './modules/compliance/compliance.service.ts';
+import { payeesService } from './modules/compliance/payees.service.ts';
+import { reconciliationService } from './modules/ledger/reconciliation.service.ts';
+import { webhookInboxService } from './modules/providers/webhook-inbox.service.ts';
+import { mcpServer } from './mcp/server.ts';
 import { providerRegistry } from './modules/providers/registry.ts';
 import { db } from './db/store.ts';
 import type { CurrencyCode } from '../../packages/shared/src/types/index.ts';
@@ -26,6 +30,17 @@ function parseJsonBody<T>(req: IncomingMessage): Promise<T> {
         reject(new Error('Invalid JSON payload'));
       }
     });
+    req.on('error', reject);
+  });
+}
+
+function parseRawBody(req: IncomingMessage): Promise<string> {
+  return new Promise((resolve, reject) => {
+    let data = '';
+    req.on('data', chunk => {
+      data += chunk;
+    });
+    req.on('end', () => resolve(data));
     req.on('error', reject);
   });
 }
@@ -246,10 +261,10 @@ export function createApiServer() {
         return;
       }
 
-      // 9. Action Plan: Confirm and Execute (gated by PIN)
+      // 9. Action Plan: Confirm and Execute (gated by PIN & optional Device Enclave Key)
       if (path === '/api/action-plans/confirm' && method === 'POST') {
         const body = await parseJsonBody<any>(req);
-        const { userId, planId, pin, idempotencyKey } = body;
+        const { userId, planId, pin, idempotencyKey, clientAuth } = body;
 
         // Verify User & PIN
         const user = authService.getUserById(userId);
@@ -258,9 +273,9 @@ export function createApiServer() {
           return;
         }
 
-        const isPinValid = authService.verifyUserPin(userId, pin);
-        if (!isPinValid) {
-          sendJson(res, 401, { error: 'Invalid PIN. Transfer authorization failed.' });
+        const pinResult = authService.verifyUserPinResult(userId, pin);
+        if (!pinResult.verified) {
+          sendJson(res, 401, { error: pinResult.error || 'Invalid PIN. Transfer authorization failed.' });
           return;
         }
 
@@ -269,6 +284,15 @@ export function createApiServer() {
         if (!plan) {
           sendJson(res, 404, { error: 'Action Plan not found' });
           return;
+        }
+
+        // Verify Device Enclave Signature if present
+        if (clientAuth) {
+          const enclaveCheck = authService.verifyDeviceKeyAuthorization(userId, plan.planHash, clientAuth);
+          if (!enclaveCheck.authorized) {
+            sendJson(res, 401, { error: enclaveCheck.reason || 'Device key authorization failed' });
+            return;
+          }
         }
 
         const validation = actionPlanService.validatePlanForExecution(plan);
@@ -334,6 +358,93 @@ export function createApiServer() {
       // 11. Audit Logs
       if (path === '/api/audit-logs' && method === 'GET') {
         sendJson(res, 200, { logs: complianceService.getAuditLogs().reverse() });
+        return;
+      }
+
+      // 12. Model Context Protocol (MCP) JSON-RPC Gateway
+      if (path === '/api/mcp' && method === 'POST') {
+        const body = await parseJsonBody<any>(req);
+        const authHeader = req.headers['authorization'];
+        const response = await mcpServer.handleRequest(body, authHeader);
+        sendJson(res, 200, response);
+        return;
+      }
+
+      // 13. Webhook Ingestion: Yellow Card
+      if (path === '/api/webhooks/yellow-card' && method === 'POST') {
+        const rawBody = await parseRawBody(req);
+        const signature = (req.headers['x-yellow-card-signature'] || req.headers['x-signature'] || '') as string;
+        let payload: any = {};
+        try {
+          payload = JSON.parse(rawBody);
+        } catch {
+          sendJson(res, 400, { error: 'Invalid JSON payload' });
+          return;
+        }
+
+        const providerEventId = (req.headers['x-event-id'] || payload.id || `evt_${Date.now()}`) as string;
+        const eventType = payload.event || 'payment.completed';
+
+        const result = await webhookInboxService.ingestWebhook(
+          'yellow-card',
+          rawBody,
+          signature,
+          providerEventId,
+          eventType,
+          payload
+        );
+
+        if (!result.accepted) {
+          sendJson(res, 400, { error: result.error || 'Webhook rejected' });
+          return;
+        }
+
+        // If webhook maps to a waiting Saga, resume it
+        if (result.providerRef && result.status) {
+          await sagaEngine.resumeSagaByProviderRef(result.providerRef, result.status, payload);
+        }
+
+        sendJson(res, 200, { success: true, ...result });
+        return;
+      }
+
+      // 14. Payees: List & Create with Cooling-off
+      if (path === '/api/payees' && method === 'GET') {
+        const userId = url.searchParams.get('userId');
+        if (!userId) {
+          sendJson(res, 400, { error: 'userId query parameter required' });
+          return;
+        }
+        const payees = payeesService.getPayeesForUser(userId);
+        sendJson(res, 200, { payees });
+        return;
+      }
+
+      if (path === '/api/payees' && method === 'POST') {
+        const body = await parseJsonBody<any>(req);
+        try {
+          const result = payeesService.createPayee({
+            userId: body.userId,
+            recipientName: body.recipientName,
+            accountOrAddress: body.accountOrAddress,
+            bankOrVaspName: body.bankOrVaspName || 'Commercial Bank',
+            rail: body.rail || 'NIP',
+            currency: body.currency || 'NGN'
+          });
+          sendJson(res, 201, { success: true, ...result });
+        } catch (err: any) {
+          sendJson(res, 403, { error: err.message });
+        }
+        return;
+      }
+
+      // 15. Daily Reconciliation Run
+      if (path === '/api/reconciliation/run' && method === 'POST') {
+        const body = await parseJsonBody<any>(req);
+        const providerId = body.providerId || 'yellow-card';
+        const statements = body.statements || [];
+        const report = reconciliationService.runDailyReconciliation(providerId, statements, body.date);
+        sendJson(res, 200, { success: true, report });
         return;
       }
 

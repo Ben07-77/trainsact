@@ -1,12 +1,14 @@
-export type CurrencyCode = 'NGN' | 'USD' | 'USDC' | 'BTC' | 'ETH' | 'EUR' | 'GHS' | 'KES';
+export type CurrencyCode = 'NGN' | 'USD' | 'USDC' | 'BTC' | 'ETH' | 'EUR' | 'GHS' | 'KES' | 'GBP' | 'ZAR';
 
 export const CURRENCY_DECIMALS: Record<CurrencyCode, number> = {
   NGN: 2,   // 100 kobo = 1 NGN
   USD: 2,   // 100 cents = 1 USD
   USDC: 2,  // 100 cents = 1 USDC
   EUR: 2,   // 100 cents = 1 EUR
+  GBP: 2,   // 100 pence = 1 GBP
   GHS: 2,   // 100 pesewas = 1 GHS
   KES: 2,   // 100 cents = 1 KES
+  ZAR: 2,   // 100 cents = 1 ZAR
   BTC: 8,   // 100,000,000 satoshis = 1 BTC
   ETH: 8,   // Scaled to 8 decimals for minor units in app ledger
 };
@@ -25,8 +27,42 @@ export interface User {
   kycStatus: KycStatus;
   riskProfile: RiskProfile;
   pinHash?: string;
+  deviceKeys?: DeviceKey[];
+  failedPinAttempts?: number;
+  lockedUntil?: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+// Device-Key Authentication (Hardware Enclave / Passkey)
+export interface DeviceKey {
+  id: string;
+  userId: string;
+  publicKey: string;
+  algorithm: 'ED25519' | 'ECDSA_P256';
+  deviceName: string;
+  createdAt: string;
+  lastUsedAt: string;
+}
+
+export interface ClientPlanAuthorization {
+  planId: string;
+  planHash: string;
+  deviceKeyId: string;
+  clientSignature: string;
+  pinProof?: string;
+}
+
+export interface SecurityLockout {
+  userId: string;
+  failedAttempts: number;
+  lockedUntil?: string | null;
+}
+
+export interface StepUpRequirement {
+  required: boolean;
+  thresholdMinor: bigint;
+  reason?: string;
 }
 
 export type AccountType = 'ASSET' | 'LIABILITY' | 'EQUITY' | 'REVENUE' | 'EXPENSE';
@@ -34,7 +70,7 @@ export type AccountType = 'ASSET' | 'LIABILITY' | 'EQUITY' | 'REVENUE' | 'EXPENS
 export interface LedgerAccount {
   id: string;
   userId?: string | null; // null for system clearing/settlement accounts
-  code: string; // e.g. "USER:user123:NGN", "SYS:SETTLEMENT:NGN"
+  code: string; // e.g. "USER:user123:NGN", "SYS:SETTLEMENT:NGN", "SYS:SUSPENSE:NGN"
   name: string;
   type: AccountType;
   currency: CurrencyCode;
@@ -72,7 +108,9 @@ export interface AccountBalance {
   formatted: string;
 }
 
-// Provider Adapter Interfaces
+// Provider Adapter Interfaces (Async + Webhooks)
+export type ProviderTransactionStatus = 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'REQUIRES_REVIEW';
+
 export interface QuoteRequest {
   fromCurrency: CurrencyCode;
   toCurrency: CurrencyCode;
@@ -100,19 +138,22 @@ export interface ExecuteRequest {
   quoteId: string;
   idempotencyKey: string;
   userId: string;
+  destinationAccount?: string;
+  beneficiaryName?: string;
   metadata?: Record<string, unknown>;
 }
 
 export interface ProviderExecutionResult {
   providerRef: string;
-  status: 'PENDING' | 'SUCCESS' | 'FAILED';
+  status: ProviderTransactionStatus;
   settledAt?: string;
   failureReason?: string;
+  requiresReviewReason?: string;
 }
 
 export interface ProviderStatusResult {
   providerRef: string;
-  status: 'PENDING' | 'SUCCESS' | 'FAILED';
+  status: ProviderTransactionStatus;
   details?: Record<string, unknown>;
 }
 
@@ -120,6 +161,18 @@ export interface ProviderCancelResult {
   providerRef: string;
   cancelled: boolean;
   reason?: string;
+}
+
+export interface WebhookEvent<T = unknown> {
+  id: string;
+  providerId: string;
+  providerEventId: string;
+  eventType: string;
+  payload: T;
+  signature: string;
+  receivedAt: string;
+  status: 'UNPROCESSED' | 'PROCESSED' | 'FAILED';
+  processedAt?: string;
 }
 
 export interface IProviderAdapter {
@@ -131,6 +184,8 @@ export interface IProviderAdapter {
   execute(request: ExecuteRequest): Promise<ProviderExecutionResult>;
   status(providerRef: string): Promise<ProviderStatusResult>;
   cancel(providerRef: string): Promise<ProviderCancelResult>;
+  verifyWebhookSignature?(rawBody: string, signature: string): boolean;
+  processWebhookEvent?(event: WebhookEvent): Promise<{ handled: boolean; providerRef: string; status: ProviderTransactionStatus }>;
 }
 
 // Action Plan
@@ -156,6 +211,15 @@ export interface ActionPlanStep {
   estimatedDurationSeconds: number;
 }
 
+export interface ComplianceDecisionRecord {
+  passed: boolean;
+  score: number;
+  screenedAt: string;
+  policyVersion: string;
+  sanctionsMatch: boolean;
+  tierLimitAllowed: boolean;
+}
+
 export interface ActionPlanPayload {
   id: string;
   userId: string;
@@ -173,18 +237,21 @@ export interface ActionPlanPayload {
   steps: ActionPlanStep[];
   risks: RiskDisclosure[];
   disclaimers: string[];
+  complianceDecision: ComplianceDecisionRecord;
   expiresAt: string; // ISO 8601
   createdAt: string;
 }
 
 export interface ActionPlan extends ActionPlanPayload {
-  hmacSignature: string;
+  planHash: string; // SHA-256 of canonical payload
+  hmacSignature: string; // Server HMAC
+  clientAuthorization?: ClientPlanAuthorization;
   status: ActionPlanStatus;
   executionId?: string;
 }
 
-// Saga Engine Types
-export type SagaStatus = 'PENDING' | 'RUNNING' | 'COMPLETED' | 'COMPENSATING' | 'COMPENSATED' | 'FAILED';
+// Saga Engine Types (with Async External Event Waiting)
+export type SagaStatus = 'PENDING' | 'RUNNING' | 'WAITING_EXTERNAL_EVENT' | 'COMPLETED' | 'COMPENSATING' | 'COMPENSATED' | 'FAILED';
 
 export interface SagaStepContext {
   plan: ActionPlan;
@@ -194,7 +261,7 @@ export interface SagaStepContext {
 
 export interface SagaStepDefinition {
   name: string;
-  execute: (context: SagaStepContext) => Promise<{ success: boolean; data?: unknown; error?: string }>;
+  execute: (context: SagaStepContext) => Promise<{ success: boolean; data?: unknown; error?: string; waitingForEvent?: boolean; waitingForEventRef?: string }>;
   compensate: (context: SagaStepContext) => Promise<{ compensated: boolean; error?: string }>;
 }
 
@@ -204,12 +271,13 @@ export interface SagaExecutionRecord {
   status: SagaStatus;
   currentStepIndex: number;
   totalSteps: number;
-  stepResults: Array<{ stepName: string; status: 'SUCCESS' | 'FAILED'; error?: string }>;
+  waitingForEventRef?: string;
+  stepResults: Array<{ stepName: string; status: 'SUCCESS' | 'FAILED' | 'WAITING'; error?: string }>;
   createdAt: string;
   updatedAt: string;
 }
 
-// Compliance & Audit
+// Compliance, Payee & Travel Rule
 export interface TierLimit {
   tier: KycTier;
   singleTransactionLimitMinor: bigint;
@@ -221,7 +289,38 @@ export interface SanctionsCheckResult {
   passed: boolean;
   score: number;
   matchedName?: string;
+  fuzzyDistance?: number;
   reason?: string;
+}
+
+export interface Payee {
+  id: string;
+  userId: string;
+  recipientName: string;
+  accountOrAddress: string;
+  bankOrVaspName: string;
+  rail: string;
+  currency: CurrencyCode;
+  complianceStatus: 'PASSED' | 'FLAGGED' | 'BLOCKED';
+  coolingOffUntil: string; // ISO 8601
+  createdAt: string;
+}
+
+export interface TravelRulePayload {
+  originator: {
+    fullName: string;
+    accountNumber: string;
+    nationalIdOrBvnMasked: string;
+    country: string;
+  };
+  beneficiary: {
+    fullName: string;
+    accountOrAddress: string;
+    vaspOrBankName: string;
+    country: string;
+  };
+  transactionAmountMinor: bigint;
+  currency: CurrencyCode;
 }
 
 export interface AuditLogRecord {
@@ -235,6 +334,23 @@ export interface AuditLogRecord {
   details: Record<string, unknown>;
   ipAddress?: string;
   timestamp: string;
+}
+
+// Reconciliation
+export interface ReconciliationReport {
+  reconciliationDate: string;
+  totalLedgerTxCount: number;
+  totalProviderTxCount: number;
+  matchedCount: number;
+  discrepancies: Array<{
+    type: 'AMOUNT_MISMATCH' | 'MISSING_IN_LEDGER' | 'MISSING_IN_PROVIDER' | 'STATUS_MISMATCH';
+    providerRef: string;
+    ledgerTxId?: string;
+    ledgerAmountMinor?: string;
+    providerAmountMinor?: string;
+    details: string;
+  }>;
+  reconciled: boolean;
 }
 
 // AI Agent Types
