@@ -313,11 +313,14 @@
           </button>
         </div>
         <div class="flex gap-1.5">
-          <button id="btn-open-cards" class="bg-white hover:bg-[#EAF5ED] text-paper-bankGreen border border-paper-bankGreen/40 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold transition shadow-xs flex items-center gap-1">
-            <span>💳 Cards &amp; SIM</span>
+          <button id="btn-open-learn" class="bg-[#FAF3E0] hover:bg-[#F3E7C4] text-[#8C6D23] border border-[#D4AF37]/50 px-2 py-1 rounded-full text-[10px] font-mono font-bold transition shadow-xs flex items-center gap-1" title="Learn modern money in 3 minutes">
+            <span>🎓 Learn</span>
+          </button>
+          <button id="btn-open-cards" class="bg-white hover:bg-[#EAF5ED] text-paper-bankGreen border border-paper-bankGreen/40 px-2 py-1 rounded-full text-[10px] font-mono font-bold transition shadow-xs flex items-center gap-1">
+            <span>💳 Cards</span>
           </button>
           <button id="btn-open-ai-settings" class="bg-white hover:bg-paper-sheet text-paper-inkDark border border-paper-border px-2 py-1 rounded-full text-[10px] font-mono font-bold transition shadow-xs">
-            <span>⚙️ Connect AI</span>
+            <span>⚙️ AI</span>
           </button>
         </div>
       </div>
@@ -511,6 +514,17 @@
           <span class="text-[9px] bg-emerald-950 text-emerald-400 border border-emerald-800 px-2 py-0.5 rounded-full">REALTIME BROKER ROUTING</span>
         </div>
 
+        <!-- Plain-English Options Translator Banner -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-[9px] text-slate-300 space-y-1">
+          <div class="flex justify-between items-center text-emerald-400 font-bold">
+            <span>🎓 Options Explained Simply:</span>
+            <span class="text-[8px] text-slate-500">Zero Greek Ph.D. Required</span>
+          </div>
+          <p class="text-slate-400 leading-tight font-sans">
+            An <strong>Option</strong> is like paying a small deposit to freeze a price today. A <strong>CALL</strong> lets you profit if the stock surges. A <strong>PUT</strong> acts like insurance that pays you if the market crashes. You only risk the small premium paid!
+          </p>
+        </div>
+
         <!-- Pro Quotes Ticker Cards -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px]">
           <div class="bg-slate-900 p-2 rounded-lg border border-slate-800">
@@ -700,6 +714,11 @@
           <span class="text-base leading-none">🛡️</span>
           <span>Trust Center</span>
         </button>
+
+        <button id="nav-btn-learn" class="flex flex-col items-center space-y-0.5 text-paper-inkMuted hover:text-paper-inkDark transition font-serif text-xs">
+          <span class="text-base leading-none">🎓</span>
+          <span>How It Works</span>
+        </button>
       </nav>
     </div>
 
@@ -841,6 +860,190 @@
 
         <div id="card-content-area" class="flex-1 overflow-y-auto custom-scroll py-2 font-mono text-xs space-y-3">
           <!-- Dynamic panels loaded by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= INTERNATIONAL SEND & TRANSFER MODAL ================= -->
+    <div id="modal-transfer" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+      <div class="bg-paper-sheet border-2 border-paper-border rounded-3xl w-full max-w-sm p-5 space-y-3.5 shadow-2xl overflow-y-auto max-h-[90vh] custom-scroll">
+        <div class="flex justify-between items-center border-b border-paper-border pb-2">
+          <div>
+            <h3 class="font-serif font-bold text-base text-paper-inkDark">Send Money Across Borders</h3>
+            <p class="text-[10px] text-paper-bankGreen font-mono font-bold">ZERO CRYPTO JARGON &bull; ARRIVES IN 25s</p>
+          </div>
+          <button id="btn-close-transfer" class="text-xs font-mono bg-white px-2.5 py-1 rounded-full border border-paper-border font-bold">✕</button>
+        </div>
+
+        <!-- Destination Corridor Selector -->
+        <div class="space-y-1.5 font-mono text-xs">
+          <label class="text-[10px] font-bold text-paper-inkDark block">Select Destination Country / Rail:</label>
+          <div class="grid grid-cols-3 gap-1.5 text-center text-[10px]">
+            <button class="btn-corridor-pick p-2 rounded-xl bg-white border-2 border-paper-bankGreen font-bold text-paper-bankGreen flex flex-col items-center shadow-xs" data-curr="GBP" data-flag="🇬🇧" data-name="UK Bank" data-rate="0.000514">
+              <span class="text-base">🇬🇧</span>
+              <span class="font-bold text-paper-inkDark mt-0.5">UK Bank</span>
+              <span class="text-[8px] text-paper-inkMuted">Pounds (£)</span>
+            </button>
+            <button class="btn-corridor-pick p-2 rounded-xl bg-[#FAF8F1] border border-paper-border hover:border-paper-bankGreen transition flex flex-col items-center" data-curr="USD" data-flag="🇺🇸" data-name="US Wire/ACH" data-rate="0.000658">
+              <span class="text-base">🇺🇸</span>
+              <span class="font-bold text-paper-inkDark mt-0.5">US Bank</span>
+              <span class="text-[8px] text-paper-inkMuted">USD ($)</span>
+            </button>
+            <button class="btn-corridor-pick p-2 rounded-xl bg-[#FAF8F1] border border-paper-border hover:border-paper-bankGreen transition flex flex-col items-center" data-curr="GHS" data-flag="🇬🇭" data-name="Ghana Momo" data-rate="0.01039">
+              <span class="text-base">🇬🇭</span>
+              <span class="font-bold text-paper-inkDark mt-0.5">Ghana</span>
+              <span class="text-[8px] text-paper-inkMuted">Momo (GH₵)</span>
+            </button>
+            <button class="btn-corridor-pick p-2 rounded-xl bg-[#FAF8F1] border border-paper-border hover:border-paper-bankGreen transition flex flex-col items-center" data-curr="KES" data-flag="🇰🇪" data-name="Kenya M-Pesa" data-rate="0.0855">
+              <span class="text-base">🇰🇪</span>
+              <span class="font-bold text-paper-inkDark mt-0.5">Kenya</span>
+              <span class="text-[8px] text-paper-inkMuted">M-Pesa (KSh)</span>
+            </button>
+            <button class="btn-corridor-pick p-2 rounded-xl bg-[#FAF8F1] border border-paper-border hover:border-paper-bankGreen transition flex flex-col items-center" data-curr="USD" data-flag="🇨🇳" data-name="China Supplier" data-rate="0.000658">
+              <span class="text-base">🇨🇳</span>
+              <span class="font-bold text-paper-inkDark mt-0.5">China</span>
+              <span class="text-[8px] text-paper-inkMuted">Supplier Pay</span>
+            </button>
+            <button class="btn-corridor-pick p-2 rounded-xl bg-[#FAF8F1] border border-paper-border hover:border-paper-bankGreen transition flex flex-col items-center" data-curr="USDC" data-flag="💵" data-name="Dollar Vault" data-rate="0.000658">
+              <span class="text-base">💵</span>
+              <span class="font-bold text-paper-bankGreen mt-0.5">Dollar Vault</span>
+              <span class="text-[8px] text-paper-inkMuted">1:1 USDC</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Transfer Inputs -->
+        <div class="space-y-2 font-mono text-xs">
+          <div>
+            <label class="text-[10px] font-bold text-paper-inkDark block mb-0.5">You Send (From Balance):</label>
+            <div class="relative">
+              <span class="absolute left-3 top-2.5 text-paper-inkMuted font-bold">₦</span>
+              <input id="input-transfer-amount" type="number" value="50000" class="w-full bg-white p-2.5 pl-7 rounded-xl border border-paper-border font-bold text-paper-inkDark">
+            </div>
+          </div>
+
+          <div class="bg-white p-2.5 rounded-xl border border-paper-border flex justify-between items-center text-[11px]">
+            <span class="text-paper-inkMuted">Recipient Receives (~):</span>
+            <span class="font-bold text-paper-bankGreen text-sm" id="transfer-calc-result">£25.70 GBP</span>
+          </div>
+
+          <div>
+            <label class="text-[10px] font-bold text-paper-inkDark block mb-0.5">Recipient Name &amp; Account Number / Phone:</label>
+            <input id="input-transfer-recipient" type="text" placeholder="e.g. Adebayo Bankole • UK Sort 04-00-04" class="w-full bg-white p-2 rounded-xl border border-paper-border text-xs">
+          </div>
+        </div>
+
+        <!-- The Live 'Explain As You Transact' Card -->
+        <div class="bg-[#FAF6EE] border-2 border-paper-bankGreen/40 rounded-2xl p-3 text-[10px] space-y-2">
+          <div class="flex items-center space-x-1.5 text-paper-bankGreen font-bold font-mono">
+            <span>💡</span>
+            <span>How This Reaches Them in 25 Seconds:</span>
+          </div>
+          
+          <div class="space-y-1.5 font-sans text-paper-inkDark leading-tight">
+            <div class="flex items-start gap-2">
+              <span class="bg-white border border-paper-border w-5 h-5 rounded-full flex items-center justify-center font-bold text-[9px] flex-shrink-0 text-paper-bankGreen">1</span>
+              <span><strong>Instant Currency Swap:</strong> Your local Naira is automatically converted into digital US dollars in 2 seconds.</span>
+            </div>
+            <div class="flex items-start gap-2">
+              <span class="bg-white border border-paper-border w-5 h-5 rounded-full flex items-center justify-center font-bold text-[9px] flex-shrink-0 text-paper-bankGreen">2</span>
+              <span><strong>Global Express Rails:</strong> The digital dollars travel on instant rails across borders with <strong>$0 gas fees</strong> and zero SWIFT wire paperwork.</span>
+            </div>
+            <div class="flex items-start gap-2">
+              <span class="bg-white border border-paper-border w-5 h-5 rounded-full flex items-center justify-center font-bold text-[9px] flex-shrink-0 text-paper-bankGreen">3</span>
+              <span><strong>Direct Local Payout:</strong> Deposited directly into your recipient's bank or mobile wallet in their currency.</span>
+            </div>
+          </div>
+
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2 text-[9px] text-emerald-950 font-mono flex justify-between items-center">
+            <span>🏦 Bank Wire Fee: ~₦15,000 (3 days)</span>
+            <span class="text-paper-bankGreen font-bold">trAInsact: ₦350 &bull; Save ₦14,650!</span>
+          </div>
+        </div>
+
+        <button id="btn-submit-transfer-modal" class="w-full bg-[#1ED760] hover:bg-[#16A34A] text-slate-950 font-bold py-3 rounded-full text-xs font-mono uppercase tracking-wider shadow transition">
+          🚀 Generate Transfer Plan
+        </button>
+      </div>
+    </div>
+
+    <!-- ================= THE PLAIN-ENGLISH FINANCIAL ACADEMY DRAWER ================= -->
+    <div id="drawer-learn" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-end justify-center p-0 hidden">
+      <div class="bg-paper-sheet border-t-2 border-paper-border rounded-t-3xl w-full max-w-md max-h-[88vh] p-6 flex flex-col shadow-2xl">
+        <div class="flex justify-between items-center pb-3 border-b-2 border-paper-border">
+          <div>
+            <h3 class="font-serif font-bold text-base text-paper-inkDark">🎓 Financial Literacy for the Masses</h3>
+            <p class="text-[10px] text-paper-bankGreen font-mono uppercase font-bold">Zero Jargon &bull; Master Modern Money in 3 Minutes</p>
+          </div>
+          <button id="btn-close-learn" class="text-paper-inkDark text-xs font-mono bg-white px-3 py-1 rounded-full border border-paper-border font-bold">Done</button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto custom-scroll py-3 space-y-3 font-mono text-xs">
+          
+          <!-- Lesson 1: International Transfers -->
+          <div class="p-3.5 bg-white border-2 border-paper-border rounded-2xl space-y-2 shadow-xs">
+            <div class="flex justify-between items-center">
+              <span class="font-serif font-bold text-xs text-paper-inkDark">1. Sending Money Abroad Without Getting Robbed</span>
+              <span class="text-[9px] bg-[#EAF5ED] text-paper-bankGreen px-2 py-0.5 rounded font-bold">LESSON 1</span>
+            </div>
+            <p class="text-[11px] text-paper-inkMuted font-sans leading-relaxed">
+              Banks charge massive hidden FX markups and make you wait 3 to 5 business days because they pass your money through multiple overseas banks (SWIFT).
+              <br><br>
+              <strong>The Modern Way:</strong> trAInsact turns your money into digital dollars for 15 seconds, zips it over open internet rails, and deposits local currency into your recipient's bank. Fast as WhatsApp, fraction of the price.
+            </p>
+            <button class="btn-learn-action w-full bg-[#FAF8F1] hover:bg-[#EAF5ED] text-paper-bankGreen border border-paper-bankGreen/40 py-1.5 rounded-lg text-[10px] font-bold transition" data-action="transfer">
+              Try an International Transfer &rarr;
+            </button>
+          </div>
+
+          <!-- Lesson 2: Digital Dollars & Inflation -->
+          <div class="p-3.5 bg-white border-2 border-paper-border rounded-2xl space-y-2 shadow-xs">
+            <div class="flex justify-between items-center">
+              <span class="font-serif font-bold text-xs text-paper-inkDark">2. What is a Digital Dollar (USDC) &amp; Beating Inflation</span>
+              <span class="text-[9px] bg-[#EAF5ED] text-paper-bankGreen px-2 py-0.5 rounded font-bold">LESSON 2</span>
+            </div>
+            <p class="text-[11px] text-paper-inkMuted font-sans leading-relaxed">
+              When inflation makes food, petrol, and rent more expensive, holding physical cash causes your wealth to quietly disappear.
+              <br><br>
+              A <strong>Digital Dollar (USDC)</strong> is always worth exactly $1 USD, backed 1:1 by real cash and US Treasury bills. Saving even $20 a week protects your hard-earned purchasing power.
+            </p>
+            <button class="btn-learn-action w-full bg-[#FAF8F1] hover:bg-[#EAF5ED] text-paper-bankGreen border border-paper-bankGreen/40 py-1.5 rounded-lg text-[10px] font-bold transition" data-action="dollar">
+              Save in Digital Dollars &rarr;
+            </button>
+          </div>
+
+          <!-- Lesson 3: Burner Cards & Scam Protection -->
+          <div class="p-3.5 bg-white border-2 border-paper-border rounded-2xl space-y-2 shadow-xs">
+            <div class="flex justify-between items-center">
+              <span class="font-serif font-bold text-xs text-paper-inkDark">3. The Magic of 1-Time Burner Cards</span>
+              <span class="text-[9px] bg-[#EAF5ED] text-paper-bankGreen px-2 py-0.5 rounded font-bold">LESSON 3</span>
+            </div>
+            <p class="text-[11px] text-paper-inkMuted font-sans leading-relaxed">
+              Buying from AliExpress, Amazon, or overseas websites? Using your real bank debit card gives away your permanent account keys.
+              <br><br>
+              A <strong>Burner Card</strong> is a single-use debit card. The moment your $25 payment is approved, the card permanently burns and expires. Hackers cannot bill you again. Ever.
+            </p>
+            <button class="btn-learn-action w-full bg-[#FAF8F1] hover:bg-[#EAF5ED] text-paper-bankGreen border border-paper-bankGreen/40 py-1.5 rounded-lg text-[10px] font-bold transition" data-action="burner">
+              Issue a 1-Time Burner Card &rarr;
+            </button>
+          </div>
+
+          <!-- Lesson 4: Fractional Shares -->
+          <div class="p-3.5 bg-white border-2 border-paper-border rounded-2xl space-y-2 shadow-xs">
+            <div class="flex justify-between items-center">
+              <span class="font-serif font-bold text-xs text-paper-inkDark">4. How Everyday People Own Slices of Apple &amp; Nvidia</span>
+              <span class="text-[9px] bg-[#EAF5ED] text-paper-bankGreen px-2 py-0.5 rounded font-bold">LESSON 4</span>
+            </div>
+            <p class="text-[11px] text-paper-inkMuted font-sans leading-relaxed">
+              Wall Street used to require thousands of dollars to buy shares in top US corporations.
+              <br><br>
+              With <strong>Fractional Shares</strong>, you can put in ₦5,000 ($3.20) and own a slice of Apple or Nvidia. When the company grows, your slice grows at the exact same percentage.
+            </p>
+            <button class="btn-learn-action w-full bg-[#FAF8F1] hover:bg-[#EAF5ED] text-paper-bankGreen border border-paper-bankGreen/40 py-1.5 rounded-lg text-[10px] font-bold transition" data-action="stocks">
+              Explore Simple Baskets &rarr;
+            </button>
+          </div>
+
         </div>
       </div>
     </div>
@@ -1196,6 +1399,23 @@
                 <span class="font-bold text-paper-bankGreen">~25s</span>
               </div>
             </div>
+
+            <!-- Interactive Explain-As-You-Transact Accordion -->
+            <details class="bg-white/95 border border-[#23733A]/30 rounded-xl p-2.5 text-[10px] text-paper-inkDark cursor-pointer shadow-xs group">
+              <summary class="font-bold text-paper-bankGreen flex justify-between items-center list-none select-none">
+                <span class="flex items-center gap-1">
+                  <span>💡</span>
+                  <span>How does this work behind the scenes?</span>
+                </span>
+                <span class="text-[9px] text-paper-inkMuted group-open:rotate-180 transition">&dtrif;</span>
+              </summary>
+              <div class="mt-2 pt-2 border-t border-slate-100 text-[10px] text-paper-inkMuted space-y-1.5 font-sans leading-relaxed">
+                <div>• <strong>Instant Digital Swap:</strong> Your local currency is seamlessly converted to digital dollars (USDC) in under 2 seconds. Zero crypto wallets or technical knowledge required.</div>
+                <div>• <strong>$0 Gas Fees:</strong> Regular crypto charges $5–$20 in "gas fees". trAInsact absorbs all gas costs completely.</div>
+                <div>• <strong>60-Second Price Freeze:</strong> The exchange rate is locked for 60 seconds so you never suffer surprise market slippage.</div>
+                <div>• <strong>Safe Escrow:</strong> Debits and credits are matched perfectly. If a partner rail stalls, your funds are safely refunded.</div>
+              </div>
+            </details>
 
             <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-[10px] text-amber-900 font-sans leading-tight">
               ⚠️ <strong>Covenant of Risk:</strong> Specie values fluctuate with market tides. Capital is at risk. Exchange settled through audited custodial partner reserves.
@@ -2190,6 +2410,98 @@
         }
       });
     }
+
+        // ================= TRANSFER MODAL & INTERACTIVE CALCULATOR =================
+    const modalTransfer = document.getElementById('modal-transfer');
+    const btnQuickSend = document.getElementById('btn-quick-send');
+    const btnCloseTransfer = document.getElementById('btn-close-transfer');
+    const inputTransferAmount = document.getElementById('input-transfer-amount');
+    const transferCalcResult = document.getElementById('transfer-calc-result');
+    let selectedTransferCurr = 'GBP';
+    let selectedTransferRate = 0.000514;
+    let selectedTransferFlag = '🇬🇧';
+
+    if (btnQuickSend) {
+      btnQuickSend.addEventListener('click', () => {
+        modalTransfer.classList.remove('hidden');
+        updateTransferCalculation();
+      });
+    }
+    if (btnCloseTransfer) {
+      btnCloseTransfer.addEventListener('click', () => modalTransfer.classList.add('hidden'));
+    }
+
+    document.querySelectorAll('.btn-corridor-pick').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.btn-corridor-pick').forEach(b => {
+          b.className = 'btn-corridor-pick p-2 rounded-xl bg-[#FAF8F1] border border-paper-border hover:border-paper-bankGreen transition flex flex-col items-center';
+        });
+        btn.className = 'btn-corridor-pick p-2 rounded-xl bg-white border-2 border-paper-bankGreen font-bold text-paper-bankGreen flex flex-col items-center shadow-xs';
+        selectedTransferCurr = btn.dataset.curr;
+        selectedTransferRate = parseFloat(btn.dataset.rate);
+        selectedTransferFlag = btn.dataset.flag;
+        updateTransferCalculation();
+      });
+    });
+
+    function updateTransferCalculation() {
+      const amtNgn = parseFloat(inputTransferAmount.value) || 0;
+      const converted = (amtNgn * selectedTransferRate).toFixed(2);
+      const symbolMap = { GBP: '£', USD: '
+  </script>
+</body>
+</html>
+, GHS: 'GH₵', KES: 'KSh ', USDC: '
+  </script>
+</body>
+</html>
+ };
+      const sym = symbolMap[selectedTransferCurr] || '';
+      transferCalcResult.innerText = `${sym}${Number(converted).toLocaleString()} ${selectedTransferCurr}`;
+    }
+
+    if (inputTransferAmount) {
+      inputTransferAmount.addEventListener('input', updateTransferCalculation);
+    }
+
+    const btnSubmitTransferModal = document.getElementById('btn-submit-transfer-modal');
+    if (btnSubmitTransferModal) {
+      btnSubmitTransferModal.addEventListener('click', async () => {
+        const amtNgn = inputTransferAmount.value;
+        const recipient = document.getElementById('input-transfer-recipient').value.trim() || 'Beneficiary';
+        modalTransfer.classList.add('hidden');
+        sendChatMessage(`Send ₦${Number(amtNgn).toLocaleString()} to ${recipient} via ${selectedTransferFlag} ${selectedTransferCurr} rail`);
+      });
+    }
+
+    // ================= LEARN DRAWER (PLAIN-ENGLISH ACADEMY) =================
+    const drawerLearn = document.getElementById('drawer-learn');
+    const btnOpenLearn = document.getElementById('btn-open-learn');
+    const navBtnLearn = document.getElementById('nav-btn-learn');
+    const btnCloseLearn = document.getElementById('btn-close-learn');
+
+    function openLearnDrawer() {
+      drawerLearn.classList.remove('hidden');
+    }
+    if (btnOpenLearn) btnOpenLearn.addEventListener('click', openLearnDrawer);
+    if (navBtnLearn) navBtnLearn.addEventListener('click', openLearnDrawer);
+    if (btnCloseLearn) btnCloseLearn.addEventListener('click', () => drawerLearn.classList.add('hidden'));
+
+    document.querySelectorAll('.btn-learn-action').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const action = btn.dataset.action;
+        drawerLearn.classList.add('hidden');
+        if (action === 'transfer') {
+          modalTransfer.classList.remove('hidden');
+        } else if (action === 'dollar') {
+          sendChatMessage("Protect ₦200,000 from inflation by saving in Digital Dollars (USDC)");
+        } else if (action === 'burner') {
+          openCardsDrawer();
+        } else if (action === 'stocks') {
+          setAppMode('simple');
+        }
+      });
+    });
 
     window.addEventListener('DOMContentLoaded', initUser);
   </script>

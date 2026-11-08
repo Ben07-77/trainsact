@@ -258,6 +258,10 @@ export class AgentService {
 
       return {
         message: `I've prepared a universal **Action Plan** to convert ${parsedAmount} ${detectedCurrency} to USDC.\n\n` +
+          `💡 **What happens behind the scenes:**\n` +
+          `• **Beating Inflation**: Your ${detectedCurrency} is turned into **Digital US Dollars (USDC)**, which are backed 1:1 by real cash and US Treasury bills in regulated bank vaults. Even if local currency rates dip, your dollar balance retains its real buying power.\n` +
+          `• **Zero Gas Fees**: Traditional crypto apps charge you $5–$20 in "gas" just to swap or store money. trAInsact completely covers that under the hood—you pay $0 gas fees.\n` +
+          `• **Transparent 60s Lock**: We lock the current exchange rate for 60 seconds so there are no surprise slippage fees while you decide.\n\n` +
           `• **Source Rail**: ${detectedCurrency} Inward Liquidity\n` +
           `• **Target Reserve**: USDC (Audited 1:1 Dollar Stablecoin)\n` +
           `• **Estimated Yield**: 0% - 5.0% APY variable savings yield\n` +
@@ -268,15 +272,21 @@ export class AgentService {
       };
     }
 
-    // Scenario 3: Cross-border supplier / sister transfer
+    // Scenario 3: Cross-border supplier / sister transfer / International send
     if (
       lower.includes('pay my supplier') ||
       lower.includes('send money to') ||
+      lower.includes('send money abroad') ||
+      lower.includes('international') ||
       lower.includes('ghana') ||
       lower.includes('china') ||
-      lower.includes('abroad')
+      lower.includes('london') ||
+      lower.includes('uk') ||
+      lower.includes('abroad') ||
+      lower.includes('transfer abroad')
     ) {
       toolCallsExecuted.push('create_action_plan');
+      const destCurr = lower.includes('ghana') ? 'GHS' : (lower.includes('uk') || lower.includes('london') ? 'GBP' : 'USD');
       const actionPlan = await agentToolExecutor.executeTool('create_action_plan', {
         userId, // Injected strictly from session
         intent: 'INTERNATIONAL_PAYOUT',
@@ -284,14 +294,93 @@ export class AgentService {
         summary: 'Route local currency via stablecoin liquidity rails for international payout',
         fromCurrency: 'NGN',
         fromAmountMinor: (20_000_000n).toString(),
-        toCurrency: lower.includes('ghana') ? 'GHS' : 'USD'
+        toCurrency: destCurr
       });
 
       return {
-        message: `I've mapped an optimized route for your international transfer.\n` +
-          `The payment will route seamlessly through fast liquidity rails without any blockchain gas fees or exchange friction.\n\n` +
+        message: `I've mapped an optimized route for your international transfer.\n\n` +
+          `💡 **How this works simply (No Crypto Knowledge Needed):**\n` +
+          `1. **Instant Local Swap**: We turn your local currency into digital dollars (USDC) in under 2 seconds.\n` +
+          `2. **Express Rails**: The funds fly across the globe on open internet rails, completely skipping 3-to-5 day SWIFT bank wire delays.\n` +
+          `3. **Direct Payout**: Converted and deposited straight into your recipient's bank account or mobile wallet in ${destCurr}.\n` +
+          `• **Your Savings**: Traditional bank wires charge ~₦15,000 with days of waiting. Our route delivers in ~20 seconds with a fee under ₦400 (saving you over ₦14,600).\n\n` +
           `Review the transparent Action Plan card below and confirm with your PIN when ready.`,
         actionPlan,
+        toolCallsExecuted
+      };
+    }
+
+    // Scenario 4: One-time burner cards and international shopping
+    if (
+      lower.includes('burner card') ||
+      lower.includes('one-time card') ||
+      lower.includes('one time card') ||
+      lower.includes('international card') ||
+      lower.includes('how do cards work') ||
+      lower.includes('atm card')
+    ) {
+      return {
+        message: `Here is how our **One-Time Burner ATM Card** works to protect your money when shopping abroad:\n\n` +
+          `💡 **The Problem With Traditional Bank Cards**:\n` +
+          `When you buy from international websites (like Amazon, AliExpress, or overseas software), entering your permanent card is risky. Merchants save your card numbers, and if their databases are breached, fraudsters can repeatedly bill you or drain your account.\n\n` +
+          `🛡️ **How the Burner Card Protects You**:\n` +
+          `1. We issue a real virtual Visa/Mastercard with a 15-minute countdown clock.\n` +
+          `2. The exact microsecond your first purchase goes through, the card **permanently burns itself to ashes** (status changes to BURNED).\n` +
+          `3. Even if hackers steal the card number minutes later, it is completely useless.\n\n` +
+          `You can generate a card right now by tapping **💳 Cards & SIM** or clicking the gold chip on your banknote!`,
+        suggestedQuestions: [
+          'Generate a $25 burner card for international shopping',
+          'How does the phone SIM chip card work?'
+        ],
+        toolCallsExecuted
+      };
+    }
+
+    // Scenario 5: How stocks, fractional shares and options work for beginners
+    if (
+      lower.includes('how do stocks work') ||
+      lower.includes('fractional shares') ||
+      lower.includes('how do options work') ||
+      lower.includes('what are options') ||
+      lower.includes('simple mode')
+    ) {
+      return {
+        message: `Here is how stock and options investing works on trAInsact without financial jargon:\n\n` +
+          `🍏 **Fractional Shares (Investing for Everyday People)**:\n` +
+          `You don't need $230 to buy Apple or $140 for Nvidia. With fractional shares, you can invest as little as ₦5,000 ($3.20) and own a slice of the company. You enjoy the exact same percentage growth as Wall Street billionaires.\n\n` +
+          `⚡ **Stock Options Made Simple**:\n` +
+          `Think of an option like paying a small deposit to lock in a flight ticket at today's price. If the ticket jumps from $200 to $500, your deposit lets you pocket the $300 profit! If the price drops, you only lose the tiny deposit you paid.\n` +
+          `• **CALL Option**: You profit when the stock price goes UP.\n` +
+          `• **PUT Option**: Acts like insurance that pays you cash if the stock DROPS.\n\n` +
+          `You can try this with our zero-jargon **Simple Mode Baskets** or switch to the **Pro Terminal**!`,
+        suggestedQuestions: [
+          'Show me the US Tech Titans basket',
+          'What is Dollar-Cost Averaging (DCA)?'
+        ],
+        toolCallsExecuted
+      };
+    }
+
+    // Scenario 6: Crypto & digital dollars explained in plain English
+    if (
+      lower.includes('what is usdc') ||
+      lower.includes('what is a digital dollar') ||
+      lower.includes('what is a stablecoin') ||
+      lower.includes('what is bitcoin') ||
+      lower.includes('what is crypto')
+    ) {
+      return {
+        message: `Let's break down crypto and digital dollars in plain English:\n\n` +
+          `💵 **What is a Digital Dollar (USDC)?**\n` +
+          `A digital dollar is like cash that is always worth exactly $1 USD. For every 1 USDC, $1 real cash is kept in audited US bank vaults. While local currencies lose purchasing power to inflation, your digital dollars stay completely steady.\n\n` +
+          `🪙 **What is Bitcoin (BTC)?**\n` +
+          `Think of Bitcoin like **digital gold**. Gold is valuable because it is scarce; similarly, there will only ever be 21 million Bitcoins in the world. It can go up and down in value, which is why we recommend starting with small, automated weekly amounts (DCA).\n\n` +
+          `⛽ **Why Zero Gas Fees on trAInsact?**\n` +
+          `Traditional crypto apps charge you extra fees called "gas" (often $5–$20) every time you move money. On trAInsact, we handle that completely behind the scenes so **you pay $0 gas fees**.`,
+        suggestedQuestions: [
+          'Protect my savings from inflation with 200,000 NGN in USDC',
+          'How do international transfers work?'
+        ],
         toolCallsExecuted
       };
     }
