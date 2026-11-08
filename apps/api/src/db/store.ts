@@ -8,7 +8,12 @@ import type {
   AuditLogRecord,
   WebhookEvent,
   Payee,
-  ReconciliationReport
+  ReconciliationReport,
+  VirtualCard,
+  MarketOrder,
+  TaxLot,
+  TaxDisposalEvent,
+  UserAiConfig
 } from '../../../../packages/shared/src/types/index.ts';
 
 export interface KycRecord {
@@ -46,6 +51,13 @@ export class MemoryStore {
   userPayees = new Map<string, Set<string>>(); // userId -> Set<payeeId>
   reconciliationReports = new Map<string, ReconciliationReport>();
 
+  virtualCards = new Map<string, VirtualCard>();
+  userCards = new Map<string, Set<string>>(); // userId -> Set<cardId>
+  marketOrders = new Map<string, MarketOrder>();
+  taxLots = new Map<string, TaxLot>();
+  taxDisposals: TaxDisposalEvent[] = [];
+  userAiConfigs = new Map<string, UserAiConfig>();
+
   clear(): void {
     this.users.clear();
     this.usersByEmail.clear();
@@ -64,6 +76,12 @@ export class MemoryStore {
     this.payees.clear();
     this.userPayees.clear();
     this.reconciliationReports.clear();
+    this.virtualCards.clear();
+    this.userCards.clear();
+    this.marketOrders.clear();
+    this.taxLots.clear();
+    this.taxDisposals = [];
+    this.userAiConfigs.clear();
   }
 }
 

@@ -11,6 +11,10 @@ import { complianceService } from './modules/compliance/compliance.service.ts';
 import { payeesService } from './modules/compliance/payees.service.ts';
 import { reconciliationService } from './modules/ledger/reconciliation.service.ts';
 import { webhookInboxService } from './modules/providers/webhook-inbox.service.ts';
+import { cardService } from './modules/cards/card.service.ts';
+import { marketService } from './modules/markets/market.service.ts';
+import { taxService } from './modules/tax/tax.service.ts';
+import { aiGatewayService } from './modules/agent/ai-gateway.service.ts';
 import { mcpServer } from './mcp/server.ts';
 import { providerRegistry } from './modules/providers/registry.ts';
 import { db } from './db/store.ts';
@@ -445,6 +449,152 @@ export function createApiServer() {
         const statements = body.statements || [];
         const report = reconciliationService.runDailyReconciliation(providerId, statements, body.date);
         sendJson(res, 200, { success: true, report });
+        return;
+      }
+
+      // 16. Cards (Burner, Traditional & Embedded SIM Chip)
+      if (path === '/api/cards' && method === 'GET') {
+        const userId = url.searchParams.get('userId');
+        if (!userId) {
+          sendJson(res, 400, { error: 'userId query parameter required' });
+          return;
+        }
+        const cards = cardService.getCardsForUser(userId);
+        sendJson(res, 200, { cards });
+        return;
+      }
+
+      if (path === '/api/cards/create' && method === 'POST') {
+        const body = await parseJsonBody<any>(req);
+        try {
+          const card = cardService.createCard({
+            userId: body.userId,
+            cardType: body.cardType || 'ONE_TIME_BURNER',
+            cardholderName: body.cardholderName,
+            linkedCurrency: body.linkedCurrency || 'NGN',
+            spendLimitMinor: body.spendLimitMinor ? BigInt(body.spendLimitMinor) : undefined
+          });
+          sendJson(res, 201, { success: true, card });
+        } catch (err: any) {
+          sendJson(res, 400, { error: err.message });
+        }
+        return;
+      }
+
+      if (path === '/api/cards/authorize' && method === 'POST') {
+        const body = await parseJsonBody<any>(req);
+        const result = await cardService.processAuthorization(
+          body.cardId,
+          BigInt(body.amountMinor),
+          body.merchantName || 'Merchant Payment',
+          body.idempotencyKey
+        );
+        sendJson(res, result.approved ? 200 : 402, result);
+        return;
+      }
+
+      if (path === '/api/cards/freeze' && method === 'POST') {
+        const body = await parseJsonBody<any>(req);
+        const card = cardService.freezeCard(body.cardId);
+        sendJson(res, 200, { success: true, card });
+        return;
+      }
+
+      if (path === '/api/cards/unfreeze' && method === 'POST') {
+        const body = await parseJsonBody<any>(req);
+        const card = cardService.unfreezeCard(body.cardId);
+        sendJson(res, 200, { success: true, card });
+        return;
+      }
+
+      // 17. Markets & Options
+      if (path === '/api/markets/quotes' && method === 'GET') {
+        const quotes = marketService.getAllQuotes();
+        sendJson(res, 200, { quotes });
+        return;
+      }
+
+      if (path === '/api/markets/options' && method === 'GET') {
+        const underlying = url.searchParams.get('underlying') || 'AAPL';
+        const chain = marketService.getOptionChain(underlying);
+        sendJson(res, 200, { underlying, chain });
+        return;
+      }
+
+      if (path === '/api/markets/baskets' && method === 'GET') {
+        const baskets = marketService.getSimpleBaskets();
+        sendJson(res, 200, { baskets });
+        return;
+      }
+
+      if (path === '/api/markets/order' && method === 'POST') {
+        const body = await parseJsonBody<any>(req);
+        try {
+          const order = await marketService.placeOrder({
+            userId: body.userId,
+            symbol: body.symbol,
+            assetType: body.assetType || 'US_STOCK',
+            side: body.side || 'BUY',
+            orderType: body.orderType || 'MARKET',
+            quantity: Number(body.quantity) || 1,
+            currency: body.currency || 'USD'
+          });
+          sendJson(res, 201, { success: true, order });
+        } catch (err: any) {
+          sendJson(res, 400, { error: err.message });
+        }
+        return;
+      }
+
+      // 18. Tax Engine & Reports
+      if (path === '/api/tax/report' && method === 'GET') {
+        const userId = url.searchParams.get('userId');
+        const year = Number(url.searchParams.get('year')) || new Date().getFullYear();
+        if (!userId) {
+          sendJson(res, 400, { error: 'userId query parameter required' });
+          return;
+        }
+        const report = taxService.getAnnualTaxReport(userId, year);
+        sendJson(res, 200, { report });
+        return;
+      }
+
+      if (path === '/api/tax/disposals' && method === 'GET') {
+        const userId = url.searchParams.get('userId');
+        if (!userId) {
+          sendJson(res, 400, { error: 'userId query parameter required' });
+          return;
+        }
+        const disposals = taxService.getDisposalsForUser(userId);
+        sendJson(res, 200, { disposals });
+        return;
+      }
+
+      // 19. AI Gateway (BYOK & OpenRouter Configuration)
+      if (path === '/api/ai/config' && method === 'GET') {
+        const userId = url.searchParams.get('userId');
+        if (!userId) {
+          sendJson(res, 400, { error: 'userId query parameter required' });
+          return;
+        }
+        const config = aiGatewayService.getUserConfig(userId);
+        sendJson(res, 200, { config });
+        return;
+      }
+
+      if (path === '/api/ai/config' && method === 'POST') {
+        const body = await parseJsonBody<any>(req);
+        try {
+          const config = aiGatewayService.setUserConfig(body.userId, {
+            provider: body.provider,
+            apiKey: body.apiKey,
+            preferredModel: body.preferredModel,
+            temperature: body.temperature
+          });
+          sendJson(res, 200, { success: true, config });
+        } catch (err: any) {
+          sendJson(res, 400, { error: err.message });
+        }
         return;
       }
 

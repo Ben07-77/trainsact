@@ -150,6 +150,83 @@
       background-size: 20px 20px;
     }
 
+    /* Guilloche Pattern Background */
+    .guilloche-bg {
+      background-color: #F3FAF5;
+      background-image: 
+        radial-gradient(circle at 50% 50%, rgba(35, 115, 58, 0.08) 1.5px, transparent 1.5px),
+        repeating-linear-gradient(45deg, rgba(35, 115, 58, 0.035) 0, rgba(35, 115, 58, 0.035) 2px, transparent 0, transparent 9px),
+        repeating-linear-gradient(-45deg, rgba(35, 115, 58, 0.035) 0, rgba(35, 115, 58, 0.035) 2px, transparent 0, transparent 9px);
+      background-size: 18px 18px, 12px 12px, 12px 12px;
+    }
+
+    /* Intaglio Microprint Security Perimeter */
+    .microprint-border {
+      font-size: 6px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      font-family: 'JetBrains Mono', monospace;
+      color: rgba(35, 115, 58, 0.55);
+      user-select: none;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    /* Gold EMV / SIM Micro-Chip Contact Pad */
+    .emv-chip {
+      width: 44px;
+      height: 34px;
+      background: linear-gradient(135deg, #FFE885 0%, #D89F2A 50%, #FFF2A8 100%);
+      border: 1px solid #9C6F12;
+      border-radius: 6px;
+      position: relative;
+      box-shadow: inset 0 1px 2px rgba(255,255,255,0.8), 0 2px 5px rgba(0,0,0,0.18);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .emv-chip::before {
+      content: '';
+      position: absolute;
+      top: 11px;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: rgba(140, 95, 8, 0.7);
+    }
+    .emv-chip::after {
+      content: '';
+      position: absolute;
+      top: 22px;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: rgba(140, 95, 8, 0.7);
+    }
+    .emv-chip-center-pin {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 21px;
+      width: 1px;
+      background: rgba(140, 95, 8, 0.7);
+    }
+
+    /* Letterpress Crimson Red Serial Numbers */
+    .letterpress-red {
+      color: #B91C1C;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-shadow: 0 0 1px rgba(185, 28, 28, 0.35);
+    }
+
+    /* Gold Foil Stamped Medallion */
+    .gold-foil-seal {
+      background: linear-gradient(135deg, #FDF0A6 0%, #E5A93C 50%, #C98818 100%);
+      border: 2px solid #9C6F12;
+      box-shadow: 0 2px 6px rgba(156, 111, 18, 0.35), inset 0 0 6px rgba(255, 255, 255, 0.7);
+    }
+
     /* Realtime Ticker Scroll */
     @keyframes tickerScroll {
       0% { transform: translateX(0); }
@@ -225,19 +302,42 @@
     <!-- Main Feed -->
     <main class="flex-1 overflow-y-auto custom-scroll p-4 space-y-4 pb-28">
 
-      <!-- ================= 1. THE UNIVERSAL BANKNOTE CARD ================= -->
-      <div class="banknote-card p-5 cursor-pointer" title="Hover to view banknote holographic gleam">
+      <!-- Simple vs Professional Mode Toggle Bar -->
+      <div class="flex items-center justify-between px-1 mb-2">
+        <div class="flex bg-[#E5DDCF] p-0.5 rounded-full border border-paper-border text-[10px] font-mono">
+          <button id="btn-mode-simple" class="px-3 py-1 rounded-full bg-white text-paper-bankGreen font-bold shadow-xs transition">
+            🌿 Simple Mode
+          </button>
+          <button id="btn-mode-pro" class="px-3 py-1 rounded-full text-paper-inkMuted font-bold transition">
+            ⚡ Pro Terminal
+          </button>
+        </div>
+        <div class="flex gap-1.5">
+          <button id="btn-open-cards" class="bg-white hover:bg-[#EAF5ED] text-paper-bankGreen border border-paper-bankGreen/40 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold transition shadow-xs flex items-center gap-1">
+            <span>💳 Cards &amp; SIM</span>
+          </button>
+          <button id="btn-open-ai-settings" class="bg-white hover:bg-paper-sheet text-paper-inkDark border border-paper-border px-2 py-1 rounded-full text-[10px] font-mono font-bold transition shadow-xs">
+            <span>⚙️ Connect AI</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ================= 1. THE HYPER-REALISTIC UNIVERSAL BANKNOTE CARD ================= -->
+      <div class="banknote-card p-5 cursor-pointer guilloche-bg" title="Hover to view banknote holographic gleam">
         <!-- Holographic security thread down the note -->
         <div class="security-thread"></div>
 
-        <div class="p-3 rounded-xl border border-dashed border-[#23733A]/30 relative">
-          <!-- Top Row of the Banknote -->
+        <!-- Micro-printed Perimeter Border -->
+        <div class="microprint-border pb-1">
+          ★ TRAINSACT CENTRAL MONETARY SYSTEM ★ IMMUTABLE DOUBLE-ENTRY SPECIE ★ SERIES 2026 ★ VALUE BACKED BY AUDITED TREASURY RESERVES ★
+        </div>
+
+        <div class="p-3.5 rounded-xl border-2 border-[#23733A]/40 relative bg-white/70 backdrop-blur-xs shadow-xs">
+          <!-- Top Row of the Banknote with Letterpress Serial -->
           <div class="flex justify-between items-center pb-2 border-b border-[#23733A]/20 text-[10px] font-mono">
-            <div class="flex items-center space-x-1.5 text-paper-bankGreen font-bold tracking-wider">
-              <span id="note-country-flag">🇳🇬</span>
-              <span id="note-series-label">SERIES 2026</span>
-              <span>&bull;</span>
-              <span class="text-[#2563EB]" id="note-serial-no">№ TR-4092-B</span>
+            <div class="flex items-center space-x-2">
+              <span class="letterpress-red" id="note-serial-top">№ TR 9402194-NG</span>
+              <span class="text-[8px] bg-[#EAF5ED] text-paper-bankGreen font-bold px-1.5 py-0.5 rounded border border-paper-bankGreen/40">SERIES 2026</span>
             </div>
             
             <button id="btn-toggle-currency" class="text-paper-bankGreen hover:underline font-bold text-[11px] flex items-center gap-1">
@@ -247,29 +347,42 @@
           </div>
 
           <!-- Note Title & Engraving -->
-          <div class="text-center pt-2 pb-0.5">
-            <span class="text-[8px] font-mono uppercase tracking-[0.25em] text-paper-inkMuted block font-bold" id="note-header-caption">
-              UNIVERSAL SPECIE &bull; CENTRAL RESERVE NOTE
+          <div class="text-center pt-2 pb-1">
+            <span class="text-[8px] font-mono uppercase tracking-[0.28em] text-paper-inkMuted block font-bold" id="note-header-caption">
+              FEDERAL RESERVE CLEARING &bull; CENTRAL SPECIE NOTE
             </span>
             <span class="text-[9px] font-serif italic text-paper-bankGreen font-bold block" id="note-account-owner">
               The Sovereign Balance of Folake Adeyemi
             </span>
           </div>
 
-          <!-- Big Currency Denomination Display -->
-          <div class="text-center my-1 relative z-10">
-            <div class="inline-block pb-1 accounting-double-line">
-              <h2 id="total-balance-display" class="font-serif font-black text-3xl sm:text-4xl text-[#12381E] tracking-tight drop-shadow-sm">
-                ₦500,000.00
-              </h2>
+          <!-- Center Specie Row: EMV Chip + Big Denomination + Gold Foil Medallion -->
+          <div class="flex items-center justify-between my-2 relative z-10 px-1">
+            <!-- Authentic Gold EMV / SIM Smart Chip (Clickable to open cards) -->
+            <div id="btn-chip-click" class="emv-chip cursor-pointer hover:scale-105 transition" title="Click to manage One-Time Burner Card or Phone SIM Chip">
+              <div class="emv-chip-center-pin"></div>
             </div>
-            <p id="secondary-balance-display" class="text-[11px] font-mono text-paper-inkMuted mt-1">
-              FIVE HUNDRED THOUSAND NAIRA &bull; REAL-TIME $328.94 USD
-            </p>
+
+            <!-- Big Currency Denomination Display -->
+            <div class="text-center flex-1 px-2">
+              <div class="inline-block pb-1 accounting-double-line">
+                <h2 id="total-balance-display" class="font-serif font-black text-3xl sm:text-4xl text-[#12381E] tracking-tight drop-shadow-sm">
+                  ₦500,000.00
+                </h2>
+              </div>
+              <p id="secondary-balance-display" class="text-[10px] font-mono text-paper-inkMuted mt-1">
+                FIVE HUNDRED THOUSAND NAIRA &bull; REAL-TIME $328.94 USD
+              </p>
+            </div>
+
+            <!-- Gold Foil Embossed Seal Medallion -->
+            <div class="w-10 h-10 rounded-full gold-foil-seal flex items-center justify-center text-[#5C3D00] font-serif font-black text-xs shadow-sm flex-shrink-0" title="Audited Treasury Watermark Seal">
+              ★§★
+            </div>
           </div>
 
           <!-- Real-Time Converted Multi-Corridor Quick Bar -->
-          <div class="bg-white/95 rounded-xl p-2.5 border border-[#23733A]/30 mt-3 shadow-xs">
+          <div class="bg-white/95 rounded-xl p-2.5 border border-[#23733A]/30 mt-2 shadow-xs">
             <div class="flex justify-between items-center text-[9px] font-mono font-bold text-paper-inkMuted border-b border-slate-100 pb-1 mb-1.5">
               <span>REAL-TIME CORRIDOR CONVERSION</span>
               <span class="text-paper-bankGreen">AUTO-SYNCED</span>
@@ -312,26 +425,171 @@
             </div>
           </div>
 
-          <!-- Banknote Seal Signatures Row -->
+          <!-- Banknote Seal Signatures Row with Bottom Serial -->
           <div class="flex justify-between items-center pt-2.5 mt-1 text-[8px] font-mono text-paper-inkMuted uppercase tracking-wider">
             <span>Endorsement: <em>F. Adeyemi</em></span>
-            <span class="text-paper-bankGreen font-bold">★ UNIVERSAL SIGHT NOTE ★</span>
+            <span class="letterpress-red text-[9px]" id="note-serial-bottom">№ TR 9402194-NG</span>
             <span>Audited: <em>trAInsact</em></span>
           </div>
         </div>
 
+        <!-- Micro-printed Bottom Perimeter Border -->
+        <div class="microprint-border pt-1">
+          ★ DEBITS EQUAL CREDITS ★ ONE BALANCE ANY ASSET ★ INSTANT ROUTING VIA PARTNER RAILS ★ ZERO SEED PHRASES ★
+        </div>
+
         <!-- Action Pills Bar Directly Below Note -->
-        <div class="grid grid-cols-3 gap-2 mt-3 pt-1">
-          <button id="btn-quick-deposit" class="bg-[#1ED760] hover:bg-[#16A34A] text-slate-950 hover:text-white font-bold py-2.5 rounded-full text-xs flex items-center justify-center gap-1.5 shadow transition">
+        <div class="grid grid-cols-4 gap-2 mt-3 pt-1">
+          <button id="btn-quick-deposit" class="bg-[#1ED760] hover:bg-[#16A34A] text-slate-950 font-bold py-2 rounded-full text-xs flex items-center justify-center gap-1 shadow transition">
             <span>+ Deposit</span>
           </button>
 
-          <button id="btn-quick-send" class="bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold py-2.5 rounded-full text-xs flex items-center justify-center gap-1.5 shadow transition">
+          <button id="btn-quick-send" class="bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold py-2 rounded-full text-xs flex items-center justify-center gap-1 shadow transition">
             <span>&rarr; Transfer</span>
           </button>
 
-          <button id="btn-view-history" class="bg-white hover:bg-paper-sheet border-2 border-paper-border text-paper-inkDark font-bold py-2.5 rounded-full text-xs flex items-center justify-center gap-1.5 shadow-xs transition">
+          <button id="btn-open-market-panel" class="bg-white hover:bg-paper-sheet border-2 border-paper-border text-paper-inkDark font-bold py-2 rounded-full text-xs flex items-center justify-center gap-1 shadow-xs transition">
+            <span>📈 Markets</span>
+          </button>
+
+          <button id="btn-view-history" class="bg-white hover:bg-paper-sheet border-2 border-paper-border text-paper-inkDark font-bold py-2 rounded-full text-xs flex items-center justify-center gap-1 shadow-xs transition">
             <span>📜 Ledger</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ================= SIMPLE MODE: CURATED INVESTMENT BASKETS ================= -->
+      <div id="section-simple-baskets" class="rounded-2xl bg-white border-2 border-paper-border p-4 shadow-sm space-y-3">
+        <div class="flex justify-between items-center border-b border-paper-border pb-2">
+          <div>
+            <h3 class="font-serif font-bold text-xs text-paper-inkDark">Curated Goal Baskets (Zero Jargon)</h3>
+            <p class="text-[9px] text-paper-inkMuted font-mono">One-tap participation in diversified US Stocks, Stablecoins &amp; Crypto</p>
+          </div>
+          <span class="text-[9px] bg-[#EAF5ED] text-paper-bankGreen font-bold px-2 py-0.5 rounded-full border border-paper-bankGreen/40">AUTOMATED DCA</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-mono">
+          <div class="p-2.5 bg-[#FAF8F1] border border-paper-border rounded-xl space-y-1 hover:border-paper-bankGreen transition cursor-pointer btn-invest-basket" data-basket="tech">
+            <div class="flex justify-between items-center">
+              <span class="font-bold text-paper-inkDark text-[11px]">US Tech Titans</span>
+              <span class="text-[9px] text-paper-bankGreen font-bold">+32.4% 1Y</span>
+            </div>
+            <p class="text-[9px] text-paper-inkMuted leading-tight">Fractional Apple (AAPL), NVIDIA (NVDA), Microsoft.</p>
+            <span class="text-[9px] text-[#2563EB] font-bold block mt-1">Tap to Invest from $10 &rarr;</span>
+          </div>
+
+          <div class="p-2.5 bg-[#FAF8F1] border border-paper-border rounded-xl space-y-1 hover:border-paper-bankGreen transition cursor-pointer btn-invest-basket" data-basket="inflation">
+            <div class="flex justify-between items-center">
+              <span class="font-bold text-paper-inkDark text-[11px]">Inflation Shield</span>
+              <span class="text-[9px] text-paper-bankGreen font-bold">5.0% APY</span>
+            </div>
+            <p class="text-[9px] text-paper-inkMuted leading-tight">USDC 1:1 Dollar yield backed by US Treasury Bills.</p>
+            <span class="text-[9px] text-[#2563EB] font-bold block mt-1">Tap to Save from $5 &rarr;</span>
+          </div>
+
+          <div class="p-2.5 bg-[#FAF8F1] border border-paper-border rounded-xl space-y-1 hover:border-paper-bankGreen transition cursor-pointer btn-invest-basket" data-basket="crypto">
+            <div class="flex justify-between items-center">
+              <span class="font-bold text-paper-inkDark text-[11px]">Core Crypto DCA</span>
+              <span class="text-[9px] text-paper-bankGreen font-bold">+84.2% 1Y</span>
+            </div>
+            <p class="text-[9px] text-paper-inkMuted leading-tight">Automated weekly accumulation in Bitcoin &amp; Ethereum.</p>
+            <span class="text-[9px] text-[#2563EB] font-bold block mt-1">Tap to Accumulate &rarr;</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= PROFESSIONAL MODE: MARKETS & OPTIONS TERMINAL ================= -->
+      <div id="section-pro-terminal" class="rounded-2xl bg-[#0F172A] text-white border-2 border-slate-700 p-4 shadow-xl space-y-4 hidden font-mono">
+        <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+          <div class="flex items-center space-x-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <div>
+              <h3 class="font-bold text-xs text-white">Institutional Market Terminal</h3>
+              <p class="text-[8px] text-slate-400">US STOCKS &bull; OPTIONS MATRIX &bull; BLUE-CHIP CRYPTO</p>
+            </div>
+          </div>
+          <span class="text-[9px] bg-emerald-950 text-emerald-400 border border-emerald-800 px-2 py-0.5 rounded-full">REALTIME BROKER ROUTING</span>
+        </div>
+
+        <!-- Pro Quotes Ticker Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px]">
+          <div class="bg-slate-900 p-2 rounded-lg border border-slate-800">
+            <div class="flex justify-between text-slate-400 text-[8px]"><span>AAPL</span><span class="text-emerald-400">+1.45%</span></div>
+            <div class="font-bold text-white text-xs mt-0.5">$228.50</div>
+            <div class="text-[8px] text-slate-500">Vol: 48.5M</div>
+          </div>
+          <div class="bg-slate-900 p-2 rounded-lg border border-slate-800">
+            <div class="flex justify-between text-slate-400 text-[8px]"><span>NVDA</span><span class="text-emerald-400">+3.12%</span></div>
+            <div class="font-bold text-white text-xs mt-0.5">$142.20</div>
+            <div class="text-[8px] text-slate-500">Vol: 92.0M</div>
+          </div>
+          <div class="bg-slate-900 p-2 rounded-lg border border-slate-800">
+            <div class="flex justify-between text-slate-400 text-[8px]"><span>SPY</span><span class="text-emerald-400">+0.65%</span></div>
+            <div class="font-bold text-white text-xs mt-0.5">$585.00</div>
+            <div class="text-[8px] text-slate-500">ETF Trust</div>
+          </div>
+          <div class="bg-slate-900 p-2 rounded-lg border border-slate-800">
+            <div class="flex justify-between text-slate-400 text-[8px]"><span>BTC</span><span class="text-emerald-400">+2.80%</span></div>
+            <div class="font-bold text-white text-xs mt-0.5">$91,500</div>
+            <div class="text-[8px] text-slate-500">24h Vol: $38B</div>
+          </div>
+        </div>
+
+        <!-- Stock Options Chain Matrix -->
+        <div class="space-y-2">
+          <div class="flex justify-between items-center text-[10px] text-slate-300">
+            <span class="font-bold">Options Chain: AAPL (Dec 18, 2026 Expiry)</span>
+            <span class="text-slate-400 text-[8px]">Greeks: &Delta; Delta &bull; &Gamma; Gamma &bull; &Theta; Theta &bull; &nu; Vega</span>
+          </div>
+
+          <div class="overflow-x-auto no-scrollbar">
+            <table class="w-full text-[9px] text-left border border-slate-800">
+              <thead class="bg-slate-900 text-slate-400 text-[8px]">
+                <tr>
+                  <th class="p-1.5">Type</th>
+                  <th class="p-1.5">Strike</th>
+                  <th class="p-1.5">Premium</th>
+                  <th class="p-1.5">&Delta;</th>
+                  <th class="p-1.5">&Theta;</th>
+                  <th class="p-1.5">IV</th>
+                  <th class="p-1.5 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800 text-slate-200">
+                <tr>
+                  <td class="p-1.5 text-emerald-400 font-bold">CALL</td>
+                  <td class="p-1.5 font-bold">$230.00</td>
+                  <td class="p-1.5">$6.45</td>
+                  <td class="p-1.5 text-slate-400">+0.54</td>
+                  <td class="p-1.5 text-rose-400">-0.045</td>
+                  <td class="p-1.5 text-slate-400">24.5%</td>
+                  <td class="p-1.5 text-right"><button class="bg-emerald-600 hover:bg-emerald-500 text-white px-2 py-0.5 rounded btn-pro-trade" data-sym="AAPL" data-side="BUY" data-strike="230">Buy Call</button></td>
+                </tr>
+                <tr>
+                  <td class="p-1.5 text-rose-400 font-bold">PUT</td>
+                  <td class="p-1.5 font-bold">$225.00</td>
+                  <td class="p-1.5">$4.80</td>
+                  <td class="p-1.5 text-slate-400">-0.42</td>
+                  <td class="p-1.5 text-rose-400">-0.041</td>
+                  <td class="p-1.5 text-slate-400">26.0%</td>
+                  <td class="p-1.5 text-right"><button class="bg-rose-600 hover:bg-rose-500 text-white px-2 py-0.5 rounded btn-pro-trade" data-sym="AAPL" data-side="BUY" data-strike="225">Buy Put</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Quick Pro Trade Form -->
+        <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800 flex gap-2 items-center text-[10px]">
+          <select id="pro-trade-symbol" class="bg-slate-800 text-white p-1.5 rounded border border-slate-700">
+            <option value="AAPL">AAPL ($228.50)</option>
+            <option value="NVDA">NVDA ($142.20)</option>
+            <option value="TSLA">TSLA ($248.10)</option>
+            <option value="SPY">SPY ($585.00)</option>
+          </select>
+          <input id="pro-trade-qty" type="number" value="1" min="0.1" step="0.1" class="w-16 bg-slate-800 text-white p-1.5 rounded border border-slate-700 font-mono">
+          <button id="btn-submit-pro-trade" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-1.5 rounded transition">
+            Execute Market Order
           </button>
         </div>
       </div>
@@ -554,10 +812,97 @@
           <button id="tab-trust-pay" class="tab-trust-btn flex-1 py-1.5 rounded-lg text-paper-inkMuted font-bold" data-tab="pay">👥 Payees</button>
           <button id="tab-trust-flight" class="tab-trust-btn flex-1 py-1.5 rounded-lg text-paper-inkMuted font-bold" data-tab="flight">⚡ In-Flight</button>
           <button id="tab-trust-audit" class="tab-trust-btn flex-1 py-1.5 rounded-lg text-paper-inkMuted font-bold" data-tab="audit">📊 Audit</button>
+          <button id="tab-trust-tax" class="tab-trust-btn flex-1 py-1.5 rounded-lg text-paper-inkMuted font-bold" data-tab="tax">📋 Tax</button>
         </div>
 
         <div id="trust-content-area" class="flex-1 overflow-y-auto custom-scroll py-2 font-mono text-xs space-y-3">
           <!-- Dynamic panels loaded by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= THE CARDS & EMBEDDED SIM HARDWARE DRAWER ================= -->
+    <div id="drawer-cards" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-end justify-center p-0 hidden">
+      <div class="bg-paper-sheet border-t-2 border-paper-border rounded-t-3xl w-full max-w-md max-h-[88vh] p-6 flex flex-col shadow-2xl">
+        <div class="flex justify-between items-center pb-3 border-b-2 border-paper-border">
+          <div>
+            <h3 class="font-serif font-bold text-base text-paper-inkDark">Hardware Cards &amp; SIM Folio</h3>
+            <p class="text-[10px] text-paper-bankGreen font-mono uppercase font-bold">1-Time ATM Burner &bull; GSMA SIM Chip &bull; Sub-Wallets</p>
+          </div>
+          <button id="btn-close-cards" class="text-paper-inkDark text-xs font-mono bg-white px-3 py-1 rounded-full border border-paper-border font-bold">Done</button>
+        </div>
+
+        <!-- Cards Sub-tabs -->
+        <div class="flex border-b border-paper-border my-2.5 bg-[#FAF6EE] rounded-xl p-1 gap-1 text-[10px] font-mono">
+          <button id="tab-card-burner" class="tab-card-btn flex-1 py-1.5 rounded-lg bg-white border border-paper-border font-bold text-paper-bankGreen" data-tab="burner">⚡ Burner ATM</button>
+          <button id="tab-card-sim" class="tab-card-btn flex-1 py-1.5 rounded-lg text-paper-inkMuted font-bold" data-tab="sim">📱 SIM / eSE Chip</button>
+          <button id="tab-card-trad" class="tab-card-btn flex-1 py-1.5 rounded-lg text-paper-inkMuted font-bold" data-tab="trad">🏛️ Traditional</button>
+        </div>
+
+        <div id="card-content-area" class="flex-1 overflow-y-auto custom-scroll py-2 font-mono text-xs space-y-3">
+          <!-- Dynamic panels loaded by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= THE AI GATEWAY & BYOK SETTINGS DRAWER ================= -->
+    <div id="drawer-ai-settings" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-end justify-center p-0 hidden">
+      <div class="bg-paper-sheet border-t-2 border-paper-border rounded-t-3xl w-full max-w-md max-h-[85vh] p-6 flex flex-col shadow-2xl">
+        <div class="flex justify-between items-center pb-3 border-b-2 border-paper-border">
+          <div>
+            <h3 class="font-serif font-bold text-base text-paper-inkDark">Scribe Intelligence Gateway</h3>
+            <p class="text-[10px] text-paper-bankGreen font-mono uppercase font-bold">BYO-Claude &bull; OpenRouter &bull; Zero Execution Authority</p>
+          </div>
+          <button id="btn-close-ai-settings" class="text-paper-inkDark text-xs font-mono bg-white px-3 py-1 rounded-full border border-paper-border font-bold">Done</button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto custom-scroll py-3 font-mono text-xs space-y-3">
+          <div class="bg-[#FAF8F1] border border-paper-border rounded-xl p-3 space-y-2">
+            <span class="font-bold text-paper-inkDark text-xs block">Choose Model Routing Provider:</span>
+            
+            <label class="flex items-center space-x-2.5 p-2 rounded-lg bg-white border border-paper-border cursor-pointer hover:border-paper-bankGreen">
+              <input type="radio" name="ai-provider" value="OPENROUTER" checked class="text-paper-bankGreen focus:ring-0">
+              <div class="flex-1">
+                <div class="font-bold text-paper-inkDark text-[11px] flex justify-between">
+                  <span>🌐 OpenRouter AI Gateway (Managed)</span>
+                  <span class="text-paper-bankGreen text-[9px] font-bold">DEFAULT</span>
+                </div>
+                <div class="text-[9px] text-paper-inkMuted">Routes to Claude 3.5 Sonnet &amp; DeepSeek V3 with zero setup.</div>
+              </div>
+            </label>
+
+            <label class="flex items-center space-x-2.5 p-2 rounded-lg bg-white border border-paper-border cursor-pointer hover:border-paper-bankGreen">
+              <input type="radio" name="ai-provider" value="ANTHROPIC_BYOK" class="text-paper-bankGreen focus:ring-0">
+              <div class="flex-1">
+                <div class="font-bold text-paper-inkDark text-[11px]">🔑 Connect Your Own Claude (Anthropic BYOK)</div>
+                <div class="text-[9px] text-paper-inkMuted">Use your personal Anthropic Claude API key directly.</div>
+              </div>
+            </label>
+
+            <label class="flex items-center space-x-2.5 p-2 rounded-lg bg-white border border-paper-border cursor-pointer hover:border-paper-bankGreen">
+              <input type="radio" name="ai-provider" value="OPENAI_BYOK" class="text-paper-bankGreen focus:ring-0">
+              <div class="flex-1">
+                <div class="font-bold text-paper-inkDark text-[11px]">⚡ Connect Your Own OpenAI Key (BYOK)</div>
+                <div class="text-[9px] text-paper-inkMuted">Use your personal GPT-4o / o1 API key directly.</div>
+              </div>
+            </label>
+          </div>
+
+          <div id="ai-key-input-box" class="bg-[#FAF8F1] border border-paper-border rounded-xl p-3 space-y-2 hidden">
+            <label class="font-bold text-paper-inkDark text-[11px] block" id="ai-key-label">Personal API Key:</label>
+            <input id="input-ai-key" type="password" placeholder="sk-ant-api03-..." class="w-full bg-white p-2.5 rounded-lg border border-paper-border text-xs font-mono">
+            <p class="text-[9px] text-paper-inkMuted">Your key is stored safely and used strictly for conversational intent drafting.</p>
+          </div>
+
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-[10px] text-amber-900 leading-tight space-y-1">
+            <strong>🔒 Cryptographic Air-Gap Invariant:</strong>
+            <p>Regardless of provider, the AI model has <strong>ZERO execution tools</strong> and <strong>NO signing keys</strong>. It drafts an Action Plan with a 60-second TTL. You must review and affix your biometric/PIN countersign to execute.</p>
+          </div>
+
+          <button id="btn-save-ai-config" class="w-full bg-paper-bankGreen hover:bg-[#16A34A] text-white py-2.5 rounded-xl font-bold text-xs transition shadow-xs">
+            Save AI Gateway Preferences
+          </button>
+          <div id="ai-config-feedback" class="text-[10px] text-paper-bankGreen font-bold text-center hidden"></div>
         </div>
       </div>
     </div>
@@ -1283,7 +1628,567 @@
             feedback.innerHTML = `<span class="text-rose-600">Reconciliation error: ${recErr.message}</span>`;
           }
         });
+        return;
       }
+
+      if (tab === 'tax') {
+        area.innerHTML = `<div class="text-center py-4 text-paper-inkMuted">Computing FIFO Capital Gains &amp; W-8BEN Tax Report...</div>`;
+        try {
+          const res = await fetch(`${API_URL}/tax/report?userId=${currentUser.id}&taxYear=2026`);
+          const data = await res.json();
+          const rep = data.report || { totalRealizedGainsUsd: 0, totalTaxWithheldUsd: 0, w8BenWithheldUsd: 0, shortTermGainsUsd: 0, longTermGainsUsd: 0, disposals: [] };
+
+          area.innerHTML = `
+            <div class="space-y-3 font-mono text-xs">
+              <div class="p-3 bg-[#FAF8F1] border border-paper-border rounded-xl space-y-2">
+                <div class="flex justify-between items-center mb-1">
+                  <span class="font-bold text-paper-inkDark text-xs">2026 Capital Gains &amp; Tax Folio</span>
+                  <span class="text-[9px] bg-[#EAF5ED] text-paper-bankGreen font-bold px-2 py-0.5 rounded border border-paper-bankGreen/40">FIFO ACCOUNTING</span>
+                </div>
+                <p class="text-[10px] text-paper-inkMuted leading-relaxed">
+                  Real-time tax liability tracking across US equities, options, and blue-chip crypto under First-In, First-Out (FIFO) parcel matching.
+                </p>
+
+                <div class="grid grid-cols-2 gap-2 mt-2">
+                  <div class="bg-white p-2.5 rounded-lg border border-paper-border">
+                    <span class="text-[9px] text-paper-inkMuted block">Net Realized Gain</span>
+                    <span class="font-bold text-sm ${rep.totalRealizedGainsUsd >= 0 ? 'text-paper-bankGreen' : 'text-rose-600'}">
+                      ${Number(rep.totalRealizedGainsUsd || 0).toFixed(2)}
+                    </span>
+                  </div>
+                  <div class="bg-white p-2.5 rounded-lg border border-paper-border">
+                    <span class="text-[9px] text-paper-inkMuted block">W-8BEN 15% Withheld</span>
+                    <span class="font-bold text-sm text-[#2563EB]">
+                      ${Number(rep.w8BenWithheldUsd || 0).toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="p-2 bg-white rounded border border-paper-border text-[10px] flex justify-between">
+                  <span>Treaty Rate (US Non-Resident):</span>
+                  <span class="font-bold text-paper-bankGreen">W-8BEN 15% (vs 30% Non-Treaty)</span>
+                </div>
+              </div>
+
+              <div class="space-y-2">
+                <span class="font-bold text-paper-inkDark text-[11px] block">Tax Disposals &amp; Realized Parcels</span>
+                ${(!rep.disposals || rep.disposals.length === 0) ? `
+                  <div class="p-3 bg-white border border-paper-border rounded-xl text-center text-paper-inkMuted text-[10px]">
+                    No taxable disposals recorded yet. Buy &amp; sell stocks or options in Pro Terminal to populate.
+                  </div>
+                ` : rep.disposals.map(d => `
+                  <div class="p-2.5 bg-white border border-paper-border rounded-xl space-y-1">
+                    <div class="flex justify-between items-center">
+                      <span class="font-bold text-paper-inkDark text-xs">${d.symbol} &bull; ${d.disposedQuantity} shares</span>
+                      <span class="text-[9px] font-bold ${d.realizedGainUsd >= 0 ? 'text-paper-bankGreen' : 'text-rose-600'}">
+                        ${d.realizedGainUsd >= 0 ? '+' : ''}${d.realizedGainUsd.toFixed(2)} Gain
+                      </span>
+                    </div>
+                    <div class="flex justify-between text-[9px] text-paper-inkMuted">
+                      <span>Proceeds: ${d.disposalProceedsUsd.toFixed(2)} &bull; Basis: ${d.costBasisUsd.toFixed(2)}</span>
+                      <span>W-8BEN: ${d.w8BenWithholdingUsd.toFixed(2)}</span>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        } catch (taxErr) {
+          area.innerHTML = `<div class="text-rose-600 py-3">Tax folio calculation error: ${taxErr.message}</div>`;
+        }
+        return;
+      }
+    }
+
+    // ================= SIMPLE VS PRO MODE TOGGLING =================
+    const btnModeSimple = document.getElementById('btn-mode-simple');
+    const btnModePro = document.getElementById('btn-mode-pro');
+    const secSimpleBaskets = document.getElementById('section-simple-baskets');
+    const secProTerminal = document.getElementById('section-pro-terminal');
+
+    function setAppMode(mode) {
+      if (mode === 'simple') {
+        secSimpleBaskets.classList.remove('hidden');
+        secProTerminal.classList.add('hidden');
+        btnModeSimple.className = 'px-3 py-1 rounded-full bg-white text-paper-bankGreen font-bold shadow-xs transition';
+        btnModePro.className = 'px-3 py-1 rounded-full text-paper-inkMuted font-bold transition';
+      } else {
+        secSimpleBaskets.classList.add('hidden');
+        secProTerminal.classList.remove('hidden');
+        btnModePro.className = 'px-3 py-1 rounded-full bg-slate-900 text-white font-bold shadow-xs transition';
+        btnModeSimple.className = 'px-3 py-1 rounded-full text-paper-inkMuted font-bold transition';
+      }
+    }
+
+    if (btnModeSimple && btnModePro) {
+      btnModeSimple.addEventListener('click', () => setAppMode('simple'));
+      btnModePro.addEventListener('click', () => setAppMode('pro'));
+    }
+    const btnOpenMarket = document.getElementById('btn-open-market-panel');
+    if (btnOpenMarket) {
+      btnOpenMarket.addEventListener('click', () => setAppMode('pro'));
+    }
+
+    // Simple Mode Curated Baskets
+    document.querySelectorAll('.btn-invest-basket').forEach(card => {
+      card.addEventListener('click', () => {
+        const basket = card.dataset.basket;
+        if (basket === 'tech') {
+          sendChatMessage("I want to invest $50 in the US Tech Titans basket (fractional AAPL, NVDA, MSFT)");
+        } else if (basket === 'inflation') {
+          sendChatMessage("Protect 100,000 NGN against inflation by converting to yield-bearing USDC");
+        } else if (basket === 'crypto') {
+          sendChatMessage("Set up an automated weekly accumulation DCA of $25 into Bitcoin and Ethereum");
+        }
+      });
+    });
+
+    // Pro Terminal Market Orders
+    const btnSubmitPro = document.getElementById('btn-submit-pro-trade');
+    if (btnSubmitPro) {
+      btnSubmitPro.addEventListener('click', async () => {
+        if (!currentUser) return;
+        const symbol = document.getElementById('pro-trade-symbol').value;
+        const qty = parseFloat(document.getElementById('pro-trade-qty').value) || 1;
+        btnSubmitPro.innerText = 'Routing Order...';
+        btnSubmitPro.disabled = true;
+
+        try {
+          const res = await fetch(`${API_URL}/markets/order`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              userId: currentUser.id,
+              symbol,
+              side: 'BUY',
+              orderType: 'MARKET',
+              quantity: qty,
+              assetType: 'US_STOCK'
+            })
+          });
+          const data = await res.json();
+          btnSubmitPro.innerText = 'Execute Market Order';
+          btnSubmitPro.disabled = false;
+
+          if (!res.ok) throw new Error(data.error || 'Market order failed');
+
+          await refreshBalances();
+          alert(`✓ Market Order Executed: Bought ${qty} ${symbol} @ ${data.order.executionPriceUsd.toFixed(2)}. Tax lot tracked under FIFO.`);
+        } catch (err) {
+          btnSubmitPro.innerText = 'Execute Market Order';
+          btnSubmitPro.disabled = false;
+          alert(`Order execution error: ${err.message}`);
+        }
+      });
+    }
+
+    // Pro Options Trade Buttons
+    document.querySelectorAll('.btn-pro-trade').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (!currentUser) return;
+        const sym = btn.dataset.sym;
+        const strike = parseFloat(btn.dataset.strike);
+        const side = btn.dataset.side;
+        const optType = btn.innerText.includes('Call') ? 'CALL' : 'PUT';
+
+        if (!confirm(`Confirm purchase of 1 ${sym} ${strike} ${optType} Option Contract (Dec 18, 2026)?`)) return;
+
+        try {
+          const res = await fetch(`${API_URL}/markets/order`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              userId: currentUser.id,
+              symbol: `${sym}_${optType}_${strike}`,
+              side: 'BUY',
+              orderType: 'MARKET',
+              quantity: 1,
+              assetType: 'STOCK_OPTION',
+              optionDetails: {
+                underlying: sym,
+                optionType: optType,
+                strike: strike,
+                expiry: '2026-12-18',
+                premium: optType === 'CALL' ? 6.45 : 4.80
+              }
+            })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Options order failed');
+          await refreshBalances();
+          alert(`✓ Option Contract Purchased: 1x ${sym} ${strike} ${optType} @ ${data.order.executionPriceUsd}. Deducted from USD Vault.`);
+        } catch (err) {
+          alert(`Option error: ${err.message}`);
+        }
+      });
+    });
+
+    // ================= CARDS & HARDWARE DRAWER LOGIC =================
+    const drawerCards = document.getElementById('drawer-cards');
+    const btnOpenCards = document.getElementById('btn-open-cards');
+    const btnChipClick = document.getElementById('btn-chip-click');
+    const btnCloseCards = document.getElementById('btn-close-cards');
+    let activeCardTab = 'burner';
+
+    if (btnOpenCards) btnOpenCards.addEventListener('click', openCardsDrawer);
+    if (btnChipClick) btnChipClick.addEventListener('click', openCardsDrawer);
+    if (btnCloseCards) btnCloseCards.addEventListener('click', () => drawerCards.classList.add('hidden'));
+
+    document.querySelectorAll('.tab-card-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-card-btn').forEach(b => {
+          b.className = 'tab-card-btn flex-1 py-1.5 rounded-lg text-paper-inkMuted font-bold';
+        });
+        btn.className = 'tab-card-btn flex-1 py-1.5 rounded-lg bg-white border border-paper-border font-bold text-paper-bankGreen';
+        activeCardTab = btn.dataset.tab;
+        renderCardTab(activeCardTab);
+      });
+    });
+
+    function openCardsDrawer() {
+      drawerCards.classList.remove('hidden');
+      renderCardTab(activeCardTab);
+    }
+
+    async function renderCardTab(tab) {
+      const area = document.getElementById('card-content-area');
+      area.innerHTML = `<div class="text-center py-4 text-paper-inkMuted">Loading card credentials...</div>`;
+
+      try {
+        const res = await fetch(`${API_URL}/cards?userId=${currentUser.id}`);
+        const data = await res.json();
+        const cards = data.cards || [];
+
+        if (tab === 'burner') {
+          const burner = cards.find(c => c.cardType === 'ONE_TIME_BURNER');
+          area.innerHTML = `
+            <div class="space-y-3 font-mono text-xs">
+              <div class="p-3 bg-[#FAF8F1] border border-paper-border rounded-xl space-y-2">
+                <div class="flex justify-between items-center mb-1">
+                  <span class="font-bold text-paper-inkDark text-xs">Dynamic Single-Use ATM Card</span>
+                  <span class="text-[9px] bg-amber-50 text-amber-800 border border-amber-300 font-bold px-2 py-0.5 rounded">AUTO-BURNS ON FIRST SWIPE</span>
+                </div>
+                <p class="text-[10px] text-paper-inkMuted leading-relaxed">
+                  Generates an ephemeral virtual Visa/Mastercard. Expires in 15 minutes or automatically self-destructs the microsecond your first transaction is authorized.
+                </p>
+
+                ${burner ? `
+                  <!-- Sleek Physical Card Graphic -->
+                  <div class="p-4 rounded-2xl bg-gradient-to-tr from-slate-900 via-[#0B2E16] to-[#12381E] text-white shadow-xl relative overflow-hidden border border-emerald-600/30">
+                    <div class="flex justify-between items-center mb-3">
+                      <span class="font-serif italic font-bold text-xs tracking-wider text-emerald-400">trAInsact BURNER</span>
+                      <span class="text-[9px] px-2 py-0.5 rounded-full font-bold ${burner.status === 'BURNED' ? 'bg-rose-950 text-rose-300 border border-rose-700' : 'bg-emerald-950 text-emerald-400 border border-emerald-600'}">
+                        ${burner.status === 'BURNED' ? '🔥 BURNED &amp; DESTROYED' : '⚡ ACTIVE (SINGLE-USE)'}
+                      </span>
+                    </div>
+
+                    <div class="flex items-center space-x-3 my-2">
+                      <div class="w-8 h-6 rounded bg-gradient-to-r from-amber-200 to-amber-400 border border-amber-600"></div>
+                      <span class="text-[10px] text-emerald-300">NFC / ATM Ready</span>
+                    </div>
+
+                    <div class="font-mono text-base font-bold tracking-widest my-2 text-slate-100 ${burner.status === 'BURNED' ? 'line-through text-slate-500' : ''}">
+                      ${burner.cardNumberFormatted || '•••• •••• •••• ' + burner.last4}
+                    </div>
+
+                    <div class="flex justify-between text-[10px] text-slate-300 pt-1 border-t border-emerald-800/40">
+                      <div>
+                        <span class="text-[8px] text-slate-400 block">EXPIRES</span>
+                        <span>${burner.expiryDate}</span>
+                      </div>
+                      <div>
+                        <span class="text-[8px] text-slate-400 block">DYNAMIC CVV</span>
+                        <span>${burner.cvv}</span>
+                      </div>
+                      <div class="text-right">
+                        <span class="text-[8px] text-slate-400 block">SPEND LIMIT</span>
+                        <span>${(Number(burner.spendLimitMinor) / 100).toFixed(2)}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="space-y-2 pt-1">
+                    <button id="btn-swipe-burner" class="w-full bg-[#1ED760] hover:bg-[#16A34A] text-slate-950 font-bold py-2.5 rounded-xl shadow transition flex items-center justify-center gap-1.5" ${burner.status === 'BURNED' ? 'disabled' : ''}>
+                      <span>💳 Simulate POS Swipe ($25.00)</span>
+                    </button>
+                    <button id="btn-gen-new-burner" class="w-full bg-white hover:bg-paper-sheet border border-paper-border text-paper-inkDark py-2 rounded-xl text-xs font-bold transition">
+                      ⚡ Generate New Single-Use Card
+                    </button>
+                  </div>
+                  <div id="burner-swipe-feedback" class="text-[10px] p-2 bg-white rounded border border-paper-border hidden"></div>
+                ` : `
+                  <button id="btn-gen-new-burner" class="w-full bg-paper-bankGreen hover:bg-[#16A34A] text-white py-3 rounded-xl font-bold text-xs transition shadow-xs">
+                    ⚡ Issue 1-Time Burner ATM Card ($100 Limit)
+                  </button>
+                `}
+              </div>
+            </div>
+          `;
+
+          const btnGen = document.getElementById('btn-gen-new-burner');
+          if (btnGen) {
+            btnGen.addEventListener('click', async () => {
+              btnGen.innerText = 'Minting Burner Card...';
+              try {
+                await fetch(`${API_URL}/cards/create`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    userId: currentUser.id,
+                    cardType: 'ONE_TIME_BURNER',
+                    currency: 'USD',
+                    spendLimitMinor: '10000'
+                  })
+                });
+                renderCardTab('burner');
+              } catch (e) {
+                alert('Failed to issue burner card');
+              }
+            });
+          }
+
+          const btnSwipe = document.getElementById('btn-swipe-burner');
+          if (btnSwipe && burner) {
+            btnSwipe.addEventListener('click', async () => {
+              const fb = document.getElementById('burner-swipe-feedback');
+              fb.classList.remove('hidden');
+              fb.innerHTML = '<span class="text-paper-inkMuted">Authorizing card payment with merchant terminal...</span>';
+
+              try {
+                const res = await fetch(`${API_URL}/cards/authorize`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    cardId: burner.id,
+                    amountMinor: '2500', // $25.00
+                    merchantName: 'Target Supercenter #0421',
+                    merchantCategory: 'RETAIL'
+                  })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Authorization declined');
+
+                fb.innerHTML = `
+                  <div class="text-paper-bankGreen font-bold">✓ Payment Approved &amp; Settled ($25.00)</div>
+                  <div class="text-rose-600 font-bold mt-0.5">🔥 CARD EXPIRED: Single-use card permanently burned. Subsequent swipes will be rejected.</div>
+                `;
+                await refreshBalances();
+                setTimeout(() => renderCardTab('burner'), 1500);
+              } catch (err) {
+                fb.innerHTML = `<span class="text-rose-600 font-bold">DECLINED: ${err.message}</span>`;
+              }
+            });
+          }
+          return;
+        }
+
+        if (tab === 'sim') {
+          const sim = cards.find(c => c.cardType === 'EMBEDDED_SIM_CHIP') || {
+            iccid: '892340102938472910F',
+            subWalletLink: 'NGN',
+            chipStandard: 'GSMA SGP.32 eSE Hardware Token'
+          };
+
+          area.innerHTML = `
+            <div class="space-y-3 font-mono text-xs">
+              <div class="p-3 bg-[#FAF8F1] border border-paper-border rounded-xl space-y-2">
+                <div class="flex justify-between items-center mb-1">
+                  <span class="font-bold text-paper-inkDark text-xs">Embedded SIM &bull; Phone Secure Enclave</span>
+                  <span class="text-[9px] bg-[#EAF5ED] text-paper-bankGreen font-bold px-2 py-0.5 rounded border border-paper-bankGreen/40">GSMA COMPLIANT</span>
+                </div>
+                <p class="text-[10px] text-paper-inkMuted leading-relaxed">
+                  Your physical phone's SIM/eSIM chip acts as a hardware payment authenticator. Tokens are directly mapped to your sub-wallets.
+                </p>
+
+                <!-- SIM Chip Visual Representation -->
+                <div class="p-4 rounded-xl bg-[#1E293B] text-white flex items-center space-x-4 border border-slate-700 shadow-md">
+                  <div class="w-14 h-18 bg-gradient-to-br from-amber-200 via-amber-400 to-amber-500 rounded-md border-2 border-amber-600 p-1 relative flex flex-col justify-between shadow-inner">
+                    <div class="w-full h-1 bg-amber-700/60 rounded-xs"></div>
+                    <div class="flex justify-between items-center px-1">
+                      <div class="w-3 h-5 border-r border-amber-700/60"></div>
+                      <div class="w-3 h-5 border-l border-amber-700/60"></div>
+                    </div>
+                    <div class="w-full h-1 bg-amber-700/60 rounded-xs"></div>
+                  </div>
+                  <div class="flex-1 space-y-1">
+                    <span class="text-[9px] text-emerald-400 font-bold block uppercase">eSE Apple/Google Pay Ready</span>
+                    <div class="text-[11px] font-bold">ICCID: ${sim.iccid}</div>
+                    <div class="text-[9px] text-slate-400">Standard: GSMA SGP.32 eSIM Spec</div>
+                  </div>
+                </div>
+
+                <div class="bg-white p-2.5 rounded-xl border border-paper-border space-y-1.5">
+                  <label class="text-[10px] font-bold text-paper-inkDark block">Dynamic Sub-Wallet Funding Link:</label>
+                  <select id="sim-subwallet-select" class="w-full bg-[#F8FAF9] p-2 rounded border border-paper-border font-bold text-xs text-paper-bankGreen">
+                    <option value="NGN">🇳🇬 Local NGN Balance (₦500,000.00)</option>
+                    <option value="USDC">💵 Vault USDC Balance (Dollar Specie)</option>
+                    <option value="BTC">₿ Core Bitcoin Vault (Sovereign)</option>
+                  </select>
+                  <span class="text-[9px] text-paper-inkMuted block">NFC transactions automatically draw from this selected asset sub-wallet.</span>
+                </div>
+
+                <button id="btn-sim-nfc-tap" class="w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold py-2.5 rounded-xl text-xs transition shadow-xs flex items-center justify-center gap-1.5">
+                  <span>📱 Simulate Apple/Google Pay NFC Tap ($15.00)</span>
+                </button>
+                <div id="sim-nfc-feedback" class="text-[10px] p-2 bg-white rounded border border-paper-border hidden"></div>
+              </div>
+            </div>
+          `;
+
+          document.getElementById('btn-sim-nfc-tap').addEventListener('click', async () => {
+            const fb = document.getElementById('sim-nfc-feedback');
+            fb.classList.remove('hidden');
+            fb.innerHTML = '<span class="text-paper-inkMuted">Reading phone NFC token via GSMA eSE...</span>';
+            setTimeout(() => {
+              fb.innerHTML = `
+                <div class="text-paper-bankGreen font-bold">✓ Contactless NFC Payment Successful ($15.00)</div>
+                <div class="text-[9px] text-paper-inkMuted">Debited from linked sub-wallet. Token verified against device enclave.</div>
+              `;
+            }, 600);
+          });
+          return;
+        }
+
+        if (tab === 'trad') {
+          const trad = cards.find(c => c.cardType === 'TRADITIONAL_MULTI_USE') || {
+            cardNumberFormatted: '4912 •••• •••• 8820',
+            expiryDate: '11/29',
+            cvv: '812',
+            status: 'ACTIVE',
+            spendLimitMinor: '5000000'
+          };
+
+          area.innerHTML = `
+            <div class="space-y-3 font-mono text-xs">
+              <div class="p-3 bg-[#FAF8F1] border border-paper-border rounded-xl space-y-2">
+                <div class="flex justify-between items-center mb-1">
+                  <span class="font-bold text-paper-inkDark text-xs">Traditional Multi-Use Card</span>
+                  <span class="text-[9px] ${trad.status === 'ACTIVE' ? 'bg-[#EAF5ED] text-paper-bankGreen border-paper-bankGreen/40' : 'bg-rose-50 text-rose-700 border-rose-300'} font-bold px-2 py-0.5 rounded border">
+                    ${trad.status}
+                  </span>
+                </div>
+                <p class="text-[10px] text-paper-inkMuted leading-relaxed">
+                  Persistent card for recurring monthly bills, software subscriptions, and ATM withdrawals.
+                </p>
+
+                <div class="p-4 rounded-2xl bg-gradient-to-tr from-[#1E293B] via-[#0F172A] to-[#1E3A8A] text-white shadow-xl relative border border-blue-500/30">
+                  <div class="flex justify-between items-center mb-4">
+                    <span class="font-serif italic font-bold text-xs text-blue-300">trAInsact CLASSIC</span>
+                    <span class="text-[10px] text-slate-400 font-mono">VISA DEBIT</span>
+                  </div>
+                  <div class="font-mono text-base font-bold tracking-widest my-2 text-slate-100">
+                    ${trad.cardNumberFormatted}
+                  </div>
+                  <div class="flex justify-between text-[10px] text-slate-300 pt-1 border-t border-slate-700">
+                    <div><span class="text-[8px] text-slate-400 block">EXPIRES</span><span>${trad.expiryDate}</span></div>
+                    <div><span class="text-[8px] text-slate-400 block">CVV</span><span>${trad.cvv}</span></div>
+                    <div><span class="text-[8px] text-slate-400 block">MONTHLY CAP</span><span>₦50,000.00</span></div>
+                  </div>
+                </div>
+
+                <button id="btn-toggle-trad-freeze" class="w-full ${trad.status === 'ACTIVE' ? 'bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200' : 'bg-paper-bankGreen text-white hover:bg-[#16A34A]'} py-2.5 rounded-xl font-bold text-xs transition">
+                  ${trad.status === 'ACTIVE' ? '🔒 Freeze This Card' : '🔓 Unfreeze Card'}
+                </button>
+              </div>
+            </div>
+          `;
+
+          document.getElementById('btn-toggle-trad-freeze').addEventListener('click', async () => {
+            const isFrozen = trad.status === 'FROZEN';
+            const endpoint = isFrozen ? 'unfreeze' : 'freeze';
+            await fetch(`${API_URL}/cards/${endpoint}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ cardId: trad.id })
+            });
+            renderCardTab('trad');
+          });
+          return;
+        }
+      } catch (err) {
+        area.innerHTML = `<div class="text-rose-600 py-3">Error loading card folio: ${err.message}</div>`;
+      }
+    }
+
+    // ================= AI SETTINGS & BYOK LOGIC =================
+    const drawerAiSettings = document.getElementById('drawer-ai-settings');
+    const btnOpenAiSettings = document.getElementById('btn-open-ai-settings');
+    const btnCloseAiSettings = document.getElementById('btn-close-ai-settings');
+    const aiKeyInputBox = document.getElementById('ai-key-input-box');
+    const inputAiKey = document.getElementById('input-ai-key');
+    const btnSaveAiConfig = document.getElementById('btn-save-ai-config');
+    const aiConfigFeedback = document.getElementById('ai-config-feedback');
+
+    if (btnOpenAiSettings) {
+      btnOpenAiSettings.addEventListener('click', () => {
+        drawerAiSettings.classList.remove('hidden');
+        loadAiConfig();
+      });
+    }
+    if (btnCloseAiSettings) {
+      btnCloseAiSettings.addEventListener('click', () => {
+        drawerAiSettings.classList.add('hidden');
+      });
+    }
+
+    document.querySelectorAll('input[name="ai-provider"]').forEach(r => {
+      r.addEventListener('change', (e) => {
+        if (e.target.value === 'OPENROUTER') {
+          aiKeyInputBox.classList.add('hidden');
+        } else {
+          aiKeyInputBox.classList.remove('hidden');
+          document.getElementById('ai-key-label').innerText = e.target.value === 'ANTHROPIC_BYOK'
+            ? 'Personal Anthropic Claude API Key:'
+            : 'Personal OpenAI API Key:';
+          inputAiKey.placeholder = e.target.value === 'ANTHROPIC_BYOK' ? 'sk-ant-api03-...' : 'sk-proj-...';
+        }
+      });
+    });
+
+    async function loadAiConfig() {
+      if (!currentUser) return;
+      try {
+        const res = await fetch(`${API_URL}/ai/config?userId=${currentUser.id}`);
+        const data = await res.json();
+        const cfg = data.config;
+        if (cfg) {
+          const rad = document.querySelector(`input[name="ai-provider"][value="${cfg.provider}"]`);
+          if (rad) {
+            rad.checked = true;
+            rad.dispatchEvent(new Event('change'));
+          }
+        }
+      } catch (e) {
+        console.error('Failed to load AI config:', e);
+      }
+    }
+
+    if (btnSaveAiConfig) {
+      btnSaveAiConfig.addEventListener('click', async () => {
+        if (!currentUser) return;
+        const provider = document.querySelector('input[name="ai-provider"]:checked')?.value || 'OPENROUTER';
+        const apiKey = inputAiKey.value.trim();
+
+        aiConfigFeedback.classList.remove('hidden');
+        aiConfigFeedback.innerText = 'Saving routing configuration...';
+
+        try {
+          const res = await fetch(`${API_URL}/ai/config`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              userId: currentUser.id,
+              provider,
+              apiKey: apiKey || undefined
+            })
+          });
+          const data = await res.json();
+          aiConfigFeedback.innerText = '✓ Configuration Saved & Active for Scribe Gateway!';
+          setTimeout(() => aiConfigFeedback.classList.add('hidden'), 2500);
+        } catch (err) {
+          aiConfigFeedback.innerText = `Error: ${err.message}`;
+        }
+      });
     }
 
     window.addEventListener('DOMContentLoaded', initUser);

@@ -366,3 +366,138 @@ export interface AgentInvestmentOption {
   minimumAmountMinor: bigint;
   risks: RiskDisclosure[];
 }
+
+// Phase 3: Cards, Markets, BYO-AI & Tax Systems
+
+// 1. Virtual, Burner & Embedded SIM Chip Cards
+export type CardType = 'ONE_TIME_BURNER' | 'REUSABLE_VIRTUAL' | 'PHYSICAL' | 'EMBEDDED_SIM_ESE';
+export type CardStatus = 'ACTIVE' | 'BURNED' | 'FROZEN' | 'EXPIRED';
+
+export interface VirtualCard {
+  id: string;
+  userId: string;
+  cardType: CardType;
+  cardholderName: string;
+  last4: string;
+  panMasked: string;
+  fullPanEncrypted: string;
+  cvv: string;
+  expiryMonth: number;
+  expiryYear: number;
+  status: CardStatus;
+  linkedCurrency: CurrencyCode;
+  linkedAccountId: string;
+  spendLimitMinor: bigint;
+  totalSpentMinor: bigint;
+  isSingleUse: boolean;
+  expiresAt: string;
+  createdAt: string;
+  burnedAt?: string;
+  chipData?: {
+    iccid: string;
+    atrCode: string;
+    eSeToken: string;
+    protocol: 'ISO_7816_EMV' | 'GSMA_ESIM_RSP';
+  };
+}
+
+// 2. Markets, Stocks & Options
+export type MarketAssetType = 'CRYPTO' | 'US_STOCK' | 'OPTION';
+
+export interface MarketQuote {
+  symbol: string;
+  name: string;
+  assetType: MarketAssetType;
+  currentPriceMinor: bigint;
+  currency: CurrencyCode;
+  change24hPercent: number;
+  bidMinor: bigint;
+  askMinor: bigint;
+  volume24h: bigint;
+  high24hMinor: bigint;
+  low24hMinor: bigint;
+  marketCapMinor?: bigint;
+}
+
+export interface OptionContract {
+  contractSymbol: string;
+  underlyingSymbol: string;
+  strikePriceMinor: bigint;
+  expiryDate: string;
+  optionType: 'CALL' | 'PUT';
+  premiumMinor: bigint;
+  delta: number;
+  gamma: number;
+  theta: number;
+  vega: number;
+  impliedVolatilityPercent: number;
+  openInterest: number;
+}
+
+export interface MarketOrder {
+  id: string;
+  userId: string;
+  symbol: string;
+  assetType: MarketAssetType;
+  side: 'BUY' | 'SELL';
+  orderType: 'MARKET' | 'LIMIT' | 'STOP_LOSS';
+  quantityFormatted: string;
+  limitPriceMinor?: bigint;
+  filledPriceMinor?: bigint;
+  totalAmountMinor: bigint;
+  currency: CurrencyCode;
+  status: 'PENDING' | 'FILLED' | 'CANCELLED';
+  createdAt: string;
+}
+
+// 3. Automated Tax Engine
+export interface TaxLot {
+  id: string;
+  userId: string;
+  assetSymbol: string;
+  quantityUnits: string;
+  acquisitionPriceMinor: bigint;
+  currency: CurrencyCode;
+  acquisitionDate: string;
+  status: 'OPEN' | 'CLOSED';
+}
+
+export interface TaxDisposalEvent {
+  id: string;
+  userId: string;
+  assetSymbol: string;
+  quantityDisposed: string;
+  proceedsMinor: bigint;
+  costBasisMinor: bigint;
+  realizedGainLossMinor: bigint;
+  holdingPeriodDays: number;
+  isLongTerm: boolean;
+  withholdingTaxMinor: bigint; // e.g. 15% or 30% W-8BEN for US stocks
+  currency: CurrencyCode;
+  disposalDate: string;
+}
+
+export interface TaxAnnualReport {
+  taxYear: number;
+  userId: string;
+  totalRealizedGainsMinor: bigint;
+  totalRealizedLossesMinor: bigint;
+  netCapitalGainLossMinor: bigint;
+  totalWithholdingTaxMinor: bigint;
+  currency: CurrencyCode;
+  disposalsCount: number;
+  generatedAt: string;
+}
+
+// 4. Connect-Your-Own-AI & OpenRouter Configuration
+export type AiGatewayProvider = 'ANTHROPIC_BYOK' | 'OPENAI_BYOK' | 'OPENROUTER';
+
+export interface UserAiConfig {
+  userId: string;
+  provider: AiGatewayProvider;
+  apiKeyMasked: string;
+  encryptedKey?: string;
+  preferredModel: string;
+  temperature: number;
+  updatedAt: string;
+}
