@@ -2447,15 +2447,7 @@
     function updateTransferCalculation() {
       const amtNgn = parseFloat(inputTransferAmount.value) || 0;
       const converted = (amtNgn * selectedTransferRate).toFixed(2);
-      const symbolMap = { GBP: '£', USD: '
-  </script>
-</body>
-</html>
-, GHS: 'GH₵', KES: 'KSh ', USDC: '
-  </script>
-</body>
-</html>
- };
+      const symbolMap = { GBP: '£', USD: '$', GHS: 'GH₵', KES: 'KSh ', USDC: '$' };
       const sym = symbolMap[selectedTransferCurr] || '';
       transferCalcResult.innerText = `${sym}${Number(converted).toLocaleString()} ${selectedTransferCurr}`;
     }
