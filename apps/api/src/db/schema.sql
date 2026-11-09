@@ -47,8 +47,10 @@ CREATE TABLE accounts (
 
 CREATE TABLE account_balances (
     account_id VARCHAR(64) PRIMARY KEY REFERENCES accounts(id),
+    currency VARCHAR(12) NOT NULL,
     balance_minor BIGINT NOT NULL DEFAULT 0,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT chk_positive_asset_balance CHECK (balance_minor >= 0)
 );
 
 -- 3. Transactions & Immutable Ledger Entries
@@ -91,6 +93,36 @@ CREATE TRIGGER trg_ledger_entries_immutable
 BEFORE UPDATE OR DELETE ON ledger_entries
 FOR EACH ROW EXECUTE FUNCTION prevent_ledger_modification();
 
+-- DEFERRED DOUBLE-ENTRY BALANCE CONSTRAINT TRIGGER
+-- Enforces debits = credits per transaction per currency at commit
+CREATE OR REPLACE FUNCTION check_transaction_balanced()
+RETURNS TRIGGER AS $$
+DECLARE
+    unbalanced_count INT;
+BEGIN
+    SELECT COUNT(*) INTO unbalanced_count
+    FROM (
+        SELECT currency,
+               SUM(CASE WHEN entry_type = 'DEBIT' THEN amount_minor ELSE -amount_minor END) as net
+        FROM ledger_entries
+        WHERE transaction_id = NEW.transaction_id
+        GROUP BY currency
+        HAVING SUM(CASE WHEN entry_type = 'DEBIT' THEN amount_minor ELSE -amount_minor END) <> 0
+    ) unbalanced;
+
+    IF unbalanced_count > 0 THEN
+        RAISE EXCEPTION 'CRITICAL AUDIT VIOLATION: Transaction % is imbalanced. Debits must equal credits per currency at commit.', NEW.transaction_id;
+    END IF;
+
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE CONSTRAINT TRIGGER trg_ledger_entries_balanced
+AFTER INSERT ON ledger_entries
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW EXECUTE FUNCTION check_transaction_balanced();
+
 -- 4. Action Plans & Cryptographic Hashes
 CREATE TABLE action_plans (
     id VARCHAR(64) PRIMARY KEY,
@@ -131,7 +163,7 @@ CREATE TABLE saga_executions (
 
 CREATE INDEX idx_saga_waiting_ref ON saga_executions(waiting_for_event_ref) WHERE status = 'WAITING_EXTERNAL_EVENT';
 
--- 6. Outbox Job Queue for Async Workflows & Reconciliation
+-- 6. Outbox Job Queue & Events for Async Workflows & Reconciliation
 CREATE TABLE outbox_jobs (
     id VARCHAR(64) PRIMARY KEY,
     job_type VARCHAR(64) NOT NULL,
@@ -145,6 +177,20 @@ CREATE TABLE outbox_jobs (
 );
 
 CREATE INDEX idx_outbox_pending ON outbox_jobs(next_run_at) WHERE status = 'PENDING';
+
+CREATE TABLE outbox_events (
+    id VARCHAR(64) PRIMARY KEY,
+    aggregate_type VARCHAR(64) NOT NULL,
+    aggregate_id VARCHAR(64) NOT NULL,
+    event_type VARCHAR(64) NOT NULL,
+    payload JSONB NOT NULL,
+    status VARCHAR(32) NOT NULL DEFAULT 'PENDING',
+    retry_count INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    published_at TIMESTAMPTZ
+);
+
+CREATE INDEX idx_outbox_events_pending ON outbox_events(created_at) WHERE status = 'PENDING';
 
 -- 7. Webhook Inbox (Signature-Verified & Deduplicated)
 CREATE TABLE webhook_inbox (

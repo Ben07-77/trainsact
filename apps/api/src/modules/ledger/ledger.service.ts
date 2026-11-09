@@ -235,6 +235,25 @@ export class LedgerService {
       createdAt: Date.now()
     });
 
+    // Enqueue outbox event for reliable post-commit event publishing
+    db.outboxEvents.push({
+      id: `outbox_${randomUUID()}`,
+      aggregateType: 'TRANSACTION',
+      aggregateId: transactionId,
+      eventType: 'TRANSACTION_COMMITTED',
+      payload: {
+        transactionId,
+        idempotencyKey: input.idempotencyKey,
+        reference: input.reference,
+        entryCount: createdEntries.length,
+        timestamp
+      },
+      status: 'PENDING',
+      retryCount: 0,
+      createdAt: timestamp,
+      publishedAt: null
+    });
+
     return transaction;
   }
 

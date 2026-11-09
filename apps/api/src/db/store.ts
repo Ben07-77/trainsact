@@ -28,6 +28,18 @@ export interface KycRecord {
   notes?: string;
 }
 
+export interface OutboxEvent {
+  id: string;
+  aggregateType: string;
+  aggregateId: string;
+  eventType: string;
+  payload: unknown;
+  status: 'PENDING' | 'PUBLISHED' | 'FAILED';
+  retryCount: number;
+  createdAt: string;
+  publishedAt?: string | null;
+}
+
 export class MemoryStore {
   users = new Map<string, User>();
   usersByEmail = new Map<string, string>(); // email -> userId
@@ -39,6 +51,7 @@ export class MemoryStore {
   journalEntries: JournalEntry[] = [];
   transactions = new Map<string, LedgerTransaction>();
   idempotencyRecords = new Map<string, { key: string; response: unknown; createdAt: number }>();
+  outboxEvents: OutboxEvent[] = [];
   
   actionPlans = new Map<string, ActionPlan>();
   sagaExecutions = new Map<string, SagaExecutionRecord>();
@@ -67,6 +80,7 @@ export class MemoryStore {
     this.journalEntries = [];
     this.transactions.clear();
     this.idempotencyRecords.clear();
+    this.outboxEvents = [];
     this.actionPlans.clear();
     this.sagaExecutions.clear();
     this.auditLogs = [];
