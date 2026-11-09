@@ -464,9 +464,16 @@
         </div>
       </div>
 
-      <!-- Universal Corridor Selector -->
-      <div class="flex items-center space-x-2">
-        <select id="select-country-corridor" class="text-[11px] font-mono bg-white border-2 border-paper-bankGreen text-paper-bankGreen px-2.5 py-1 rounded-full font-bold focus:outline-none cursor-pointer shadow-xs">
+      <!-- Mock User Switcher & Universal Corridor Selector -->
+      <div class="flex items-center space-x-1.5">
+        <select id="select-mock-user" title="Switch Mock Test Profile" class="text-[10px] font-mono bg-white border border-paper-bankGreen/50 text-paper-inkDark px-2 py-1 rounded-full font-bold focus:outline-none cursor-pointer shadow-xs">
+          <option value="folake" selected>👤 Folake (₦500k)</option>
+          <option value="amaka">👤 Amaka ($250)</option>
+          <option value="kwame">👤 Kwame (GH₵5k)</option>
+          <option value="tobi">👤 Tobi (New ₦0)</option>
+        </select>
+
+        <select id="select-country-corridor" class="text-[10px] font-mono bg-white border-2 border-paper-bankGreen text-paper-bankGreen px-2.5 py-1 rounded-full font-bold focus:outline-none cursor-pointer shadow-xs">
           <option value="NGN" selected>🇳🇬 NGN (₦)</option>
           <option value="USD">🇺🇸 USD ($)</option>
           <option value="EUR">🇪🇺 EUR (€)</option>
@@ -1394,46 +1401,108 @@
       ZAR: 'SOUTH AFRICAN RAND'
     };
 
-    async function initUser() {
+    const MOCK_PROFILES = {
+      folake: {
+        email: 'folake@trainsact.com',
+        phone: '+2348031234567',
+        fullName: 'Folake Adeyemi',
+        pin: '1234',
+        tier: 2,
+        initialDeposit: { amountMinor: '50000000', currency: 'NGN' }
+      },
+      amaka: {
+        email: 'amaka@trainsact.com',
+        phone: '+2348029876543',
+        fullName: 'Amaka Okafor',
+        pin: '1234',
+        tier: 2,
+        initialDeposit: { amountMinor: '25000', currency: 'USDC' }
+      },
+      kwame: {
+        email: 'kwame@trainsact.com',
+        phone: '+233241234567',
+        fullName: 'Kwame Mensah',
+        pin: '1234',
+        tier: 2,
+        initialDeposit: { amountMinor: '500000', currency: 'GHS' }
+      },
+      tobi: {
+        email: 'tobi@trainsact.com',
+        phone: '+2348011223344',
+        fullName: 'Tobi Adewale',
+        pin: '1234',
+        tier: 1,
+        initialDeposit: null
+      }
+    };
+
+    async function loadMockUser(profileKey = 'folake') {
+      const profile = MOCK_PROFILES[profileKey] || MOCK_PROFILES.folake;
       try {
-        const res = await fetch(`${API_URL}/auth/register`, {
+        const regRes = await fetch(`${API_URL}/auth/register`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            email: 'folake@trainsact.com',
-            phone: '+2348031234567',
-            fullName: 'Folake Adeyemi',
-            pin: '1234'
+            email: profile.email,
+            phone: profile.phone,
+            fullName: profile.fullName,
+            pin: profile.pin
           })
         });
-        const data = await res.json();
-        currentUser = data.user || data;
+        const regData = await regRes.json();
+        if (regRes.ok) {
+          currentUser = regData.user;
+          if (profile.tier >= 2) {
+            await fetch(`${API_URL}/user/kyc/verify`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                userId: currentUser.id,
+                documentType: 'BVN',
+                documentNumber: '22334455667'
+              })
+            });
+          }
+          if (profile.initialDeposit) {
+            await fetch(`${API_URL}/deposit/mock`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                userId: currentUser.id,
+                amountMinor: profile.initialDeposit.amountMinor,
+                currency: profile.initialDeposit.currency
+              })
+            });
+          }
+        } else {
+          const loginRes = await fetch(`${API_URL}/auth/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email: profile.email,
+              pin: profile.pin
+            })
+          });
+          const loginData = await loginRes.json();
+          currentUser = loginData.user;
+        }
 
-        // Upgrade demo user to Tier 2
-        await fetch(`${API_URL}/user/kyc/verify`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            userId: currentUser.id,
-            documentType: 'BVN',
-            documentNumber: '22334455667'
-          })
-        });
-
-        // Seed initial balance ₦500,000 NGN
-        await fetch(`${API_URL}/deposit/mock`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            userId: currentUser.id,
-            amountMinor: '50000000',
-            currency: 'NGN'
-          })
-        });
+        const ownerElem = document.getElementById('note-account-owner');
+        if (ownerElem && currentUser) {
+          ownerElem.innerText = `The Verified Balance of ${currentUser.fullName}`;
+        }
 
         await refreshBalances();
       } catch (err) {
-        console.error('Initialization error:', err);
+        console.error('Mock profile switch error:', err);
+      }
+    }
+
+    async function initUser() {
+      await loadMockUser('folake');
+      const mockSelector = document.getElementById('select-mock-user');
+      if (mockSelector) {
+        mockSelector.addEventListener('change', (e) => loadMockUser(e.target.value));
       }
     }
 
