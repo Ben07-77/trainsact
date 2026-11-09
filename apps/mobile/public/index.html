@@ -692,8 +692,8 @@
           </div>
         </div>
 
-        <button id="btn-submit-transfer-page" class="btn-3d-gold w-full py-3.5 text-xs font-mono uppercase tracking-wider shadow-md">
-          🚀 Generate Transfer Plan
+        <button id="btn-submit-transfer-page" class="w-full py-3.5 bg-paper-bankGreen hover:bg-[#1A5C2E] active:scale-[0.99] text-white font-mono font-bold text-xs uppercase tracking-wider rounded-xl transition shadow-sm flex items-center justify-center gap-2">
+          <span>🚀 Generate Transfer Plan</span>
         </button>
       </div>
 
@@ -957,7 +957,7 @@
               <br><br>
               A <strong>Digital Dollar (USDC)</strong> is always worth exactly $1 USD, backed 1:1 by real cash and US Treasury bills. Saving even $20 a week protects your hard-earned purchasing power.
             </p>
-            <button class="btn-learn-action btn-3d-gold w-full py-2.5 text-xs font-mono" data-action="dollar">
+            <button class="btn-learn-action w-full py-2.5 bg-paper-bankGreen hover:bg-[#1A5C2E] active:scale-[0.99] text-white font-mono font-bold text-xs rounded-xl transition shadow-xs" data-action="dollar">
               Save in Digital Dollars &rarr;
             </button>
           </div>
@@ -973,7 +973,7 @@
               <br><br>
               A <strong>Burner Card</strong> is a single-use debit card. The moment your $25 payment is approved, the card permanently burns and expires. Hackers cannot bill you again. Ever.
             </p>
-            <button class="btn-learn-action btn-3d-gold w-full py-2.5 text-xs font-mono" data-action="burner">
+            <button class="btn-learn-action w-full py-2.5 bg-paper-bankGreen hover:bg-[#1A5C2E] active:scale-[0.99] text-white font-mono font-bold text-xs rounded-xl transition shadow-xs" data-action="burner">
               Issue a 1-Time Burner Card &rarr;
             </button>
           </div>
@@ -989,7 +989,7 @@
               <br><br>
               With <strong>Fractional Shares</strong>, you can put in ₦5,000 ($3.20) and own a slice of Apple or Nvidia. When the company grows, your slice grows at the exact same percentage.
             </p>
-            <button class="btn-learn-action btn-3d-gold w-full py-2.5 text-xs font-mono" data-action="stocks">
+            <button class="btn-learn-action w-full py-2.5 bg-paper-bankGreen hover:bg-[#1A5C2E] active:scale-[0.99] text-white font-mono font-bold text-xs rounded-xl transition shadow-xs" data-action="stocks">
               Explore Simple Baskets &rarr;
             </button>
           </div>
@@ -2311,16 +2311,16 @@
                   </div>
 
                   <div class="space-y-2 pt-1">
-                    <button id="btn-swipe-burner" class="btn-3d-gold w-full py-3 text-xs" ${burner.status === 'BURNED' ? 'disabled style="opacity:0.5;"' : ''}>
+                    <button id="btn-swipe-burner" class="w-full py-3 bg-paper-bankGreen hover:bg-[#1A5C2E] active:scale-[0.99] text-white font-mono font-bold text-xs rounded-xl transition shadow-sm" ${burner.status === 'BURNED' ? 'disabled style="opacity:0.5;"' : ''}>
                       <span>💳 Simulate POS Swipe ($25.00)</span>
                     </button>
-                    <button id="btn-gen-new-burner" class="btn-3d-gold w-full py-2.5 text-xs">
+                    <button id="btn-gen-new-burner" class="w-full py-2.5 bg-[#FAF8F1] hover:bg-[#EAF5ED] text-paper-bankGreen border border-paper-bankGreen/40 active:scale-[0.99] font-mono font-bold text-xs rounded-xl transition shadow-xs">
                       ⚡ Generate New Single-Use Card
                     </button>
                   </div>
                   <div id="burner-swipe-feedback" class="text-[10px] p-2 bg-[#FAF8F1] rounded border border-paper-border hidden"></div>
                 ` : `
-                  <button id="btn-gen-new-burner" class="btn-3d-gold w-full py-3 text-xs">
+                  <button id="btn-gen-new-burner" class="w-full py-3 bg-paper-bankGreen hover:bg-[#1A5C2E] active:scale-[0.99] text-white font-mono font-bold text-xs rounded-xl transition shadow-sm">
                     ⚡ Issue 1-Time Burner ATM Card ($100 Limit)
                   </button>
                 `}
@@ -2438,7 +2438,7 @@
                   <span class="text-[9px] text-paper-inkMuted block">NFC transactions automatically draw from this selected asset sub-wallet.</span>
                 </div>
 
-                <button id="btn-sim-nfc-tap" class="btn-3d-gold w-full py-3 text-xs">
+                <button id="btn-sim-nfc-tap" class="w-full py-3 bg-[#12381E] hover:bg-[#1A4D2B] active:scale-[0.99] text-white font-mono font-bold text-xs rounded-xl transition shadow-sm">
                   <span>📱 Simulate Apple/Google Pay NFC Tap ($15.00)</span>
                 </button>
                 <div id="sim-nfc-feedback" class="text-[10px] p-2 bg-[#FAF8F1] rounded border border-paper-border hidden"></div>
@@ -2497,7 +2497,7 @@
                   </div>
                 </div>
 
-                <button id="btn-toggle-trad-freeze" class="w-full ${trad.status === 'ACTIVE' ? 'bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200' : 'btn-3d-gold'} py-2.5 rounded-xl font-bold text-xs transition">
+                <button id="btn-toggle-trad-freeze" class="w-full ${trad.status === 'ACTIVE' ? 'bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200' : 'bg-paper-bankGreen text-white hover:bg-[#1A5C2E]'} py-2.5 rounded-xl font-bold text-xs transition">
                   ${trad.status === 'ACTIVE' ? '🔒 Freeze This Card' : '🔓 Unfreeze Card'}
                 </button>
               </div>
