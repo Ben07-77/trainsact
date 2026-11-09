@@ -109,4 +109,45 @@ describe('Auth and KYC Provider Engine', () => {
     assert.equal(record.status, 'REJECTED');
     assert.equal(unchangedUser.kycTier, 1);
   });
+
+  test('enforces PIN lockout with exponential backoff after 5 failed attempts', () => {
+    const user = authService.createUser({
+      email: 'lockout.test@example.com',
+      phone: '+2348011223344',
+      fullName: 'Lockout Tester',
+      pin: '1234'
+    });
+
+    // 4 failed attempts: not yet locked
+    for (let i = 0; i < 4; i++) {
+      const res = authService.verifyUserPinResult(user.id, '0000');
+      assert.equal(res.verified, false);
+      assert.match(res.error || '', /remaining before security lockout/i);
+    }
+
+    // 5th failed attempt: triggers Tier 1 lockout (5 minutes)
+    const lock1 = authService.verifyUserPinResult(user.id, '0000');
+    assert.equal(lock1.verified, false);
+    assert.match(lock1.error || '', /Tier 1: Locked for 5 minutes/i);
+
+    // Subsequent attempt while locked is deflected immediately
+    const whileLocked = authService.verifyUserPinResult(user.id, '1234');
+    assert.equal(whileLocked.verified, false);
+    assert.match(whileLocked.error || '', /Security Lockout/i);
+  });
+
+  test('checks high-value step-up authentication requirement', () => {
+    // Under threshold: ₦100,000 (10,000,000 kobo)
+    const smallStepUp = authService.checkStepUpRequirement(10_000_000n, 'NGN');
+    assert.equal(smallStepUp.required, false);
+
+    // Over threshold: ₦500,000 (50,000,000 kobo)
+    const bigStepUp = authService.checkStepUpRequirement(50_000_000n, 'NGN');
+    assert.equal(bigStepUp.required, true);
+    assert.match(bigStepUp.reason || '', /exceeds high-value security threshold/i);
+
+    // Foreign currency threshold ($350 = 35,000 cents)
+    const usdStepUp = authService.checkStepUpRequirement(50_000n, 'USD');
+    assert.equal(usdStepUp.required, true);
+  });
 });

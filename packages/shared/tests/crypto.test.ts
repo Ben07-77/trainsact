@@ -18,6 +18,7 @@ describe('Cryptographic Signing, Widened Payloads & Device Key Authorization', (
   const samplePlan: ActionPlanPayload = {
     id: 'plan_12345',
     userId: 'user_999',
+    deviceKeyId: 'dev_key_alpha_1',
     intent: 'DOLLAR_SAVINGS',
     title: 'Convert NGN to USDC Stablecoin Savings',
     summary: 'Exchange ₦200,000 for $131.25 USDC with 0.25% fee',
@@ -68,7 +69,8 @@ describe('Cryptographic Signing, Widened Payloads & Device Key Authorization', (
       screenedAt: '2026-11-08T10:00:00Z',
       policyVersion: 'v2.0-travel-rule',
       sanctionsMatch: false,
-      tierLimitAllowed: true
+      tierLimitAllowed: true,
+      screeningReference: 'scr_tr_994821'
     },
     expiresAt: new Date(Date.now() + 60_000).toISOString(),
     createdAt: new Date().toISOString()
@@ -83,25 +85,44 @@ describe('Cryptographic Signing, Widened Payloads & Device Key Authorization', (
     assert.equal(verifyActionPlanSignature(samplePlan, signature, secretKey), true);
   });
 
-  test('rejects tampered compliance decision or user_id in widened payload', () => {
+  test('strictly rejects tampered widened payload: user_id, deviceKeyId, complianceDecision, quoteExpiry, or ordered steps', () => {
     const signature = signActionPlan(samplePlan, secretKey);
 
-    // Attacker tries to forge the plan for another user
-    const tamperedUser: ActionPlanPayload = {
-      ...samplePlan,
-      userId: 'user_attacker'
-    };
+    // 1. Changing user_id invalidates signature
+    const tamperedUser: ActionPlanPayload = { ...samplePlan, userId: 'user_attacker' };
     assert.equal(verifyActionPlanSignature(tamperedUser, signature, secretKey), false);
 
-    // Attacker tampers with the compliance decision
-    const tamperedCompliance: ActionPlanPayload = {
+    // 2. Changing deviceKeyId invalidates signature
+    const tamperedDeviceKey: ActionPlanPayload = { ...samplePlan, deviceKeyId: 'dev_compromised_device' };
+    assert.equal(verifyActionPlanSignature(tamperedDeviceKey, signature, secretKey), false);
+
+    // 3. Changing compliance decision passed flag invalidates signature
+    const tamperedPassed: ActionPlanPayload = {
       ...samplePlan,
-      complianceDecision: {
-        ...samplePlan.complianceDecision,
-        sanctionsMatch: true // if someone forged/flipped compliance
-      }
+      complianceDecision: { ...samplePlan.complianceDecision, passed: false }
     };
-    assert.equal(verifyActionPlanSignature(tamperedCompliance, signature, secretKey), false);
+    assert.equal(verifyActionPlanSignature(tamperedPassed, signature, secretKey), false);
+
+    // 4. Changing compliance screeningReference invalidates signature
+    const tamperedRef: ActionPlanPayload = {
+      ...samplePlan,
+      complianceDecision: { ...samplePlan.complianceDecision, screeningReference: 'scr_forged_ref' }
+    };
+    assert.equal(verifyActionPlanSignature(tamperedRef, signature, secretKey), false);
+
+    // 5. Changing quote expiry (expiresAt) invalidates signature
+    const tamperedExpiry: ActionPlanPayload = {
+      ...samplePlan,
+      expiresAt: new Date(Date.now() + 100_000_000).toISOString()
+    };
+    assert.equal(verifyActionPlanSignature(tamperedExpiry, signature, secretKey), false);
+
+    // 6. Changing step order invalidates signature
+    const tamperedStepOrder: ActionPlanPayload = {
+      ...samplePlan,
+      steps: [samplePlan.steps[1], samplePlan.steps[0]]
+    };
+    assert.equal(verifyActionPlanSignature(tamperedStepOrder, signature, secretKey), false);
   });
 
   test('authenticates device-key signatures (Hardware Enclave / Passkey simulation)', () => {

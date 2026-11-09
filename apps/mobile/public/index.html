@@ -288,6 +288,131 @@
         inset 0 1px 2px rgba(0, 0, 0, 0.4);
     }
 
+    /* Refined Frosted Glass Button (Subtle, Premium Banking Aesthetic) */
+    .btn-glass {
+      position: relative;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(246, 250, 248, 0.82) 100%);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(35, 115, 58, 0.25);
+      border-radius: 9999px;
+      color: #12381E !important;
+      font-weight: 700;
+      box-shadow: 
+        0 2px 6px rgba(0, 0, 0, 0.04),
+        inset 0 1px 1px rgba(255, 255, 255, 0.95);
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      overflow: hidden;
+    }
+    .btn-glass:hover {
+      background: linear-gradient(180deg, #FFFFFF 0%, #EAF5ED 100%);
+      border-color: rgba(35, 115, 58, 0.45);
+      color: #0B2915 !important;
+      box-shadow: 
+        0 4px 12px rgba(18, 56, 30, 0.08),
+        inset 0 1px 1.5px rgba(255, 255, 255, 1);
+      transform: translateY(-1px);
+    }
+    .btn-glass:active {
+      transform: translateY(1px);
+      background: #E3EDE6;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.06);
+    }
+
+    /* Primary Glass Button (Bank Specie Emerald with Subtle Specular Highlight) */
+    .btn-glass-primary {
+      position: relative;
+      background: linear-gradient(180deg, #1E6633 0%, #114220 100%);
+      border: 1px solid #0D3519;
+      border-radius: 9999px;
+      color: #FFFFFF !important;
+      font-weight: 700;
+      box-shadow: 
+        0 3px 10px rgba(17, 66, 32, 0.24),
+        inset 0 1px 1.5px rgba(255, 255, 255, 0.42),
+        inset 0 -1px 2px rgba(0, 0, 0, 0.2);
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      overflow: hidden;
+    }
+    .btn-glass-primary::before {
+      content: '';
+      position: absolute;
+      top: -60%;
+      left: -80%;
+      width: 250%;
+      height: 220%;
+      background: linear-gradient(
+        75deg,
+        transparent 38%,
+        rgba(255, 255, 255, 0.35) 50%,
+        transparent 62%
+      );
+      transform: rotate(25deg) translateX(-100%);
+      transition: transform 0.6s cubic-bezier(0.2, 1, 0.3, 1);
+      pointer-events: none;
+      z-index: 5;
+    }
+    .btn-glass-primary:hover::before {
+      transform: rotate(25deg) translateX(100%);
+    }
+    .btn-glass-primary:hover {
+      background: linear-gradient(180deg, #257A3E 0%, #154D26 100%);
+      box-shadow: 
+        0 5px 16px rgba(17, 66, 32, 0.35),
+        inset 0 1px 2px rgba(255, 255, 255, 0.55);
+      transform: translateY(-1.5px);
+    }
+    .btn-glass-primary:active {
+      transform: translateY(1px);
+      box-shadow: 
+        0 1px 4px rgba(17, 66, 32, 0.2),
+        inset 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Dark Glass Button (Obsidian Enclave Glass for SIM & Hardware Cards) */
+    .btn-glass-dark {
+      position: relative;
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.95) 0%, rgba(15, 23, 42, 0.98) 100%);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 9999px;
+      color: #F8FAFC !important;
+      font-weight: 700;
+      box-shadow: 
+        0 4px 14px rgba(0, 0, 0, 0.35),
+        inset 0 1px 1px rgba(255, 255, 255, 0.25);
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      overflow: hidden;
+    }
+    .btn-glass-dark:hover {
+      background: linear-gradient(180deg, rgba(51, 65, 85, 0.98) 0%, rgba(30, 41, 59, 1) 100%);
+      border-color: rgba(255, 255, 255, 0.32);
+      box-shadow: 
+        0 6px 18px rgba(0, 0, 0, 0.45),
+        inset 0 1px 1.5px rgba(255, 255, 255, 0.35);
+      transform: translateY(-1.5px);
+    }
+    .btn-glass-dark:active {
+      transform: translateY(1px);
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+    }
+
     /* Page Fade & Slide Transition */
     .app-page {
       animation: pageIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
@@ -353,11 +478,17 @@
       </div>
     </header>
 
+    <!-- Test Mode Banner (Task 1 Trust Requirement) -->
+    <div class="bg-amber-500/15 border-b border-amber-600/30 px-3 py-1 flex items-center justify-center space-x-2 text-[9px] font-mono font-bold text-amber-900 tracking-wider uppercase">
+      <span class="w-1.5 h-1.5 rounded-full bg-amber-600 animate-pulse"></span>
+      <span>Test mode: no real money</span>
+    </div>
+
     <!-- Real-Time Auto-Converter Live Ticker Bar -->
     <div class="bg-[#121926] text-white py-1 px-3 overflow-hidden border-b border-paper-border text-[9px] font-mono whitespace-nowrap flex items-center">
       <div class="flex items-center space-x-1 flex-shrink-0 mr-3 text-paper-lime font-bold">
         <span class="w-1.5 h-1.5 rounded-full bg-paper-lime animate-ping"></span>
-        <span>LIVE SIGHT RATES:</span>
+        <span>Indicative rates (simulated):</span>
       </div>
       <div class="overflow-hidden flex-1 relative">
         <div class="animate-ticker space-x-6 text-slate-300">
@@ -391,7 +522,7 @@
 
           <!-- Micro-printed Perimeter Border -->
           <div class="microprint-border pb-1">
-            ★ TRAINSACT CENTRAL MONETARY SYSTEM ★ IMMUTABLE DOUBLE-ENTRY SPECIE ★ SERIES 2026 ★ VALUE BACKED BY AUDITED TREASURY RESERVES ★
+            ★ TRAINSACT MONETARY NETWORK ★ IMMUTABLE DOUBLE-ENTRY SPECIE ★ SERIES 2026 ★ VALUE BACKED BY AUDITED TREASURY RESERVES ★
           </div>
 
           <div class="p-3.5 rounded-xl border-2 border-[#23733A]/40 relative bg-white/70 backdrop-blur-xs shadow-xs">
@@ -411,10 +542,10 @@
             <!-- Note Title & Engraving -->
             <div class="text-center pt-2 pb-1">
               <span class="text-[8px] font-mono uppercase tracking-[0.28em] text-paper-inkMuted block font-bold" id="note-header-caption">
-                FEDERAL RESERVE CLEARING &bull; CENTRAL SPECIE NOTE
+                TRAINSACT UNIVERSAL SPECIE NOTE &bull; PRIVATE SETTLEMENT
               </span>
               <span class="text-[9px] font-serif italic text-paper-bankGreen font-bold block" id="note-account-owner">
-                The Sovereign Balance of Folake Adeyemi
+                The Verified Balance of Folake Adeyemi
               </span>
             </div>
 
@@ -501,19 +632,19 @@
 
           <!-- Action Pills Bar Directly Below Note -->
           <div class="grid grid-cols-4 gap-2 mt-3 pt-1">
-            <button id="btn-quick-deposit" class="btn-3d-gold py-2 text-xs font-mono font-bold">
+            <button id="btn-quick-deposit" class="btn-glass-primary py-2 text-xs font-mono font-bold">
               <span>+ Deposit</span>
             </button>
 
-            <button id="btn-quick-send" class="btn-3d-gold py-2 text-xs font-mono font-bold">
+            <button id="btn-quick-send" class="btn-glass py-2 text-xs font-mono font-bold text-paper-bankGreen">
               <span>&rarr; Transfer</span>
             </button>
 
-            <button id="btn-open-market-panel" class="bg-white hover:bg-paper-sheet border-2 border-paper-border text-paper-inkDark font-bold py-2 rounded-full text-xs flex items-center justify-center gap-1 shadow-xs transition">
+            <button id="btn-open-market-panel" class="btn-glass py-2 text-xs font-mono font-bold text-paper-inkDark">
               <span>📈 Markets</span>
             </button>
 
-            <button id="btn-view-history" class="bg-white hover:bg-paper-sheet border-2 border-paper-border text-paper-inkDark font-bold py-2 rounded-full text-xs flex items-center justify-center gap-1 shadow-xs transition">
+            <button id="btn-view-history" class="btn-glass py-2 text-xs font-mono font-bold text-paper-inkDark">
               <span>📜 Ledger</span>
             </button>
           </div>
@@ -692,8 +823,8 @@
           </div>
         </div>
 
-        <button id="btn-submit-transfer-page" class="w-full py-3.5 bg-paper-bankGreen hover:bg-[#1A5C2E] active:scale-[0.99] text-white font-mono font-bold text-xs uppercase tracking-wider rounded-xl transition shadow-sm flex items-center justify-center gap-2">
-          <span>🚀 Generate Transfer Plan</span>
+        <button id="btn-submit-transfer-page" class="btn-glass-primary w-full py-3.5 text-xs font-mono uppercase tracking-wider shadow-md">
+          🚀 Generate Transfer Plan
         </button>
       </div>
 
@@ -739,7 +870,7 @@
                 <span class="text-[9px] text-paper-bankGreen font-bold">+32.4% 1Y</span>
               </div>
               <p class="text-[10px] text-paper-inkMuted leading-tight font-sans">Fractional Apple (AAPL), NVIDIA (NVDA), Microsoft.</p>
-              <button class="btn-3d-gold w-full py-1.5 text-[10px] font-bold">
+              <button class="btn-glass w-full py-1.5 text-[10px] font-bold text-paper-bankGreen">
                 Tap to Invest from $10 &rarr;
               </button>
             </div>
@@ -750,7 +881,7 @@
                 <span class="text-[9px] text-paper-bankGreen font-bold">5.0% APY</span>
               </div>
               <p class="text-[10px] text-paper-inkMuted leading-tight font-sans">USDC 1:1 Dollar yield backed by US Treasury Bills.</p>
-              <button class="btn-3d-gold w-full py-1.5 text-[10px] font-bold">
+              <button class="btn-glass w-full py-1.5 text-[10px] font-bold text-paper-bankGreen">
                 Tap to Save from $5 &rarr;
               </button>
             </div>
@@ -761,7 +892,7 @@
                 <span class="text-[9px] text-paper-bankGreen font-bold">+84.2% 1Y</span>
               </div>
               <p class="text-[10px] text-paper-inkMuted leading-tight font-sans">Automated weekly accumulation in Bitcoin &amp; Ethereum.</p>
-              <button class="btn-3d-gold w-full py-1.5 text-[10px] font-bold">
+              <button class="btn-glass w-full py-1.5 text-[10px] font-bold text-paper-bankGreen">
                 Tap to Accumulate &rarr;
               </button>
             </div>
@@ -855,7 +986,7 @@
                     <td class="p-1.5 text-slate-400">+0.54</td>
                     <td class="p-1.5 text-rose-400">-0.045</td>
                     <td class="p-1.5 text-slate-400">24.5%</td>
-                    <td class="p-1.5 text-right"><button class="btn-3d-gold px-2.5 py-0.5 text-[9px] btn-pro-trade" data-sym="AAPL" data-side="BUY" data-strike="230">Buy Call</button></td>
+                    <td class="p-1.5 text-right"><button class="btn-glass px-2.5 py-0.5 text-[9px] text-paper-bankGreen font-bold btn-pro-trade" data-sym="AAPL" data-side="BUY" data-strike="230">Buy Call</button></td>
                   </tr>
                   <tr>
                     <td class="p-1.5 text-rose-400 font-bold">PUT</td>
@@ -880,7 +1011,7 @@
               <option value="SPY">SPY ($585.00)</option>
             </select>
             <input id="pro-trade-qty" type="number" value="1" min="0.1" step="0.1" class="w-16 bg-slate-800 text-white p-1.5 rounded border border-slate-700 font-mono">
-            <button id="btn-submit-pro-trade" class="btn-3d-gold flex-1 py-1.5 text-xs">
+            <button id="btn-submit-pro-trade" class="btn-glass-primary flex-1 py-1.5 text-xs">
               Execute Market Order
             </button>
           </div>
@@ -941,7 +1072,7 @@
               <br><br>
               <strong>The Modern Way:</strong> trAInsact turns your money into digital dollars for 15 seconds, zips it over open internet rails, and deposits local currency into your recipient's bank. Fast as WhatsApp, fraction of the price.
             </p>
-            <button class="btn-learn-action btn-3d-gold w-full py-2.5 text-xs font-mono" data-action="transfer">
+            <button class="btn-learn-action btn-glass w-full py-2.5 text-xs font-mono" data-action="transfer">
               Try an International Transfer &rarr;
             </button>
           </div>
@@ -957,7 +1088,7 @@
               <br><br>
               A <strong>Digital Dollar (USDC)</strong> is always worth exactly $1 USD, backed 1:1 by real cash and US Treasury bills. Saving even $20 a week protects your hard-earned purchasing power.
             </p>
-            <button class="btn-learn-action w-full py-2.5 bg-paper-bankGreen hover:bg-[#1A5C2E] active:scale-[0.99] text-white font-mono font-bold text-xs rounded-xl transition shadow-xs" data-action="dollar">
+            <button class="btn-learn-action btn-glass w-full py-2.5 text-xs font-mono" data-action="dollar">
               Save in Digital Dollars &rarr;
             </button>
           </div>
@@ -973,7 +1104,7 @@
               <br><br>
               A <strong>Burner Card</strong> is a single-use debit card. The moment your $25 payment is approved, the card permanently burns and expires. Hackers cannot bill you again. Ever.
             </p>
-            <button class="btn-learn-action w-full py-2.5 bg-paper-bankGreen hover:bg-[#1A5C2E] active:scale-[0.99] text-white font-mono font-bold text-xs rounded-xl transition shadow-xs" data-action="burner">
+            <button class="btn-learn-action btn-glass w-full py-2.5 text-xs font-mono" data-action="burner">
               Issue a 1-Time Burner Card &rarr;
             </button>
           </div>
@@ -989,7 +1120,7 @@
               <br><br>
               With <strong>Fractional Shares</strong>, you can put in ₦5,000 ($3.20) and own a slice of Apple or Nvidia. When the company grows, your slice grows at the exact same percentage.
             </p>
-            <button class="btn-learn-action w-full py-2.5 bg-paper-bankGreen hover:bg-[#1A5C2E] active:scale-[0.99] text-white font-mono font-bold text-xs rounded-xl transition shadow-xs" data-action="stocks">
+            <button class="btn-learn-action btn-glass w-full py-2.5 text-xs font-mono" data-action="stocks">
               Explore Simple Baskets &rarr;
             </button>
           </div>
@@ -1100,7 +1231,7 @@
           <button id="btn-cancel-pin" class="flex-1 bg-white hover:bg-paper-sheet border border-paper-border text-paper-inkDark text-xs font-bold py-3 rounded-full transition shadow-xs">
             Dismiss
           </button>
-          <button id="btn-submit-pin" class="btn-3d-gold flex-1 py-3 text-xs">
+          <button id="btn-submit-pin" class="btn-glass-primary flex-1 py-3 text-xs">
             Endorse &amp; Settle
           </button>
         </div>
@@ -1200,7 +1331,7 @@
             <p>Regardless of provider, the AI model has <strong>ZERO execution tools</strong> and <strong>NO signing keys</strong>. It drafts an Action Plan with a 60-second TTL. You must review and affix your biometric/PIN countersign to execute.</p>
           </div>
 
-          <button id="btn-save-ai-config" class="btn-3d-gold w-full py-2.5 text-xs">
+          <button id="btn-save-ai-config" class="btn-glass-primary w-full py-2.5 text-xs">
             Save AI Gateway Preferences
           </button>
           <div id="ai-config-feedback" class="text-[10px] text-paper-bankGreen font-bold text-center hidden"></div>
@@ -1935,7 +2066,7 @@
                   <input id="input-payee-acc" type="text" placeholder="Account Number..." class="flex-1 bg-[#FAF8F1] p-2 text-xs rounded border border-paper-border font-mono">
                   <input id="input-payee-bank" type="text" placeholder="Bank Name..." class="flex-1 bg-[#FAF8F1] p-2 text-xs rounded border border-paper-border font-mono">
                 </div>
-                <button id="btn-add-payee" class="btn-3d-gold w-full py-2 text-xs">
+                <button id="btn-add-payee" class="btn-glass-primary w-full py-2 text-xs">
                   Screen Sanctions &amp; Register Payee
                 </button>
                 <div id="payee-add-error" class="text-rose-600 text-[10px] hidden"></div>
@@ -2005,7 +2136,7 @@
               <p class="text-[10px] text-paper-inkMuted leading-relaxed">
                 Automated job comparing partner transaction statements against internal ledger journal entries.
               </p>
-              <button id="btn-run-recon" class="btn-3d-gold w-full py-2 text-xs">
+              <button id="btn-run-recon" class="btn-glass-primary w-full py-2 text-xs">
                 📊 Run Daily Ledger &amp; Partner Audit
               </button>
               <div id="recon-feedback" class="text-[11px] p-2 bg-white border border-paper-border rounded space-y-1 hidden"></div>
@@ -2311,16 +2442,16 @@
                   </div>
 
                   <div class="space-y-2 pt-1">
-                    <button id="btn-swipe-burner" class="w-full py-3 bg-paper-bankGreen hover:bg-[#1A5C2E] active:scale-[0.99] text-white font-mono font-bold text-xs rounded-xl transition shadow-sm" ${burner.status === 'BURNED' ? 'disabled style="opacity:0.5;"' : ''}>
+                    <button id="btn-swipe-burner" class="btn-glass-primary w-full py-3 text-xs" ${burner.status === 'BURNED' ? 'disabled style="opacity:0.5;"' : ''}>
                       <span>💳 Simulate POS Swipe ($25.00)</span>
                     </button>
-                    <button id="btn-gen-new-burner" class="w-full py-2.5 bg-[#FAF8F1] hover:bg-[#EAF5ED] text-paper-bankGreen border border-paper-bankGreen/40 active:scale-[0.99] font-mono font-bold text-xs rounded-xl transition shadow-xs">
+                    <button id="btn-gen-new-burner" class="btn-glass w-full py-2.5 text-xs">
                       ⚡ Generate New Single-Use Card
                     </button>
                   </div>
                   <div id="burner-swipe-feedback" class="text-[10px] p-2 bg-[#FAF8F1] rounded border border-paper-border hidden"></div>
                 ` : `
-                  <button id="btn-gen-new-burner" class="w-full py-3 bg-paper-bankGreen hover:bg-[#1A5C2E] active:scale-[0.99] text-white font-mono font-bold text-xs rounded-xl transition shadow-sm">
+                  <button id="btn-gen-new-burner" class="btn-glass-primary w-full py-3 text-xs">
                     ⚡ Issue 1-Time Burner ATM Card ($100 Limit)
                   </button>
                 `}
@@ -2433,12 +2564,12 @@
                   <select id="sim-subwallet-select" class="w-full bg-white p-2 rounded border border-paper-border font-bold text-xs text-paper-bankGreen">
                     <option value="NGN">🇳🇬 Local NGN Balance (₦500,000.00)</option>
                     <option value="USDC">💵 Vault USDC Balance (Dollar Specie)</option>
-                    <option value="BTC">₿ Core Bitcoin Vault (Sovereign)</option>
+                    <option value="BTC">₿ Core Bitcoin Vault (Self-Custody)</option>
                   </select>
                   <span class="text-[9px] text-paper-inkMuted block">NFC transactions automatically draw from this selected asset sub-wallet.</span>
                 </div>
 
-                <button id="btn-sim-nfc-tap" class="w-full py-3 bg-[#12381E] hover:bg-[#1A4D2B] active:scale-[0.99] text-white font-mono font-bold text-xs rounded-xl transition shadow-sm">
+                <button id="btn-sim-nfc-tap" class="btn-glass-dark w-full py-3 text-xs">
                   <span>📱 Simulate Apple/Google Pay NFC Tap ($15.00)</span>
                 </button>
                 <div id="sim-nfc-feedback" class="text-[10px] p-2 bg-[#FAF8F1] rounded border border-paper-border hidden"></div>
@@ -2497,7 +2628,7 @@
                   </div>
                 </div>
 
-                <button id="btn-toggle-trad-freeze" class="w-full ${trad.status === 'ACTIVE' ? 'bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200' : 'bg-paper-bankGreen text-white hover:bg-[#1A5C2E]'} py-2.5 rounded-xl font-bold text-xs transition">
+                <button id="btn-toggle-trad-freeze" class="w-full ${trad.status === 'ACTIVE' ? 'bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200' : 'btn-glass-primary'} py-2.5 rounded-xl font-bold text-xs transition">
                   ${trad.status === 'ACTIVE' ? '🔒 Freeze This Card' : '🔓 Unfreeze Card'}
                 </button>
               </div>

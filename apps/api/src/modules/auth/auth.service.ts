@@ -14,7 +14,11 @@ import { db } from '../../db/store.ts';
 const SALT_LENGTH = 16;
 const KEY_LENGTH = 64;
 const MAX_FAILED_ATTEMPTS = 5;
-const LOCKOUT_DURATION_MS = 15 * 60 * 1000; // 15 minutes lockout
+const BASE_LOCKOUT_DURATIONS_MS = [
+  5 * 60 * 1000,   // Tier 1 lockout: 5 minutes
+  15 * 60 * 1000,  // Tier 2 lockout: 15 minutes
+  60 * 60 * 1000   // Tier 3+ lockout: 60 minutes
+];
 const STEP_UP_THRESHOLD_MINOR_NGN = 50_000_000n; // ₦500,000 threshold for step-up check
 
 export function hashPin(pin: string, saltHex?: string): { hash: string; salt: string } {
@@ -168,6 +172,7 @@ export class AuthService {
     if (isValid) {
       // Reset failed counter on success
       user.failedPinAttempts = 0;
+      user.lockoutLevel = 0;
       db.users.set(userId, user);
       return { verified: true };
     }
@@ -175,11 +180,17 @@ export class AuthService {
     // Record failure
     user.failedPinAttempts = (user.failedPinAttempts || 0) + 1;
     if (user.failedPinAttempts >= MAX_FAILED_ATTEMPTS) {
-      user.lockedUntil = new Date(Date.now() + LOCKOUT_DURATION_MS).toISOString();
+      const currentLevel = (user.lockoutLevel || 0) + 1;
+      user.lockoutLevel = currentLevel;
+      const durationIndex = Math.min(currentLevel - 1, BASE_LOCKOUT_DURATIONS_MS.length - 1);
+      const lockoutMs = BASE_LOCKOUT_DURATIONS_MS[durationIndex];
+      const lockoutMins = Math.round(lockoutMs / 60000);
+
+      user.lockedUntil = new Date(Date.now() + lockoutMs).toISOString();
       db.users.set(userId, user);
       return {
         verified: false,
-        error: 'Account locked due to 5 consecutive failed authorization attempts. Locked for 15 minutes.'
+        error: `Account locked due to 5 consecutive failed authorization attempts. Exponential backoff Tier ${currentLevel}: Locked for ${lockoutMins} minutes.`
       };
     }
 

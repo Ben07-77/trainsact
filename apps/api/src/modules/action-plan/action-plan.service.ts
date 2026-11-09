@@ -18,6 +18,7 @@ import { db } from '../../db/store.ts';
 
 export interface CreateActionPlanInput {
   userId: string;
+  deviceKeyId?: string;
   intent: 'BUY_CRYPTO' | 'DOLLAR_SAVINGS' | 'INTERNATIONAL_PAYOUT' | 'DEPOSIT' | 'WITHDRAW';
   title: string;
   summary: string;
@@ -62,12 +63,14 @@ export class ActionPlanService {
       screenedAt: now.toISOString(),
       policyVersion: 'v2.0-travel-rule',
       sanctionsMatch: false,
-      tierLimitAllowed: true
+      tierLimitAllowed: true,
+      screeningReference: `scr_${randomUUID().slice(0, 8)}`
     };
 
     const payload: ActionPlanPayload = {
       id: planId,
       userId: input.userId,
+      deviceKeyId: input.deviceKeyId,
       intent: input.intent,
       title: input.title,
       summary: input.summary,

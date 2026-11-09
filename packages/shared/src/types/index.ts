@@ -29,6 +29,7 @@ export interface User {
   pinHash?: string;
   deviceKeys?: DeviceKey[];
   failedPinAttempts?: number;
+  lockoutLevel?: number; // Tracks exponential backoff tier (1=5m, 2=15m, 3+=60m)
   lockedUntil?: string | null;
   createdAt: string;
   updatedAt: string;
@@ -51,6 +52,7 @@ export interface ClientPlanAuthorization {
   deviceKeyId: string;
   clientSignature: string;
   pinProof?: string;
+  stepUpApproved?: boolean;
 }
 
 export interface SecurityLockout {
@@ -218,11 +220,13 @@ export interface ComplianceDecisionRecord {
   policyVersion: string;
   sanctionsMatch: boolean;
   tierLimitAllowed: boolean;
+  screeningReference?: string;
 }
 
 export interface ActionPlanPayload {
   id: string;
   userId: string;
+  deviceKeyId?: string;
   intent: 'BUY_CRYPTO' | 'DOLLAR_SAVINGS' | 'INTERNATIONAL_PAYOUT' | 'DEPOSIT' | 'WITHDRAW';
   title: string;
   summary: string;

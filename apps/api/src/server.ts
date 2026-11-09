@@ -290,13 +290,34 @@ export function createApiServer() {
           return;
         }
 
-        // Verify Device Enclave Signature if present
-        if (clientAuth) {
+        // Verify Device Enclave / WebAuthn Signature
+        if (user.deviceKeys && user.deviceKeys.length > 0) {
+          if (!clientAuth || !clientAuth.clientSignature || !clientAuth.deviceKeyId) {
+            sendJson(res, 401, { error: 'Device-bound confirmation required: device key signature missing' });
+            return;
+          }
           const enclaveCheck = authService.verifyDeviceKeyAuthorization(userId, plan.planHash, clientAuth);
           if (!enclaveCheck.authorized) {
             sendJson(res, 401, { error: enclaveCheck.reason || 'Device key authorization failed' });
             return;
           }
+        } else if (clientAuth && clientAuth.clientSignature) {
+          const enclaveCheck = authService.verifyDeviceKeyAuthorization(userId, plan.planHash, clientAuth);
+          if (!enclaveCheck.authorized) {
+            sendJson(res, 401, { error: enclaveCheck.reason || 'Device key authorization failed' });
+            return;
+          }
+        }
+
+        // High-Value Step-Up Security Check
+        const stepUp = authService.checkStepUpRequirement(plan.fromAmountMinor, plan.fromCurrency);
+        if (stepUp.required && !body.stepUpApproved && !clientAuth?.stepUpApproved) {
+          sendJson(res, 403, {
+            error: stepUp.reason || 'Step-up authentication required for high-value transaction',
+            stepUpRequired: true,
+            thresholdMinor: stepUp.thresholdMinor.toString()
+          });
+          return;
         }
 
         const validation = actionPlanService.validatePlanForExecution(plan);
