@@ -7,6 +7,7 @@ import type {
   CurrencyCode
 } from '../../../../../packages/shared/src/types/index.ts';
 import { db } from '../../db/store.ts';
+import { authService } from '../auth/auth.service.ts';
 import { ledgerService } from '../ledger/ledger.service.ts';
 import { complianceService } from '../compliance/compliance.service.ts';
 import { taxService } from '../tax/tax.service.ts';
@@ -170,34 +171,37 @@ export class MarketService {
   }
 
   /**
-   * Curated Investment Baskets for Simple Mode
+   * Curated Simulated Baskets (Gate 0 Scope Freeze compliant: labelled Illustrative (simulated) with full risk list)
    */
   getSimpleBaskets() {
     return [
       {
         id: 'basket_tech_titans',
-        name: 'US Tech Titans Basket',
-        description: 'Instant fractional ownership in Apple, NVIDIA, and Microsoft.',
+        name: 'US Tech Index Basket (Simulated)',
+        description: 'Illustrative (simulated) fractional basket exposure to major US technology equities. Market value fluctuates daily.',
         riskScore: 3,
-        historicalReturn1y: '+32.4%',
+        historicalReturn1y: 'Illustrative (simulated) — variable market return',
+        risks: ['Market volatility risk', 'Counterparty & custodian risk', 'Liquidity risk'],
         allocation: [{ symbol: 'AAPL', weight: 35 }, { symbol: 'NVDA', weight: 40 }, { symbol: 'TSLA', weight: 25 }],
         minimumAmountUsd: 10
       },
       {
         id: 'basket_inflation_shield',
-        name: 'Global Inflation Shield',
-        description: 'Earn 5.0% APY on audited US Dollar stablecoins backed by short-term US Treasury Bills.',
+        name: 'Digital USD Reserve (Simulated)',
+        description: 'Illustrative (simulated): Digital US Dollar (USDC) liquidity reserve. Variable rate, never guaranteed. Carries counterparty, de-peg, and liquidity risks.',
         riskScore: 1,
-        historicalReturn1y: '+5.0% APY',
+        historicalReturn1y: 'Illustrative (simulated) — variable (not guaranteed)',
+        risks: ['Counterparty risk', 'Stablecoin de-peg risk', 'Liquidity & redemption risk'],
         allocation: [{ symbol: 'USDC', weight: 100 }],
         minimumAmountUsd: 5
       },
       {
         id: 'basket_core_crypto',
-        name: 'Digital Gold & Blue-Chips',
-        description: 'Automated weekly Dollar-Cost Averaging (DCA) into Bitcoin and Ethereum.',
+        name: 'Core Digital Asset DCA (Simulated)',
+        description: 'Illustrative (simulated) recurring Bitcoin and Ethereum allocation. High volatility; capital is at risk.',
         riskScore: 4,
-        historicalReturn1y: '+84.2%',
+        historicalReturn1y: 'Illustrative (simulated) — high volatility',
+        risks: ['Extreme volatility risk', 'Counterparty & custody risk', 'Liquidity risk'],
         allocation: [{ symbol: 'BTC', weight: 70 }, { symbol: 'ETH', weight: 30 }],
         minimumAmountUsd: 10
       }
@@ -205,7 +209,7 @@ export class MarketService {
   }
 
   /**
-   * Places and fills an order in the market (Shares or Options)
+   * Places and fills an order in the market (Shares or Options — LABS simulated)
    */
   async placeOrder(input: {
     userId: string;
@@ -217,7 +221,7 @@ export class MarketService {
     limitPriceMinor?: bigint;
     currency?: CurrencyCode;
   }): Promise<MarketOrder> {
-    const user = db.users.get(input.userId);
+    const user = await authService.getUserById(input.userId);
     if (!user) throw new Error('User not found');
 
     const quote = this.getQuote(input.symbol);
@@ -231,19 +235,17 @@ export class MarketService {
     const totalAmountMinor = priceMinor * BigInt(Math.round(input.quantity * 100)) / 100n;
     const currency: CurrencyCode = input.currency || 'USD';
 
-    // Verify User Balance
-    const userCashAccount = ledgerService.getUserAccount(input.userId, currency);
-    const balance = ledgerService.getAccountBalance(userCashAccount.id);
+    const userCashAccount = await ledgerService.getUserAccount(input.userId, currency);
+    const balance = await ledgerService.getAccountBalance(userCashAccount.id);
 
     if (input.side === 'BUY' && balance.balanceMinor < totalAmountMinor) {
       throw new Error(`Insufficient funds: Order requires ${totalAmountMinor} ${currency}, available balance is ${balance.balanceMinor} ${currency}`);
     }
 
     const orderId = `ord_${Date.now()}_${randomUUID().slice(0, 6)}`;
-    const brokerSettlement = ledgerService.getSystemAccount('SETTLEMENT', currency);
+    const brokerSettlement = await ledgerService.getSystemAccount('SETTLEMENT', currency);
 
-    // Record Double-Entry Trade Settlement
-    ledgerService.postTransaction({
+    await ledgerService.postTransaction({
       idempotencyKey: `trade_${orderId}`,
       reference: `MKT-${input.symbol}-${input.side}`,
       description: `${input.side} ${input.quantity} ${input.symbol} at ${priceMinor} ${currency}`,
@@ -256,11 +258,10 @@ export class MarketService {
       ]
     });
 
-    // Record or close Tax Lot for Capital Gains Accounting
     if (input.side === 'BUY') {
-      taxService.recordAcquisition(input.userId, input.symbol, input.quantity.toString(), priceMinor, currency);
+      await taxService.recordAcquisition(input.userId, input.symbol, input.quantity.toString(), priceMinor, currency);
     } else {
-      taxService.recordDisposal(input.userId, input.symbol, input.quantity.toString(), priceMinor, currency, input.assetType === 'US_STOCK');
+      await taxService.recordDisposal(input.userId, input.symbol, input.quantity.toString(), priceMinor, currency, input.assetType === 'US_STOCK');
     }
 
     const order: MarketOrder = {
@@ -280,7 +281,7 @@ export class MarketService {
 
     db.marketOrders.set(orderId, order);
 
-    complianceService.recordAudit('USER', input.userId, 'MARKET_ORDER_FILLED', 'MARKET_ORDER', orderId, {
+    await complianceService.recordAudit('USER', input.userId, 'MARKET_ORDER_FILLED', 'MARKET_ORDER', orderId, {
       symbol: input.symbol,
       side: input.side,
       totalAmountMinor: totalAmountMinor.toString(),

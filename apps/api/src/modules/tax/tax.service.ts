@@ -10,15 +10,29 @@ import { complianceService } from '../compliance/compliance.service.ts';
 
 export class TaxService {
   /**
+   * Multiplies an integer minor-unit price by a decimal string quantity using exact BigInt arithmetic.
+   */
+  private multiplyMinorByQuantity(priceMinor: bigint, quantityStr: string): bigint {
+    const trimmed = quantityStr.trim();
+    if (!/^\d+(?:\.\d+)?$/.test(trimmed)) {
+      throw new Error(`Invalid quantity format: ${quantityStr}`);
+    }
+    const [wholeStr, fracStr = ''] = trimmed.split('.');
+    const scale = 10n ** BigInt(fracStr.length);
+    const scaledQty = BigInt(`${wholeStr}${fracStr}`);
+    return (priceMinor * scaledQty) / scale;
+  }
+
+  /**
    * Records purchase of an asset creating an open Tax Lot for FIFO/HIFO cost basis tracking
    */
-  recordAcquisition(
+  async recordAcquisition(
     userId: string,
     assetSymbol: string,
     quantityUnits: string,
     acquisitionPriceMinor: bigint,
     currency: CurrencyCode = 'USD'
-  ): TaxLot {
+  ): Promise<TaxLot> {
     const lotId = `lot_${Date.now()}_${randomUUID().slice(0, 6)}`;
     const lot: TaxLot = {
       id: lotId,
@@ -33,7 +47,7 @@ export class TaxService {
 
     db.taxLots.set(lotId, lot);
 
-    complianceService.recordAudit('SYSTEM', 'tax_engine', 'TAX_LOT_ACQUIRED', 'TAX_LOT', lotId, {
+    await complianceService.recordAudit('SYSTEM', 'tax_engine', 'TAX_LOT_ACQUIRED', 'TAX_LOT', lotId, {
       userId,
       assetSymbol,
       quantityUnits,
@@ -47,16 +61,15 @@ export class TaxService {
    * Records sale / disposal of an asset, matching open lots via FIFO (First-In, First-Out)
    * Calculates realized gains/losses, holding period, and W-8BEN US stock withholding tax.
    */
-  recordDisposal(
+  async recordDisposal(
     userId: string,
     assetSymbol: string,
     quantityDisposed: string,
     disposalPriceMinor: bigint,
     currency: CurrencyCode = 'USD',
     isUsStock = false
-  ): TaxDisposalEvent {
+  ): Promise<TaxDisposalEvent> {
     const symbol = assetSymbol.toUpperCase();
-    const qty = parseFloat(quantityDisposed);
 
     // Find open lots for this user and symbol (sorted by acquisition date for FIFO)
     const openLots = Array.from(db.taxLots.values())
@@ -68,16 +81,16 @@ export class TaxService {
 
     if (openLots.length > 0) {
       const primaryLot = openLots[0];
-      costBasisMinor = primaryLot.acquisitionPriceMinor * BigInt(Math.round(qty * 100)) / 100n;
+      costBasisMinor = this.multiplyMinorByQuantity(primaryLot.acquisitionPriceMinor, quantityDisposed);
       acquisitionDate = new Date(primaryLot.acquisitionDate);
       primaryLot.status = 'CLOSED';
       db.taxLots.set(primaryLot.id, primaryLot);
     } else {
       // Estimated fallback cost basis if historical lot not present
-      costBasisMinor = disposalPriceMinor * 90n / 100n;
+      costBasisMinor = (this.multiplyMinorByQuantity(disposalPriceMinor, quantityDisposed) * 90n) / 100n;
     }
 
-    const proceedsMinor = disposalPriceMinor * BigInt(Math.round(qty * 100)) / 100n;
+    const proceedsMinor = this.multiplyMinorByQuantity(disposalPriceMinor, quantityDisposed);
     const realizedGainLossMinor = proceedsMinor - costBasisMinor;
 
     const disposalDate = new Date();
@@ -109,7 +122,7 @@ export class TaxService {
 
     db.taxDisposals.push(event);
 
-    complianceService.recordAudit('SYSTEM', 'tax_engine', 'CAPITAL_DISPOSAL_RECORDED', 'TAX_EVENT', eventId, {
+    await complianceService.recordAudit('SYSTEM', 'tax_engine', 'CAPITAL_DISPOSAL_RECORDED', 'TAX_EVENT', eventId, {
       userId,
       assetSymbol: symbol,
       realizedGainLossMinor: realizedGainLossMinor.toString(),

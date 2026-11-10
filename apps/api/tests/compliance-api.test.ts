@@ -1,15 +1,17 @@
+import './test-env.ts';
 import { test, describe, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApiServer } from '../src/server.ts';
 import { db } from '../src/db/store.ts';
+import { generateDeviceKeyPair, signPlanWithDeviceKey } from '../../../packages/shared/src/crypto.ts';
 import type { Server } from 'node:http';
 
-describe('Compliance Hooks, Tiered Limits & End-to-End API Flow', () => {
+describe('Compliance Hooks, Tiered Limits & End-to-End API Flow (PostgreSQL + Device Key)', () => {
   let server: Server;
   let baseUrl: string;
 
   beforeEach(async () => {
-    db.clear();
+    await db.clear();
     server = createApiServer();
     await new Promise<void>((resolve) => {
       server.listen(0, () => {
@@ -27,7 +29,9 @@ describe('Compliance Hooks, Tiered Limits & End-to-End API Flow', () => {
   });
 
   test('enforces Tier 1 limits, blocks over-limit transactions, and permits upon Tier 2 upgrade', async () => {
-    // 1. Register user (default Tier 1)
+    const deviceKeys = generateDeviceKeyPair();
+
+    // 1. Register user with registered device enclave key (default Tier 1)
     const regRes = await fetch(`${baseUrl}/api/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -35,11 +39,13 @@ describe('Compliance Hooks, Tiered Limits & End-to-End API Flow', () => {
         email: 'limit.test@example.com',
         phone: '+2348011112222',
         fullName: 'Kolawole Sanwo',
-        pin: '1234'
+        pin: '1234',
+        initialDevicePublicKey: deviceKeys.publicKey
       })
     });
     const { user } = await regRes.json();
     assert.equal(user.kycTier, 1);
+    const deviceKeyId = user.deviceKeys[0].id;
 
     // 2. Fund user with ₦500,000
     await fetch(`${baseUrl}/api/deposit/mock`, {
@@ -47,7 +53,7 @@ describe('Compliance Hooks, Tiered Limits & End-to-End API Flow', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         userId: user.id,
-        amountMinor: '50000000', // ₦500,000
+        amountMinor: '50000000',
         currency: 'NGN'
       })
     });
@@ -64,15 +70,22 @@ describe('Compliance Hooks, Tiered Limits & End-to-End API Flow', () => {
     const chatData = await chatRes.json();
     assert.ok(chatData.actionPlan);
     const planId = chatData.actionPlan.planId;
+    const planHash = chatData.actionPlan.planHash;
 
-    // 4. Attempt to confirm -> MUST be blocked by compliance limits
+    // 4. Confirm with device key signature -> MUST be blocked by Tier 1 compliance limits
     const confirmRes = await fetch(`${baseUrl}/api/action-plans/confirm`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         userId: user.id,
         planId,
-        pin: '1234'
+        pin: '1234',
+        clientAuth: {
+          planId,
+          planHash,
+          deviceKeyId,
+          clientSignature: signPlanWithDeviceKey(planHash, deviceKeys.privateKey)
+        }
       })
     });
 
@@ -94,7 +107,7 @@ describe('Compliance Hooks, Tiered Limits & End-to-End API Flow', () => {
     const kycData = await kycRes.json();
     assert.equal(kycData.user.kycTier, 2);
 
-    // 6. Generate fresh plan and confirm -> now succeeds!
+    // 6. Generate fresh plan and confirm with device key -> now succeeds!
     const chatRes2 = await fetch(`${baseUrl}/api/agent/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -104,14 +117,22 @@ describe('Compliance Hooks, Tiered Limits & End-to-End API Flow', () => {
       })
     });
     const chatData2 = await chatRes2.json();
+    const planId2 = chatData2.actionPlan.planId;
+    const planHash2 = chatData2.actionPlan.planHash;
 
     const confirmRes2 = await fetch(`${baseUrl}/api/action-plans/confirm`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         userId: user.id,
-        planId: chatData2.actionPlan.planId,
-        pin: '1234'
+        planId: planId2,
+        pin: '1234',
+        clientAuth: {
+          planId: planId2,
+          planHash: planHash2,
+          deviceKeyId,
+          clientSignature: signPlanWithDeviceKey(planHash2, deviceKeys.privateKey)
+        }
       })
     });
 
@@ -122,7 +143,9 @@ describe('Compliance Hooks, Tiered Limits & End-to-End API Flow', () => {
     assert.ok(successData.updatedBalances.USDC.includes('131.'));
   });
 
-  test('end-to-end flow: registration, AI guide, plan confirmation, and audit logs', async () => {
+  test('end-to-end flow: registration, AI guide, device-key plan confirmation, and audit logs', async () => {
+    const deviceKeys = generateDeviceKeyPair();
+
     // 1. Register
     const regRes = await fetch(`${baseUrl}/api/auth/register`, {
       method: 'POST',
@@ -131,10 +154,12 @@ describe('Compliance Hooks, Tiered Limits & End-to-End API Flow', () => {
         email: 'e2e.flow@example.com',
         phone: '+2348099887766',
         fullName: 'Folake Adeyemi',
-        pin: '4321'
+        pin: '4321',
+        initialDevicePublicKey: deviceKeys.publicKey
       })
     });
     const { user } = await regRes.json();
+    const deviceKeyId = user.deviceKeys[0].id;
 
     // 2. Deposit ₦30,000 (within Tier 1 limits)
     await fetch(`${baseUrl}/api/deposit/mock`, {
@@ -142,7 +167,7 @@ describe('Compliance Hooks, Tiered Limits & End-to-End API Flow', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         userId: user.id,
-        amountMinor: '3000000', // ₦30,000
+        amountMinor: '3000000',
         currency: 'NGN'
       })
     });
@@ -171,6 +196,8 @@ describe('Compliance Hooks, Tiered Limits & End-to-End API Flow', () => {
     });
     const planData = await planRes.json();
     assert.ok(planData.actionPlan);
+    const planId = planData.actionPlan.planId;
+    const planHash = planData.actionPlan.planHash;
 
     // 5. Attempt confirm with wrong PIN -> fails
     const badPinRes = await fetch(`${baseUrl}/api/action-plans/confirm`, {
@@ -178,30 +205,42 @@ describe('Compliance Hooks, Tiered Limits & End-to-End API Flow', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         userId: user.id,
-        planId: planData.actionPlan.planId,
-        pin: '9999'
+        planId,
+        pin: '9999',
+        clientAuth: {
+          planId,
+          planHash,
+          deviceKeyId,
+          clientSignature: signPlanWithDeviceKey(planHash, deviceKeys.privateKey)
+        }
       })
     });
     assert.equal(badPinRes.status, 401);
 
-    // 6. Confirm with correct PIN
+    // 6. Confirm with correct PIN + valid device-key signature
     const goodConfirmRes = await fetch(`${baseUrl}/api/action-plans/confirm`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         userId: user.id,
-        planId: planData.actionPlan.planId,
-        pin: '4321'
+        planId,
+        pin: '4321',
+        clientAuth: {
+          planId,
+          planHash,
+          deviceKeyId,
+          clientSignature: signPlanWithDeviceKey(planHash, deviceKeys.privateKey)
+        }
       })
     });
     assert.equal(goodConfirmRes.status, 200);
 
-    // 7. Verify ledger transactions endpoint returns record
+    // 7. Verify ledger transactions endpoint returns record from PostgreSQL
     const txRes = await fetch(`${baseUrl}/api/transactions?userId=${user.id}`);
     const { transactions } = await txRes.json();
     assert.ok(transactions.length >= 2);
 
-    // 8. Verify audit logs
+    // 8. Verify audit logs persisted in PostgreSQL
     const auditRes = await fetch(`${baseUrl}/api/audit-logs`);
     const { logs } = await auditRes.json();
     assert.ok(logs.length >= 4);

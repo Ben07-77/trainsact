@@ -9,7 +9,8 @@ import type {
   StepUpRequirement
 } from '../../../../../packages/shared/src/types/index.ts';
 import { verifyDeviceKeySignature } from '../../../../../packages/shared/src/crypto.ts';
-import { db } from '../../db/store.ts';
+import { getDb } from '../../db/kysely.ts';
+import { getStepUpThresholdMinor } from '../../config/features.ts';
 
 const SALT_LENGTH = 16;
 const KEY_LENGTH = 64;
@@ -19,7 +20,6 @@ const BASE_LOCKOUT_DURATIONS_MS = [
   15 * 60 * 1000,  // Tier 2 lockout: 15 minutes
   60 * 60 * 1000   // Tier 3+ lockout: 60 minutes
 ];
-const STEP_UP_THRESHOLD_MINOR_NGN = 50_000_000n; // ₦500,000 threshold for step-up check
 
 export function hashPin(pin: string, saltHex?: string): { hash: string; salt: string } {
   const salt = saltHex || randomBytes(SALT_LENGTH).toString('hex');
@@ -49,91 +49,172 @@ export interface RegisterUserInput {
   pin: string;
   riskProfile?: RiskProfile;
   initialDevicePublicKey?: string;
+  deviceAlgorithm?: 'ED25519' | 'ECDSA_P256';
   deviceName?: string;
 }
 
 export class AuthService {
-  createUser(input: RegisterUserInput): User {
+  private async hydrateUser(userRow: any): Promise<User> {
+    const db = await getDb();
+    const keyRows = await db
+      .selectFrom('device_keys')
+      .selectAll()
+      .where('user_id', '=', userRow.id)
+      .orderBy('created_at', 'asc')
+      .execute();
+
+    return {
+      id: userRow.id,
+      email: userRow.email,
+      phone: userRow.phone,
+      fullName: userRow.full_name,
+      country: userRow.country,
+      kycTier: userRow.kyc_tier as KycTier,
+      kycStatus: userRow.kyc_status as KycStatus,
+      riskProfile: userRow.risk_profile as RiskProfile,
+      pinHash: userRow.pin_hash,
+      deviceKeys: keyRows.map((k) => ({
+        id: k.id,
+        userId: k.user_id,
+        publicKey: k.public_key,
+        algorithm: (k.algorithm as 'ED25519' | 'ECDSA_P256') || 'ED25519',
+        deviceName: k.device_name,
+        createdAt: new Date(k.created_at).toISOString(),
+        lastUsedAt: new Date(k.last_used_at).toISOString()
+      })),
+      failedPinAttempts: Number(userRow.failed_pin_attempts || 0),
+      lockoutLevel: Number(userRow.lockout_level || 0),
+      lockedUntil: userRow.locked_until ? new Date(userRow.locked_until).toISOString() : null,
+      createdAt: new Date(userRow.created_at).toISOString(),
+      updatedAt: new Date(userRow.updated_at).toISOString()
+    };
+  }
+
+  async createUser(input: RegisterUserInput): Promise<User> {
+    const db = await getDb();
     const normalizedEmail = input.email.toLowerCase().trim();
-    if (db.usersByEmail.has(normalizedEmail)) {
+
+    const existing = await db
+      .selectFrom('users')
+      .select('id')
+      .where('email', '=', normalizedEmail)
+      .executeTakeFirst();
+
+    if (existing) {
       throw new Error(`User with email ${normalizedEmail} already exists`);
     }
 
     const userId = `usr_${Date.now()}_${randomBytes(4).toString('hex')}`;
     const { hash, salt } = hashPin(input.pin);
+    const now = new Date().toISOString();
 
-    const initialDeviceKeys: DeviceKey[] = [];
-    if (input.initialDevicePublicKey) {
-      initialDeviceKeys.push({
-        id: `dev_${Date.now()}_${randomBytes(3).toString('hex')}`,
-        userId,
-        publicKey: input.initialDevicePublicKey,
-        algorithm: 'ED25519',
-        deviceName: input.deviceName || 'Primary Mobile Device (Enclave)',
-        createdAt: new Date().toISOString(),
-        lastUsedAt: new Date().toISOString()
-      });
-    }
+    await db.transaction().execute(async (trx) => {
+      await trx
+        .insertInto('users')
+        .values({
+          id: userId,
+          email: normalizedEmail,
+          phone: input.phone.trim(),
+          full_name: input.fullName.trim(),
+          country: input.country || 'NG',
+          kyc_tier: 1,
+          kyc_status: 'VERIFIED',
+          risk_profile: input.riskProfile || 'MODERATE',
+          pin_hash: `${salt}:${hash}`,
+          failed_pin_attempts: 0,
+          lockout_level: 0,
+          locked_until: null,
+          created_at: now,
+          updated_at: now
+        })
+        .execute();
 
-    const user: User = {
-      id: userId,
-      email: normalizedEmail,
-      phone: input.phone.trim(),
-      fullName: input.fullName.trim(),
-      country: input.country || 'NG',
-      kycTier: 1, // Tier 1 (Basic / Phone verified) default on signup
-      kycStatus: 'VERIFIED',
-      riskProfile: input.riskProfile || 'MODERATE',
-      pinHash: `${salt}:${hash}`,
-      deviceKeys: initialDeviceKeys,
-      failedPinAttempts: 0,
-      lockedUntil: null,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    };
+      if (input.initialDevicePublicKey) {
+        const keyId = `dev_${Date.now()}_${randomBytes(3).toString('hex')}`;
+        await trx
+          .insertInto('device_keys')
+          .values({
+            id: keyId,
+            user_id: userId,
+            public_key: input.initialDevicePublicKey,
+            algorithm: input.deviceAlgorithm || 'ED25519',
+            device_name: input.deviceName || 'Primary Mobile Device (Enclave)',
+            created_at: now,
+            last_used_at: now
+          })
+          .execute();
+      }
+    });
 
-    db.users.set(userId, user);
-    db.usersByEmail.set(normalizedEmail, userId);
-
+    const user = await this.getUserById(userId);
+    if (!user) throw new Error('Failed to retrieve created user');
     return user;
   }
 
-  getUserById(userId: string): User | undefined {
-    return db.users.get(userId);
+  async getUserById(userId: string): Promise<User | undefined> {
+    const db = await getDb();
+    const row = await db
+      .selectFrom('users')
+      .selectAll()
+      .where('id', '=', userId)
+      .executeTakeFirst();
+    if (!row) return undefined;
+    return this.hydrateUser(row);
   }
 
-  getUserByEmail(email: string): User | undefined {
-    const userId = db.usersByEmail.get(email.toLowerCase().trim());
-    if (!userId) return undefined;
-    return db.users.get(userId);
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const db = await getDb();
+    const row = await db
+      .selectFrom('users')
+      .selectAll()
+      .where('email', '=', email.toLowerCase().trim())
+      .executeTakeFirst();
+    if (!row) return undefined;
+    return this.hydrateUser(row);
   }
 
-  registerDeviceKey(userId: string, publicKeyPem: string, deviceName = 'Mobile Device Enclave'): DeviceKey {
-    const user = db.users.get(userId);
-    if (!user) throw new Error(`User ${userId} not found`);
+  async registerDeviceKey(
+    userId: string,
+    publicKeyPemOrJwk: string,
+    deviceName = 'Mobile Device Enclave',
+    algorithm: 'ED25519' | 'ECDSA_P256' = 'ED25519'
+  ): Promise<DeviceKey> {
+    const db = await getDb();
+    const userRow = await db
+      .selectFrom('users')
+      .select('id')
+      .where('id', '=', userId)
+      .executeTakeFirst();
+    if (!userRow) throw new Error(`User ${userId} not found`);
 
-    if (!user.deviceKeys) user.deviceKeys = [];
+    const now = new Date().toISOString();
+    const keyId = `dev_${Date.now()}_${randomBytes(4).toString('hex')}`;
 
-    const deviceKey: DeviceKey = {
-      id: `dev_${Date.now()}_${randomBytes(4).toString('hex')}`,
+    await db
+      .insertInto('device_keys')
+      .values({
+        id: keyId,
+        user_id: userId,
+        public_key: publicKeyPemOrJwk,
+        algorithm,
+        device_name: deviceName,
+        created_at: now,
+        last_used_at: now
+      })
+      .execute();
+
+    return {
+      id: keyId,
       userId,
-      publicKey: publicKeyPem,
-      algorithm: 'ED25519',
+      publicKey: publicKeyPemOrJwk,
+      algorithm,
       deviceName,
-      createdAt: new Date().toISOString(),
-      lastUsedAt: new Date().toISOString()
+      createdAt: now,
+      lastUsedAt: now
     };
-
-    user.deviceKeys.push(deviceKey);
-    user.updatedAt = new Date().toISOString();
-    db.users.set(userId, user);
-    return deviceKey;
   }
 
-  /**
-   * Checks whether the user is currently locked out from authorization attempts
-   */
-  isUserLockedOut(user: User): { locked: boolean; remainingSeconds?: number } {
+  async isUserLockedOut(user: User): Promise<{ locked: boolean; remainingSeconds?: number }> {
     if (!user.lockedUntil) return { locked: false };
     const lockTime = new Date(user.lockedUntil).getTime();
     const now = Date.now();
@@ -141,22 +222,30 @@ export class AuthService {
       const remainingSeconds = Math.ceil((lockTime - now) / 1000);
       return { locked: true, remainingSeconds };
     }
-    // Lockout has elapsed, reset
-    user.lockedUntil = null;
-    user.failedPinAttempts = 0;
-    db.users.set(user.id, user);
+
+    // Lockout duration has elapsed — persist reset in PostgreSQL
+    const db = await getDb();
+    await db
+      .updateTable('users')
+      .set({
+        locked_until: null,
+        failed_pin_attempts: 0,
+        updated_at: new Date().toISOString()
+      })
+      .where('id', '=', user.id)
+      .execute();
+
     return { locked: false };
   }
 
   /**
-   * Verifies PIN with lockout protection (locks for 15m after 5 failed attempts)
-   * Returns a detailed result object.
+   * Verifies PIN with PostgreSQL-persisted lockout protection (survives process restart).
    */
-  verifyUserPinResult(userId: string, pin: string): { verified: boolean; error?: string } {
-    const user = db.users.get(userId);
+  async verifyUserPinResult(userId: string, pin: string): Promise<{ verified: boolean; error?: string }> {
+    const user = await this.getUserById(userId);
     if (!user || !user.pinHash) return { verified: false, error: 'User not found or PIN not set' };
 
-    const lockoutStatus = this.isUserLockedOut(user);
+    const lockoutStatus = await this.isUserLockedOut(user);
     if (lockoutStatus.locked) {
       return {
         verified: false,
@@ -168,117 +257,159 @@ export class AuthService {
     if (!salt || !storedHash) return { verified: false, error: 'Corrupt PIN credentials' };
 
     const isValid = verifyPin(pin, storedHash, salt);
+    const db = await getDb();
+    const nowIso = new Date().toISOString();
 
     if (isValid) {
-      // Reset failed counter on success
-      user.failedPinAttempts = 0;
-      user.lockoutLevel = 0;
-      db.users.set(userId, user);
+      await db
+        .updateTable('users')
+        .set({
+          failed_pin_attempts: 0,
+          lockout_level: 0,
+          locked_until: null,
+          updated_at: nowIso
+        })
+        .where('id', '=', userId)
+        .execute();
       return { verified: true };
     }
 
-    // Record failure
-    user.failedPinAttempts = (user.failedPinAttempts || 0) + 1;
-    if (user.failedPinAttempts >= MAX_FAILED_ATTEMPTS) {
+    // Persist incremented failure count & exponential backoff tier directly in PostgreSQL
+    const nextFailedAttempts = (user.failedPinAttempts || 0) + 1;
+    if (nextFailedAttempts >= MAX_FAILED_ATTEMPTS) {
       const currentLevel = (user.lockoutLevel || 0) + 1;
-      user.lockoutLevel = currentLevel;
       const durationIndex = Math.min(currentLevel - 1, BASE_LOCKOUT_DURATIONS_MS.length - 1);
       const lockoutMs = BASE_LOCKOUT_DURATIONS_MS[durationIndex];
       const lockoutMins = Math.round(lockoutMs / 60000);
+      const lockedUntil = new Date(Date.now() + lockoutMs).toISOString();
 
-      user.lockedUntil = new Date(Date.now() + lockoutMs).toISOString();
-      db.users.set(userId, user);
+      await db
+        .updateTable('users')
+        .set({
+          failed_pin_attempts: nextFailedAttempts,
+          lockout_level: currentLevel,
+          locked_until: lockedUntil,
+          updated_at: nowIso
+        })
+        .where('id', '=', userId)
+        .execute();
+
       return {
         verified: false,
         error: `Account locked due to 5 consecutive failed authorization attempts. Exponential backoff Tier ${currentLevel}: Locked for ${lockoutMins} minutes.`
       };
     }
 
-    db.users.set(userId, user);
-    const attemptsLeft = MAX_FAILED_ATTEMPTS - user.failedPinAttempts;
+    await db
+      .updateTable('users')
+      .set({
+        failed_pin_attempts: nextFailedAttempts,
+        updated_at: nowIso
+      })
+      .where('id', '=', userId)
+      .execute();
+
+    const attemptsLeft = MAX_FAILED_ATTEMPTS - nextFailedAttempts;
     return {
       verified: false,
       error: `Invalid PIN. ${attemptsLeft} attempt${attemptsLeft === 1 ? '' : 's'} remaining before security lockout.`
     };
   }
 
-  /**
-   * Boolean convenience wrapper for PIN verification
-   */
-  verifyUserPin(userId: string, pin: string): boolean {
-    return this.verifyUserPinResult(userId, pin).verified;
+  async verifyUserPin(userId: string, pin: string): Promise<boolean> {
+    const res = await this.verifyUserPinResult(userId, pin);
+    return res.verified;
   }
 
   /**
    * Verifies dual-factor device-key authorization:
-   * 1. PIN verification (proves user presence / unlocks enclave)
+   * 1. PIN verification (proves user presence / unlocks enclave or WebAuthn key)
    * 2. Device public-key signature verification over the canonical planHash
    */
-  verifyDeviceKeyAuthorization(
+  async verifyDeviceKeyAuthorization(
     userId: string,
     planHash: string,
     clientAuth?: ClientPlanAuthorization,
     pin?: string
-  ): { authorized: boolean; reason?: string } {
-    const user = db.users.get(userId);
+  ): Promise<{ authorized: boolean; reason?: string }> {
+    const user = await this.getUserById(userId);
     if (!user) return { authorized: false, reason: 'User not found' };
 
-    // 1. PIN verification
-    if (pin) {
-      const pinResult = this.verifyUserPinResult(userId, pin);
+    if (pin !== undefined) {
+      const pinResult = await this.verifyUserPinResult(userId, pin);
       if (!pinResult.verified) {
         return { authorized: false, reason: pinResult.error };
       }
     }
 
-    // 2. If client provided a device-key signature, verify against registered device keys
-    if (clientAuth && clientAuth.clientSignature && clientAuth.deviceKeyId) {
-      const deviceKey = user.deviceKeys?.find(k => k.id === clientAuth.deviceKeyId);
-      if (!deviceKey) {
-        return { authorized: false, reason: `Device key ${clientAuth.deviceKeyId} is not registered on this account` };
-      }
-
-      const isSignatureValid = verifyDeviceKeySignature(planHash, clientAuth.clientSignature, deviceKey.publicKey);
-      if (!isSignatureValid) {
-        return { authorized: false, reason: 'Cryptographic signature from device enclave failed verification' };
-      }
-
-      // Update device last used
-      deviceKey.lastUsedAt = new Date().toISOString();
-      db.users.set(userId, user);
+    if (!clientAuth || !clientAuth.clientSignature || !clientAuth.deviceKeyId) {
+      return {
+        authorized: false,
+        reason: 'Device-bound confirmation required: client device-key signature missing'
+      };
     }
+
+    const deviceKey = user.deviceKeys?.find((k) => k.id === clientAuth.deviceKeyId);
+    if (!deviceKey) {
+      return {
+        authorized: false,
+        reason: `Device key ${clientAuth.deviceKeyId} is not registered on this account`
+      };
+    }
+
+    const isSignatureValid = verifyDeviceKeySignature(
+      planHash,
+      clientAuth.clientSignature,
+      deviceKey.publicKey,
+      deviceKey.algorithm
+    );
+    if (!isSignatureValid) {
+      return { authorized: false, reason: 'Cryptographic signature from device enclave failed verification' };
+    }
+
+    const db = await getDb();
+    await db
+      .updateTable('device_keys')
+      .set({ last_used_at: new Date().toISOString() })
+      .where('id', '=', deviceKey.id)
+      .execute();
 
     return { authorized: true };
   }
 
-  /**
-   * Evaluates if a transaction amount requires step-up authentication (e.g. 2FA or biometric approval)
-   */
   checkStepUpRequirement(amountMinor: bigint, currency: string): StepUpRequirement {
-    // Default threshold is ₦500,000 for NGN, or equivalent $350 for USD
-    const isLargeAmount = (currency === 'NGN' && amountMinor >= STEP_UP_THRESHOLD_MINOR_NGN) ||
-      (currency !== 'NGN' && amountMinor >= 35_000n);
+    const thresholdMinor = getStepUpThresholdMinor(currency);
+    const isLargeAmount = amountMinor >= thresholdMinor;
 
     if (isLargeAmount) {
       return {
         required: true,
-        thresholdMinor: STEP_UP_THRESHOLD_MINOR_NGN,
+        thresholdMinor,
         reason: 'Transaction exceeds high-value security threshold. Biometric or 2FA step-up required.'
       };
     }
 
-    return { required: false, thresholdMinor: STEP_UP_THRESHOLD_MINOR_NGN };
+    return { required: false, thresholdMinor };
   }
 
-  updateKycTier(userId: string, tier: KycTier, status: KycStatus): User {
-    const user = db.users.get(userId);
+  async updateKycTier(userId: string, tier: KycTier, status: KycStatus): Promise<User> {
+    const db = await getDb();
+    const user = await this.getUserById(userId);
     if (!user) throw new Error(`User ${userId} not found`);
 
-    user.kycTier = tier;
-    user.kycStatus = status;
-    user.updatedAt = new Date().toISOString();
-    db.users.set(userId, user);
-    return user;
+    await db
+      .updateTable('users')
+      .set({
+        kyc_tier: tier,
+        kyc_status: status,
+        updated_at: new Date().toISOString()
+      })
+      .where('id', '=', userId)
+      .execute();
+
+    const updated = await this.getUserById(userId);
+    if (!updated) throw new Error(`User ${userId} disappeared`);
+    return updated;
   }
 }
 

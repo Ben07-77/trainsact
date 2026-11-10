@@ -1,3 +1,4 @@
+import './test-env.ts';
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { db } from '../src/db/store.ts';
@@ -5,12 +6,12 @@ import { mcpServer } from '../src/mcp/server.ts';
 import { authService } from '../src/modules/auth/auth.service.ts';
 import { ledgerService } from '../src/modules/ledger/ledger.service.ts';
 
-describe('Model Context Protocol (MCP) Server & Scoped Tool Execution', () => {
+describe('Model Context Protocol (MCP) Server & Scoped Tool Execution (PostgreSQL)', () => {
   let userId: string;
 
-  beforeEach(() => {
-    db.clear();
-    const user = authService.createUser({
+  beforeEach(async () => {
+    await db.clear();
+    const user = await authService.createUser({
       email: 'mcp.user@example.com',
       phone: '+2348055556666',
       fullName: 'MCP Protocol Tester',
@@ -18,10 +19,9 @@ describe('Model Context Protocol (MCP) Server & Scoped Tool Execution', () => {
     });
     userId = user.id;
 
-    // Fund NGN account
-    const userNgn = ledgerService.getUserAccount(userId, 'NGN');
-    const settlementNgn = ledgerService.getSystemAccount('SETTLEMENT', 'NGN');
-    ledgerService.postTransaction({
+    const userNgn = await ledgerService.getUserAccount(userId, 'NGN');
+    const settlementNgn = await ledgerService.getSystemAccount('SETTLEMENT', 'NGN');
+    await ledgerService.postTransaction({
       idempotencyKey: 'mcp_fund_ngn',
       reference: 'INIT-MCP',
       description: 'Funding',

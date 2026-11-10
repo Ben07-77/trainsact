@@ -1,3 +1,4 @@
+import './test-env.ts';
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { db } from '../src/db/store.ts';
@@ -5,12 +6,12 @@ import { authService } from '../src/modules/auth/auth.service.ts';
 import { agentService } from '../src/modules/agent/agent.service.ts';
 import { AGENT_TOOLS_DEFINITIONS, agentToolExecutor } from '../src/modules/agent/tools.ts';
 
-describe('AI Agent Service & Money Guide Guardrails', () => {
+describe('AI Agent Service & Money Guide Guardrails (PostgreSQL)', () => {
   let testUserId: string;
 
-  beforeEach(() => {
-    db.clear();
-    const user = authService.createUser({
+  beforeEach(async () => {
+    await db.clear();
+    const user = await authService.createUser({
       email: 'agent.user@example.com',
       phone: '+2348011223344',
       fullName: 'Amina Yusuf',

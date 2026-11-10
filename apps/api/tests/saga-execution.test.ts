@@ -1,25 +1,32 @@
+import './test-env.ts';
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { db } from '../src/db/store.ts';
+import { authService } from '../src/modules/auth/auth.service.ts';
 import { ledgerService } from '../src/modules/ledger/ledger.service.ts';
 import { actionPlanService } from '../src/modules/action-plan/action-plan.service.ts';
 import { sagaEngine } from '../src/modules/execution/saga.engine.ts';
 
-describe('Saga Execution Engine with Compensation Rollback', () => {
-  beforeEach(() => {
-    db.clear();
+describe('Saga Execution Engine with Compensation Rollback (PostgreSQL)', () => {
+  beforeEach(async () => {
+    await db.clear();
   });
 
-  const setupUserAndTreasury = () => {
-    const userId = 'usr_saga_test';
-    const userNgn = ledgerService.getUserAccount(userId, 'NGN');
-    const userUsdc = ledgerService.getUserAccount(userId, 'USDC');
-    const sysSettlementNgn = ledgerService.getSystemAccount('SETTLEMENT', 'NGN');
-    const sysSettlementUsdc = ledgerService.getSystemAccount('SETTLEMENT', 'USDC');
-    const treasuryUsdc = ledgerService.getSystemAccount('TREASURY', 'USDC');
+  const setupUserAndTreasury = async () => {
+    const user = await authService.createUser({
+      email: 'saga.user@example.com',
+      phone: '+2348011223344',
+      fullName: 'Saga Tester',
+      pin: '1234'
+    });
+    const userId = user.id;
+    const userNgn = await ledgerService.getUserAccount(userId, 'NGN');
+    const userUsdc = await ledgerService.getUserAccount(userId, 'USDC');
+    const sysSettlementNgn = await ledgerService.getSystemAccount('SETTLEMENT', 'NGN');
+    const sysSettlementUsdc = await ledgerService.getSystemAccount('SETTLEMENT', 'USDC');
+    const treasuryUsdc = await ledgerService.getSystemAccount('TREASURY', 'USDC');
 
-    // Deposit ₦200,000 into user's NGN account
-    ledgerService.postTransaction({
+    await ledgerService.postTransaction({
       idempotencyKey: 'seed_dep_user_ngn',
       reference: 'SEED-NGN',
       description: 'Initial deposit',
@@ -29,8 +36,7 @@ describe('Saga Execution Engine with Compensation Rollback', () => {
       ]
     });
 
-    // Capitalize Treasury with $10,000 USDC
-    ledgerService.postTransaction({
+    await ledgerService.postTransaction({
       idempotencyKey: 'seed_treasury_usdc',
       reference: 'SEED-USDC',
       description: 'Capitalize treasury',
@@ -44,10 +50,9 @@ describe('Saga Execution Engine with Compensation Rollback', () => {
   };
 
   test('successfully executes multi-step saga: hold funds -> partner rail -> settle asset', async () => {
-    const { userId, userNgn, userUsdc } = setupUserAndTreasury();
+    const { userId, userNgn, userUsdc } = await setupUserAndTreasury();
 
-    // Create Action Plan: ₦200,000 -> $131.25 USDC
-    const plan = actionPlanService.createPlan({
+    const plan = await actionPlanService.createPlan({
       userId,
       intent: 'DOLLAR_SAVINGS',
       title: 'Dollar Savings Allocation',
@@ -87,35 +92,30 @@ describe('Saga Execution Engine with Compensation Rollback', () => {
       risks: []
     });
 
-    // Execute plan via Saga Engine
     const sagaResult = await sagaEngine.executePlan(plan, 'idemp_saga_success');
 
     assert.equal(sagaResult.status, 'COMPLETED');
     assert.equal(sagaResult.stepResults.length, 3);
-    assert.equal(sagaResult.stepResults.every(s => s.status === 'SUCCESS'), true);
+    assert.equal(sagaResult.stepResults.every((s) => s.status === 'SUCCESS'), true);
 
-    // Verify Action Plan is now EXECUTED
-    const updatedPlan = actionPlanService.getPlan(plan.id);
+    const updatedPlan = await actionPlanService.getPlan(plan.id);
     assert.equal(updatedPlan?.status, 'EXECUTED');
 
-    // Verify Balances
-    const ngnBal = ledgerService.getAccountBalance(userNgn.id);
+    const ngnBal = await ledgerService.getAccountBalance(userNgn.id);
     assert.equal(ngnBal.balanceMinor, 0n);
 
-    const usdcBal = ledgerService.getAccountBalance(userUsdc.id);
+    const usdcBal = await ledgerService.getAccountBalance(userUsdc.id);
     assert.equal(usdcBal.balanceMinor, 13_125n);
     assert.equal(usdcBal.formatted, 'USDC 131.25');
 
-    // Verify System Ledger Reconciles
-    const audit = ledgerService.auditReconciliation();
+    const audit = await ledgerService.auditReconciliation();
     assert.equal(audit.reconciled, true);
   });
 
   test('compensates and fully restores user funds when provider step fails', async () => {
-    const { userId, userNgn, userUsdc } = setupUserAndTreasury();
+    const { userId, userNgn, userUsdc } = await setupUserAndTreasury();
 
-    // Create Action Plan with simulated provider rail failure flag
-    const plan = actionPlanService.createPlan({
+    const plan = await actionPlanService.createPlan({
       userId,
       intent: 'BUY_CRYPTO',
       title: 'Failed Purchase Plan',
@@ -155,30 +155,25 @@ describe('Saga Execution Engine with Compensation Rollback', () => {
       risks: []
     });
 
-    // Inject simulated downstream failure flag
     (plan as any)._simulateProviderFailure = true;
 
-    // Execute plan via Saga Engine
     const sagaResult = await sagaEngine.executePlan(plan, 'idemp_saga_failure');
 
     assert.equal(sagaResult.status, 'COMPENSATED');
-    const failedStep = sagaResult.stepResults.find(s => s.status === 'FAILED');
+    const failedStep = sagaResult.stepResults.find((s) => s.status === 'FAILED');
     assert.ok(failedStep);
     assert.match(failedStep.error || '', /connectivity timeout/i);
 
-    // Verify Action Plan is marked FAILED
-    const updatedPlan = actionPlanService.getPlan(plan.id);
+    const updatedPlan = await actionPlanService.getPlan(plan.id);
     assert.equal(updatedPlan?.status, 'FAILED');
 
-    // CRITICAL INVARIANT: User funds must be completely refunded back to NGN wallet!
-    const ngnBal = ledgerService.getAccountBalance(userNgn.id);
+    const ngnBal = await ledgerService.getAccountBalance(userNgn.id);
     assert.equal(ngnBal.balanceMinor, 20_000_000n, 'User funds must be 100% restored after compensation');
 
-    const usdcBal = ledgerService.getAccountBalance(userUsdc.id);
+    const usdcBal = await ledgerService.getAccountBalance(userUsdc.id);
     assert.equal(usdcBal.balanceMinor, 0n, 'User should not have received target asset');
 
-    // Ledger must still reconcile perfectly!
-    const audit = ledgerService.auditReconciliation();
+    const audit = await ledgerService.auditReconciliation();
     assert.equal(audit.reconciled, true);
   });
 });

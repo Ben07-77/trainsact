@@ -1,11 +1,11 @@
-import { randomUUID, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import type {
   VirtualCard,
   CardType,
-  CardStatus,
   CurrencyCode
 } from '../../../../../packages/shared/src/types/index.ts';
 import { db } from '../../db/store.ts';
+import { authService } from '../auth/auth.service.ts';
 import { ledgerService } from '../ledger/ledger.service.ts';
 import { complianceService } from '../compliance/compliance.service.ts';
 
@@ -26,16 +26,16 @@ export interface CardAuthResult {
 
 export class CardService {
   /**
-   * Provisions a virtual card, one-time burner card, or embedded SIM/eSE chip card
+   * Provisions a virtual card, one-time burner card, or embedded SIM/eSE chip card (LABS simulated)
    */
-  createCard(input: CreateCardInput): VirtualCard {
-    const user = db.users.get(input.userId);
+  async createCard(input: CreateCardInput): Promise<VirtualCard> {
+    const user = await authService.getUserById(input.userId);
     if (!user) throw new Error(`User ${input.userId} not found`);
 
     const cardId = `crd_${Date.now()}_${randomBytes(3).toString('hex')}`;
     const isSingleUse = input.cardType === 'ONE_TIME_BURNER';
     const currency: CurrencyCode = input.linkedCurrency || 'NGN';
-    const userAccount = ledgerService.getUserAccount(input.userId, currency);
+    const userAccount = await ledgerService.getUserAccount(input.userId, currency);
 
     // Generate simulated payment card numbers
     const binPrefix = isSingleUse ? '539983' : '411122'; // 5399 for Mastercard, 4111 for Visa
@@ -93,7 +93,7 @@ export class CardService {
     }
     db.userCards.get(input.userId)!.add(cardId);
 
-    complianceService.recordAudit('USER', input.userId, 'VIRTUAL_CARD_CREATED', 'CARD', cardId, {
+    await complianceService.recordAudit('USER', input.userId, 'VIRTUAL_CARD_CREATED', 'CARD', cardId, {
       cardType: card.cardType,
       isSingleUse: card.isSingleUse,
       linkedCurrency: currency
@@ -135,16 +135,16 @@ export class CardService {
     }
 
     // Ledger balance check
-    const accountBalance = ledgerService.getAccountBalance(card.linkedAccountId);
+    const accountBalance = await ledgerService.getAccountBalance(card.linkedAccountId);
     if (accountBalance.balanceMinor < amountMinor) {
       return { approved: false, declineReason: 'Insufficient available funds in linked sub-wallet' };
     }
 
     // Post Double-Entry Ledger Transaction
-    const settlementAccount = ledgerService.getSystemAccount('SETTLEMENT', card.linkedCurrency);
+    const settlementAccount = await ledgerService.getSystemAccount('SETTLEMENT', card.linkedCurrency);
     const txId = idempotencyKey || `card_auth_${Date.now()}_${randomBytes(3).toString('hex')}`;
 
-    ledgerService.postTransaction({
+    await ledgerService.postTransaction({
       idempotencyKey: txId,
       reference: `CARD-${card.last4}-${Date.now().toString().slice(-4)}`,
       description: `Card Purchase at ${merchantName}`,
@@ -179,7 +179,7 @@ export class CardService {
 
     db.virtualCards.set(cardId, card);
 
-    complianceService.recordAudit('SYSTEM', 'card_engine', 'CARD_PAYMENT_AUTHORIZED', 'CARD', cardId, {
+    await complianceService.recordAudit('SYSTEM', 'card_engine', 'CARD_PAYMENT_AUTHORIZED', 'CARD', cardId, {
       merchantName,
       amountMinor: amountMinor.toString(),
       cardBurned

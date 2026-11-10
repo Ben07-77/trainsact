@@ -1,13 +1,14 @@
 /**
- * Privacy and Data Protection Masking Utility
- * Ensures sensitive user PII (BVN, NIN, full account numbers, debit cards)
+ * Privacy and Data Protection Masking Utility (Gate 0 Audited)
+ * Ensures sensitive user PII (BVN, NIN, full account numbers, card numbers, PINs, emails, phone numbers, real names)
  * are NEVER passed to external LLMs.
  */
 
-// Regex patterns for Nigerian & international financial identifiers
 const BVN_OR_NIN_REGEX = /\b\d{11}\b/g;
 const ACCOUNT_NUMBER_REGEX = /\b\d{10}\b/g;
 const CARD_NUMBER_REGEX = /\b(?:\d{4}[ -]?){3}\d{4}\b/g;
+const EMAIL_REGEX = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+const PIN_PHRASE_REGEX = /\b(pin|passcode|otp)\s*(is|:|=)?\s*\d{4,6}\b/gi;
 
 export function maskPII(text: string): string {
   if (!text) return text;
@@ -20,36 +21,39 @@ export function maskPII(text: string): string {
     return `****-****-****-${digits.slice(-4)}`;
   });
 
-  // Mask 11-digit BVN or NIN (e.g. 22233344455 -> *******4455)
+  // Mask 11-digit BVN or NIN
   sanitized = sanitized.replace(BVN_OR_NIN_REGEX, (match) => {
     return `*******${match.slice(-4)}`;
   });
 
-  // Mask 10-digit bank account numbers (e.g. 0123456789 -> ******6789)
+  // Mask 10-digit bank account numbers
   sanitized = sanitized.replace(ACCOUNT_NUMBER_REGEX, (match) => {
     return `******${match.slice(-4)}`;
   });
+
+  // Mask email addresses
+  sanitized = sanitized.replace(EMAIL_REGEX, '[REDACTED_EMAIL]');
+
+  // Mask explicit PIN mentions
+  sanitized = sanitized.replace(PIN_PHRASE_REGEX, '[REDACTED_SECRET]');
 
   return sanitized;
 }
 
 /**
- * Sanitizes user profile before providing context to agent prompts
+ * Sanitizes user profile before providing context to agent prompts.
+ * Strips PII: no fullName, no phone, no email, no BVN/NIN.
  */
 export function sanitizeUserProfileForAgent(user: {
   id: string;
-  fullName: string;
   country?: string;
   kycTier: number;
-  phone?: string;
   riskProfile?: string;
 }): Record<string, unknown> {
   return {
-    userId: user.id,
-    fullName: user.fullName,
+    userIdAlias: `usr_${user.id.slice(-6)}`,
     country: user.country || 'NG',
     kycTier: user.kycTier,
-    maskedPhone: user.phone ? `+***-***-${user.phone.slice(-4)}` : undefined,
     riskProfile: user.riskProfile || 'MODERATE'
   };
 }

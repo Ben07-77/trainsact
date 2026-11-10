@@ -16,9 +16,16 @@ import { marketService } from './modules/markets/market.service.ts';
 import { taxService } from './modules/tax/tax.service.ts';
 import { aiGatewayService } from './modules/agent/ai-gateway.service.ts';
 import { mcpServer } from './mcp/server.ts';
-import { providerRegistry } from './modules/providers/registry.ts';
-import { db } from './db/store.ts';
+import {
+  loadLocalEnv,
+  getFeatureFlagsSummary,
+  isLabsEnabled,
+  isByokAiEnabled
+} from './config/features.ts';
+import { getDatabaseEngineInfo, initDatabase } from './db/kysely.ts';
 import type { CurrencyCode } from '../../packages/shared/src/types/index.ts';
+
+loadLocalEnv();
 
 // Helper to parse JSON body
 function parseJsonBody<T>(req: IncomingMessage): Promise<T> {
@@ -82,9 +89,19 @@ export function createApiServer() {
     const method = req.method;
 
     try {
-      // 1. Health check
+      // 1. Health & Feature Flags
       if (path === '/api/health' && method === 'GET') {
-        sendJson(res, 200, { status: 'healthy', app: 'trAInsact API', time: new Date().toISOString() });
+        sendJson(res, 200, {
+          status: 'healthy',
+          app: 'trAInsact API',
+          db: getDatabaseEngineInfo(),
+          time: new Date().toISOString()
+        });
+        return;
+      }
+
+      if (path === '/api/config/features' && method === 'GET') {
+        sendJson(res, 200, getFeatureFlagsSummary());
         return;
       }
 
@@ -107,36 +124,66 @@ export function createApiServer() {
       // 2. Auth: Register
       if (path === '/api/auth/register' && method === 'POST') {
         const body = await parseJsonBody<any>(req);
-        const user = authService.createUser({
-          email: body.email,
-          phone: body.phone,
-          fullName: body.fullName,
-          country: body.country || 'NG',
-          pin: body.pin,
-          riskProfile: body.riskProfile
-        });
+        try {
+          const user = await authService.createUser({
+            email: body.email,
+            phone: body.phone,
+            fullName: body.fullName,
+            country: body.country || 'NG',
+            pin: body.pin,
+            riskProfile: body.riskProfile,
+            initialDevicePublicKey: body.initialDevicePublicKey,
+            deviceAlgorithm: body.deviceAlgorithm,
+            deviceName: body.deviceName
+          });
 
-        // Seed initial accounts in ledger
-        ledgerService.getUserAccount(user.id, 'NGN');
-        ledgerService.getUserAccount(user.id, 'USDC');
-        ledgerService.getUserAccount(user.id, 'USD');
+          await ledgerService.getUserAccount(user.id, 'NGN');
+          await ledgerService.getUserAccount(user.id, 'USDC');
+          await ledgerService.getUserAccount(user.id, 'USD');
 
-        complianceService.recordAudit('USER', user.id, 'USER_REGISTERED', 'USER', user.id, { email: user.email });
-        sendJson(res, 201, { success: true, user });
+          await complianceService.recordAudit('USER', user.id, 'USER_REGISTERED', 'USER', user.id, { email: user.email });
+          sendJson(res, 201, { success: true, user });
+        } catch (err: any) {
+          const code = /already exists/i.test(err.message) ? 409 : 400;
+          sendJson(res, code, { error: err.message });
+        }
         return;
       }
 
       // 3. Auth: Login
       if (path === '/api/auth/login' && method === 'POST') {
         const body = await parseJsonBody<any>(req);
-        const user = authService.getUserByEmail(body.email);
-        if (!user || !authService.verifyUserPin(user.id, body.pin)) {
+        const user = await authService.getUserByEmail(body.email);
+        if (!user) {
           sendJson(res, 401, { success: false, error: 'Invalid email or PIN' });
           return;
         }
+        const pinResult = await authService.verifyUserPinResult(user.id, body.pin);
+        if (!pinResult.verified) {
+          sendJson(res, 401, { success: false, error: pinResult.error || 'Invalid email or PIN' });
+          return;
+        }
 
-        complianceService.recordAudit('USER', user.id, 'USER_LOGGED_IN', 'USER', user.id, {});
-        sendJson(res, 200, { success: true, user });
+        const freshUser = await authService.getUserById(user.id);
+        await complianceService.recordAudit('USER', user.id, 'USER_LOGGED_IN', 'USER', user.id, {});
+        sendJson(res, 200, { success: true, user: freshUser });
+        return;
+      }
+
+      // 3b. Auth: Register Device Key (WebCrypto P-256 / Ed25519 Secure Enclave)
+      if (path === '/api/auth/device-keys' && method === 'POST') {
+        const body = await parseJsonBody<any>(req);
+        const deviceKey = await authService.registerDeviceKey(
+          body.userId,
+          body.publicKey,
+          body.deviceName || 'Browser WebCrypto Key',
+          body.algorithm || 'ED25519'
+        );
+        await complianceService.recordAudit('USER', body.userId, 'DEVICE_KEY_REGISTERED', 'DEVICE_KEY', deviceKey.id, {
+          algorithm: deviceKey.algorithm,
+          deviceName: deviceKey.deviceName
+        });
+        sendJson(res, 201, { success: true, deviceKey });
         return;
       }
 
@@ -147,7 +194,7 @@ export function createApiServer() {
           sendJson(res, 400, { error: 'userId query parameter required' });
           return;
         }
-        const user = authService.getUserById(userId);
+        const user = await authService.getUserById(userId);
         if (!user) {
           sendJson(res, 404, { error: 'User not found' });
           return;
@@ -165,7 +212,7 @@ export function createApiServer() {
           documentNumber: body.documentNumber
         });
 
-        complianceService.recordAudit('USER', body.userId, 'KYC_VERIFICATION_SUBMITTED', 'KYC', result.record.id, {
+        await complianceService.recordAudit('USER', body.userId, 'KYC_VERIFICATION_SUBMITTED', 'KYC', result.record.id, {
           targetTier: result.record.targetTier,
           status: result.record.status
         });
@@ -183,15 +230,16 @@ export function createApiServer() {
         }
 
         const currencies: CurrencyCode[] = ['NGN', 'USDC', 'USD', 'BTC', 'ETH'];
-        const balances = currencies.map(cur => {
-          const acc = ledgerService.getUserAccount(userId, cur);
-          const bal = ledgerService.getAccountBalance(acc.id);
-          return {
+        const balances = [];
+        for (const cur of currencies) {
+          const acc = await ledgerService.getUserAccount(userId, cur);
+          const bal = await ledgerService.getAccountBalance(acc.id);
+          balances.push({
             currency: cur,
             balanceMinor: bal.balanceMinor.toString(),
             formatted: bal.formatted
-          };
-        });
+          });
+        }
 
         sendJson(res, 200, { balances });
         return;
@@ -203,10 +251,10 @@ export function createApiServer() {
         const currency: CurrencyCode = body.currency || 'NGN';
         const amountMinor = BigInt(body.amountMinor);
 
-        const userAccount = ledgerService.getUserAccount(body.userId, currency);
-        const sysSettlement = ledgerService.getSystemAccount('SETTLEMENT', currency);
+        const userAccount = await ledgerService.getUserAccount(body.userId, currency);
+        const sysSettlement = await ledgerService.getSystemAccount('SETTLEMENT', currency);
 
-        const tx = ledgerService.postTransaction({
+        const tx = await ledgerService.postTransaction({
           idempotencyKey: body.idempotencyKey || `mock_dep_${Date.now()}_${Math.random()}`,
           reference: `DEP-MOCK-${Date.now().toString().slice(-6)}`,
           description: `Simulated Bank Deposit of ${amountMinor} ${currency}`,
@@ -228,10 +276,9 @@ export function createApiServer() {
           ]
         });
 
-        // Also ensure system treasury has USDC/BTC reserves for swaps
-        const treasuryUsdc = ledgerService.getSystemAccount('TREASURY', 'USDC');
-        const sysUsdcSettlement = ledgerService.getSystemAccount('SETTLEMENT', 'USDC');
-        ledgerService.postTransaction({
+        const treasuryUsdc = await ledgerService.getSystemAccount('TREASURY', 'USDC');
+        const sysUsdcSettlement = await ledgerService.getSystemAccount('SETTLEMENT', 'USDC');
+        await ledgerService.postTransaction({
           idempotencyKey: `init_treasury_usdc_${body.userId}`,
           reference: 'INIT-TREASURY',
           description: 'Reserve funding',
@@ -241,12 +288,12 @@ export function createApiServer() {
           ]
         });
 
-        complianceService.recordAudit('USER', body.userId, 'FUNDS_DEPOSITED', 'LEDGER_TX', tx.id, {
+        await complianceService.recordAudit('USER', body.userId, 'FUNDS_DEPOSITED', 'LEDGER_TX', tx.id, {
           amountMinor: amountMinor.toString(),
           currency
         });
 
-        const bal = ledgerService.getAccountBalance(userAccount.id);
+        const bal = await ledgerService.getAccountBalance(userAccount.id);
         sendJson(res, 200, { success: true, transaction: tx, balance: bal });
         return;
       }
@@ -256,7 +303,7 @@ export function createApiServer() {
         const body = await parseJsonBody<any>(req);
         const response = await agentService.processUserMessage(body.userId, body.message, body.history || []);
         
-        complianceService.recordAudit('AI_AGENT', 'agent_guide', 'AGENT_CHAT_INTERACTION', 'AGENT', body.userId, {
+        await complianceService.recordAudit('AI_AGENT', 'agent_guide', 'AGENT_CHAT_INTERACTION', 'AGENT', body.userId, {
           userMessage: body.message,
           toolCalls: response.toolCallsExecuted
         });
@@ -265,51 +312,36 @@ export function createApiServer() {
         return;
       }
 
-      // 9. Action Plan: Confirm and Execute (gated by PIN & optional Device Enclave Key)
+      // 9. Action Plan: Confirm and Execute (strictly gated by PIN + registered Device Enclave Key signature)
       if (path === '/api/action-plans/confirm' && method === 'POST') {
         const body = await parseJsonBody<any>(req);
         const { userId, planId, pin, idempotencyKey, clientAuth } = body;
 
-        // Verify User & PIN
-        const user = authService.getUserById(userId);
+        const user = await authService.getUserById(userId);
         if (!user) {
           sendJson(res, 404, { error: 'User not found' });
           return;
         }
 
-        const pinResult = authService.verifyUserPinResult(userId, pin);
+        const pinResult = await authService.verifyUserPinResult(userId, pin);
         if (!pinResult.verified) {
           sendJson(res, 401, { error: pinResult.error || 'Invalid PIN. Transfer authorization failed.' });
           return;
         }
 
-        // Fetch Plan & Validate HMAC & Expiry
-        const plan = actionPlanService.getPlan(planId);
+        const plan = await actionPlanService.getPlan(planId);
         if (!plan) {
           sendJson(res, 404, { error: 'Action Plan not found' });
           return;
         }
 
-        // Verify Device Enclave / WebAuthn Signature
-        if (user.deviceKeys && user.deviceKeys.length > 0) {
-          if (!clientAuth || !clientAuth.clientSignature || !clientAuth.deviceKeyId) {
-            sendJson(res, 401, { error: 'Device-bound confirmation required: device key signature missing' });
-            return;
-          }
-          const enclaveCheck = authService.verifyDeviceKeyAuthorization(userId, plan.planHash, clientAuth);
-          if (!enclaveCheck.authorized) {
-            sendJson(res, 401, { error: enclaveCheck.reason || 'Device key authorization failed' });
-            return;
-          }
-        } else if (clientAuth && clientAuth.clientSignature) {
-          const enclaveCheck = authService.verifyDeviceKeyAuthorization(userId, plan.planHash, clientAuth);
-          if (!enclaveCheck.authorized) {
-            sendJson(res, 401, { error: enclaveCheck.reason || 'Device key authorization failed' });
-            return;
-          }
+        // Strict Device-Bound Signature Verification (No PIN-only bypass!)
+        const enclaveCheck = await authService.verifyDeviceKeyAuthorization(userId, plan.planHash, clientAuth);
+        if (!enclaveCheck.authorized) {
+          sendJson(res, 401, { error: enclaveCheck.reason || 'Device-bound key authorization failed' });
+          return;
         }
 
-        // High-Value Step-Up Security Check
         const stepUp = authService.checkStepUpRequirement(plan.fromAmountMinor, plan.fromCurrency);
         if (stepUp.required && !body.stepUpApproved && !clientAuth?.stepUpApproved) {
           sendJson(res, 403, {
@@ -320,46 +352,44 @@ export function createApiServer() {
           return;
         }
 
-        const validation = actionPlanService.validatePlanForExecution(plan);
+        const validation = await actionPlanService.validatePlanForExecution(plan);
         if (!validation.valid) {
           sendJson(res, 400, { error: validation.reason });
           return;
         }
 
-        // Compliance: Tier Limits Check
-        const limitCheck = complianceService.checkLimits(user, plan.fromAmountMinor, plan.fromCurrency);
+        const limitCheck = await complianceService.checkLimits(user, plan.fromAmountMinor, plan.fromCurrency);
         if (!limitCheck.allowed) {
           sendJson(res, 403, { error: limitCheck.reason });
           return;
         }
 
-        // Compliance: Sanctions Check
         const sanctions = complianceService.screenSanctions(plan.title);
         if (!sanctions.passed) {
           sendJson(res, 403, { error: `Sanctions compliance block: ${sanctions.reason}` });
           return;
         }
 
-        // Execute via Saga Engine
         const sagaRecord = await sagaEngine.executePlan(plan, idempotencyKey || `exec_${Date.now()}`);
 
-        complianceService.recordAudit('USER', userId, 'ACTION_PLAN_CONFIRMED_AND_EXECUTED', 'SAGA', sagaRecord.id, {
+        await complianceService.recordAudit('USER', userId, 'ACTION_PLAN_CONFIRMED_AND_EXECUTED', 'SAGA', sagaRecord.id, {
           planId: plan.id,
           status: sagaRecord.status,
           intent: plan.intent
         });
 
-        // Get fresh balances
-        const sourceAcc = ledgerService.getUserAccount(userId, plan.fromCurrency);
-        const targetAcc = ledgerService.getUserAccount(userId, plan.toCurrency);
+        const sourceAcc = await ledgerService.getUserAccount(userId, plan.fromCurrency);
+        const targetAcc = await ledgerService.getUserAccount(userId, plan.toCurrency);
+        const sourceBal = await ledgerService.getAccountBalance(sourceAcc.id);
+        const targetBal = await ledgerService.getAccountBalance(targetAcc.id);
 
         sendJson(res, 200, {
           success: sagaRecord.status === 'COMPLETED',
           saga: sagaRecord,
-          plan: actionPlanService.getPlan(plan.id),
+          plan: await actionPlanService.getPlan(plan.id),
           updatedBalances: {
-            [plan.fromCurrency]: ledgerService.getAccountBalance(sourceAcc.id).formatted,
-            [plan.toCurrency]: ledgerService.getAccountBalance(targetAcc.id).formatted
+            [plan.fromCurrency]: sourceBal.formatted,
+            [plan.toCurrency]: targetBal.formatted
           }
         });
         return;
@@ -367,22 +397,16 @@ export function createApiServer() {
 
       // 10. Ledger Transactions
       if (path === '/api/transactions' && method === 'GET') {
-        const userId = url.searchParams.get('userId');
-        const txList = Array.from(db.transactions.values()).filter(tx => {
-          if (!userId) return true;
-          return tx.entries.some(e => {
-            const acc = db.accounts.get(e.accountId);
-            return acc?.userId === userId;
-          });
-        });
-
-        sendJson(res, 200, { transactions: txList.reverse() });
+        const userId = url.searchParams.get('userId') || undefined;
+        const txList = await ledgerService.getUserTransactions(userId);
+        sendJson(res, 200, { transactions: txList });
         return;
       }
 
       // 11. Audit Logs
       if (path === '/api/audit-logs' && method === 'GET') {
-        sendJson(res, 200, { logs: complianceService.getAuditLogs().reverse() });
+        const logs = await complianceService.getAuditLogs();
+        sendJson(res, 200, { logs });
         return;
       }
 
@@ -424,7 +448,6 @@ export function createApiServer() {
           return;
         }
 
-        // If webhook maps to a waiting Saga, resume it
         if (result.providerRef && result.status) {
           await sagaEngine.resumeSagaByProviderRef(result.providerRef, result.status, payload);
         }
@@ -440,7 +463,7 @@ export function createApiServer() {
           sendJson(res, 400, { error: 'userId query parameter required' });
           return;
         }
-        const payees = payeesService.getPayeesForUser(userId);
+        const payees = await payeesService.getPayeesForUser(userId);
         sendJson(res, 200, { payees });
         return;
       }
@@ -448,7 +471,7 @@ export function createApiServer() {
       if (path === '/api/payees' && method === 'POST') {
         const body = await parseJsonBody<any>(req);
         try {
-          const result = payeesService.createPayee({
+          const result = await payeesService.createPayee({
             userId: body.userId,
             recipientName: body.recipientName,
             accountOrAddress: body.accountOrAddress,
@@ -468,87 +491,102 @@ export function createApiServer() {
         const body = await parseJsonBody<any>(req);
         const providerId = body.providerId || 'yellow-card';
         const statements = body.statements || [];
-        const report = reconciliationService.runDailyReconciliation(providerId, statements, body.date);
+        const report = await reconciliationService.runDailyReconciliation(providerId, statements, body.date);
         sendJson(res, 200, { success: true, report });
         return;
       }
 
-      // 16. Cards (Burner, Traditional & Embedded SIM Chip)
-      if (path === '/api/cards' && method === 'GET') {
-        const userId = url.searchParams.get('userId');
-        if (!userId) {
-          sendJson(res, 400, { error: 'userId query parameter required' });
+      // 16. Cards (LABS Feature Flag — OFF by default)
+      if (path.startsWith('/api/cards')) {
+        if (!isLabsEnabled()) {
+          sendJson(res, 403, { error: 'LABS_DISABLED: Simulated cards (burner / SIM eSE) are behind ENABLE_LABS=false by default.' });
           return;
         }
-        const cards = cardService.getCardsForUser(userId);
-        sendJson(res, 200, { cards });
-        return;
-      }
 
-      if (path === '/api/cards/create' && method === 'POST') {
-        const body = await parseJsonBody<any>(req);
-        try {
-          const card = cardService.createCard({
-            userId: body.userId,
-            cardType: body.cardType || 'ONE_TIME_BURNER',
-            cardholderName: body.cardholderName,
-            linkedCurrency: body.linkedCurrency || 'NGN',
-            spendLimitMinor: body.spendLimitMinor ? BigInt(body.spendLimitMinor) : undefined
-          });
-          sendJson(res, 201, { success: true, card });
-        } catch (err: any) {
-          sendJson(res, 400, { error: err.message });
+        if (path === '/api/cards' && method === 'GET') {
+          const userId = url.searchParams.get('userId');
+          if (!userId) {
+            sendJson(res, 400, { error: 'userId query parameter required' });
+            return;
+          }
+          const cards = cardService.getCardsForUser(userId);
+          sendJson(res, 200, { cards });
+          return;
         }
-        return;
+
+        if (path === '/api/cards/create' && method === 'POST') {
+          const body = await parseJsonBody<any>(req);
+          try {
+            const card = await cardService.createCard({
+              userId: body.userId,
+              cardType: body.cardType || 'ONE_TIME_BURNER',
+              cardholderName: body.cardholderName,
+              linkedCurrency: body.linkedCurrency || 'NGN',
+              spendLimitMinor: body.spendLimitMinor ? BigInt(body.spendLimitMinor) : undefined
+            });
+            sendJson(res, 201, { success: true, card });
+          } catch (err: any) {
+            sendJson(res, 400, { error: err.message });
+          }
+          return;
+        }
+
+        if (path === '/api/cards/authorize' && method === 'POST') {
+          const body = await parseJsonBody<any>(req);
+          const result = await cardService.processAuthorization(
+            body.cardId,
+            BigInt(body.amountMinor),
+            body.merchantName || 'Merchant Payment',
+            body.idempotencyKey
+          );
+          sendJson(res, result.approved ? 200 : 402, result);
+          return;
+        }
+
+        if (path === '/api/cards/freeze' && method === 'POST') {
+          const body = await parseJsonBody<any>(req);
+          const card = cardService.freezeCard(body.cardId);
+          sendJson(res, 200, { success: true, card });
+          return;
+        }
+
+        if (path === '/api/cards/unfreeze' && method === 'POST') {
+          const body = await parseJsonBody<any>(req);
+          const card = cardService.unfreezeCard(body.cardId);
+          sendJson(res, 200, { success: true, card });
+          return;
+        }
       }
 
-      if (path === '/api/cards/authorize' && method === 'POST') {
-        const body = await parseJsonBody<any>(req);
-        const result = await cardService.processAuthorization(
-          body.cardId,
-          BigInt(body.amountMinor),
-          body.merchantName || 'Merchant Payment',
-          body.idempotencyKey
-        );
-        sendJson(res, result.approved ? 200 : 402, result);
-        return;
-      }
-
-      if (path === '/api/cards/freeze' && method === 'POST') {
-        const body = await parseJsonBody<any>(req);
-        const card = cardService.freezeCard(body.cardId);
-        sendJson(res, 200, { success: true, card });
-        return;
-      }
-
-      if (path === '/api/cards/unfreeze' && method === 'POST') {
-        const body = await parseJsonBody<any>(req);
-        const card = cardService.unfreezeCard(body.cardId);
-        sendJson(res, 200, { success: true, card });
-        return;
-      }
-
-      // 17. Markets & Options
+      // 17. Markets (Baskets illustrative; Options & Trading behind LABS Feature Flag)
       if (path === '/api/markets/quotes' && method === 'GET') {
         const quotes = marketService.getAllQuotes();
-        sendJson(res, 200, { quotes });
+        sendJson(res, 200, { quotes, simulated: true });
         return;
       }
 
       if (path === '/api/markets/options' && method === 'GET') {
+        if (!isLabsEnabled()) {
+          sendJson(res, 403, { error: 'LABS_DISABLED: Options chain & Greeks are disabled by default behind ENABLE_LABS=false.' });
+          return;
+        }
         const underlying = url.searchParams.get('underlying') || 'AAPL';
         const chain = marketService.getOptionChain(underlying);
-        sendJson(res, 200, { underlying, chain });
+        sendJson(res, 200, { underlying, chain, simulated: true });
         return;
       }
 
       if (path === '/api/markets/baskets' && method === 'GET') {
         const baskets = marketService.getSimpleBaskets();
-        sendJson(res, 200, { baskets });
+        sendJson(res, 200, { baskets, simulated: true });
         return;
       }
 
       if (path === '/api/markets/order' && method === 'POST') {
+        if (!isLabsEnabled()) {
+          sendJson(res, 403, { error: 'LABS_DISABLED: Simulated trading execution is disabled by default behind ENABLE_LABS=false.' });
+          return;
+        }
         const body = await parseJsonBody<any>(req);
         try {
           const order = await marketService.placeOrder({
@@ -567,31 +605,38 @@ export function createApiServer() {
         return;
       }
 
-      // 18. Tax Engine & Reports
-      if (path === '/api/tax/report' && method === 'GET') {
-        const userId = url.searchParams.get('userId');
-        const year = Number(url.searchParams.get('year')) || new Date().getFullYear();
-        if (!userId) {
-          sendJson(res, 400, { error: 'userId query parameter required' });
+      // 18. Tax Engine & W-8BEN Reports (LABS Feature Flag — OFF by default)
+      if (path.startsWith('/api/tax')) {
+        if (!isLabsEnabled()) {
+          sendJson(res, 403, { error: 'LABS_DISABLED: Simulated W-8BEN tax withholding & FIFO folio are disabled by default behind ENABLE_LABS=false.' });
           return;
         }
-        const report = taxService.getAnnualTaxReport(userId, year);
-        sendJson(res, 200, { report });
-        return;
-      }
 
-      if (path === '/api/tax/disposals' && method === 'GET') {
-        const userId = url.searchParams.get('userId');
-        if (!userId) {
-          sendJson(res, 400, { error: 'userId query parameter required' });
+        if (path === '/api/tax/report' && method === 'GET') {
+          const userId = url.searchParams.get('userId');
+          const year = Number(url.searchParams.get('year')) || new Date().getFullYear();
+          if (!userId) {
+            sendJson(res, 400, { error: 'userId query parameter required' });
+            return;
+          }
+          const report = taxService.getAnnualTaxReport(userId, year);
+          sendJson(res, 200, { report });
           return;
         }
-        const disposals = taxService.getDisposalsForUser(userId);
-        sendJson(res, 200, { disposals });
-        return;
+
+        if (path === '/api/tax/disposals' && method === 'GET') {
+          const userId = url.searchParams.get('userId');
+          if (!userId) {
+            sendJson(res, 400, { error: 'userId query parameter required' });
+            return;
+          }
+          const disposals = taxService.getDisposalsForUser(userId);
+          sendJson(res, 200, { disposals });
+          return;
+        }
       }
 
-      // 19. AI Gateway (BYOK & OpenRouter Configuration)
+      // 19. AI Gateway (BYOK disabled by default per Gate 0 privacy audit)
       if (path === '/api/ai/config' && method === 'GET') {
         const userId = url.searchParams.get('userId');
         if (!userId) {
@@ -604,9 +649,15 @@ export function createApiServer() {
       }
 
       if (path === '/api/ai/config' && method === 'POST') {
+        if (!isByokAiEnabled()) {
+          sendJson(res, 403, {
+            error: 'BYOK_DISABLED: External user-supplied AI keys are disabled by default for privacy (set ENABLE_BYOK_AI=true to enable).'
+          });
+          return;
+        }
         const body = await parseJsonBody<any>(req);
         try {
-          const config = aiGatewayService.setUserConfig(body.userId, {
+          const config = await aiGatewayService.setUserConfig(body.userId, {
             provider: body.provider,
             apiKey: body.apiKey,
             preferredModel: body.preferredModel,
@@ -631,8 +682,16 @@ export function createApiServer() {
 // Start standalone server when executed directly
 if (process.argv[1]?.endsWith('server.ts')) {
   const PORT = Number(process.env.PORT) || 3001;
-  const server = createApiServer();
-  server.listen(PORT, () => {
-    console.log(`🚀 trAInsact API Server running on http://localhost:${PORT}`);
-  });
+  initDatabase()
+    .then(() => {
+      const server = createApiServer();
+      server.listen(PORT, () => {
+        const info = getDatabaseEngineInfo();
+        console.log(`🚀 trAInsact API Server running on http://localhost:${PORT} (DB: ${info.mode})`);
+      });
+    })
+    .catch((err) => {
+      console.error('Failed to boot trAInsact database:', err);
+      process.exit(1);
+    });
 }

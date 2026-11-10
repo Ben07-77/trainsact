@@ -836,98 +836,98 @@
       </div>
 
       <!-- ========================================================================= -->
-      <!-- PAGE 3: MARKETS & INVESTING (Simple Baskets & Pro Terminal)               -->
+      <!-- PAGE 3: MARKETS & INVESTING (Simple Baskets; Pro Options behind LABS)     -->
       <!-- ========================================================================= -->
       <div id="page-markets" class="app-page space-y-4 hidden">
         <div class="bg-white border-2 border-paper-border rounded-2xl p-4 shadow-sm flex justify-between items-center">
           <div>
-            <span class="text-[9px] font-mono text-paper-bankGreen uppercase tracking-widest font-bold block">WEALTH &bull; GLOBAL EQUITIES</span>
-            <h2 class="font-serif font-bold text-base text-paper-inkDark">Universal Markets &amp; Wealth</h2>
-            <p class="text-[10px] text-paper-inkMuted font-mono">Fractional US Stocks, Treasury Dollar Yield &amp; Crypto</p>
+            <span class="text-[9px] font-mono text-paper-bankGreen uppercase tracking-widest font-bold block">ILLUSTRATIVE (SIMULATED) &bull; EDUCATIONAL PREVIEW</span>
+            <h2 class="font-serif font-bold text-base text-paper-inkDark">Asset Explorer (Simulated)</h2>
+            <p class="text-[10px] text-paper-inkMuted font-mono">Illustrative Baskets &bull; Test Mode Simulation Only</p>
           </div>
           <button class="btn-back-home text-xs font-mono font-bold text-paper-bankGreen bg-[#FAF8F1] hover:bg-[#EAF5ED] px-3 py-1.5 rounded-full border border-paper-border transition shadow-xs">
             ← Passbook
           </button>
         </div>
 
-        <!-- Simple vs Professional Mode Toggle Switch -->
-        <div class="flex bg-[#E5DDCF] p-1 rounded-full border border-paper-border text-xs font-mono">
+        <!-- Simple vs Professional Mode Toggle Switch (Pro Options hidden behind LABS=false by default) -->
+        <div id="markets-mode-bar" class="flex bg-[#E5DDCF] p-1 rounded-full border border-paper-border text-xs font-mono">
           <button id="btn-mode-simple" class="flex-1 py-1.5 rounded-full bg-white text-paper-bankGreen font-bold shadow-xs transition text-center">
-            🌿 Simple Mode (Baskets)
+            🌿 Simple Preview (Simulated)
           </button>
-          <button id="btn-mode-pro" class="flex-1 py-1.5 rounded-full text-paper-inkMuted font-bold transition text-center">
-            ⚡ Pro Terminal (Options)
+          <button id="btn-mode-pro" class="hidden labs-only flex-1 py-1.5 rounded-full text-paper-inkMuted font-bold transition text-center">
+            🧪 Labs: Pro Terminal (Simulated)
           </button>
         </div>
 
-        <!-- ================= SIMPLE MODE: CURATED INVESTMENT BASKETS ================= -->
+        <!-- ================= SIMPLE MODE: ILLUSTRATIVE BASKETS ================= -->
         <div id="section-simple-baskets" class="rounded-2xl bg-white border-2 border-paper-border p-4 shadow-sm space-y-3">
           <div class="flex justify-between items-center border-b border-paper-border pb-2">
             <div>
-              <h3 class="font-serif font-bold text-xs text-paper-inkDark">Curated Goal Baskets (Zero Jargon)</h3>
-              <p class="text-[9px] text-paper-inkMuted font-mono">One-tap participation in diversified US Stocks, Stablecoins &amp; Crypto</p>
+              <h3 class="font-serif font-bold text-xs text-paper-inkDark">Illustrative Goal Baskets (Simulated)</h3>
+              <p class="text-[9px] text-paper-inkMuted font-mono">Simulated scenarios — variable values, zero guaranteed returns</p>
             </div>
-            <span class="text-[9px] bg-[#EAF5ED] text-paper-bankGreen font-bold px-2 py-0.5 rounded-full border border-paper-bankGreen/40">AUTOMATED DCA</span>
+            <span class="text-[9px] bg-amber-100 text-amber-900 font-bold px-2 py-0.5 rounded-full border border-amber-300">SIMULATED</span>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs font-mono">
             <div class="p-3 bg-[#FAF8F1] border-2 border-paper-border rounded-xl space-y-2 hover:border-paper-bankGreen transition cursor-pointer btn-invest-basket" data-basket="tech">
               <div class="flex justify-between items-center">
-                <span class="font-bold text-paper-inkDark text-xs">US Tech Titans</span>
-                <span class="text-[9px] text-paper-bankGreen font-bold">+32.4% 1Y</span>
+                <span class="font-bold text-paper-inkDark text-xs">US Tech Index</span>
+                <span class="text-[8px] text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded font-bold">Simulated</span>
               </div>
-              <p class="text-[10px] text-paper-inkMuted leading-tight font-sans">Fractional Apple (AAPL), NVIDIA (NVDA), Microsoft.</p>
+              <p class="text-[10px] text-paper-inkMuted leading-tight font-sans">Illustrative (simulated): Apple, NVIDIA, Microsoft. Volatility &amp; counterparty risks apply.</p>
               <button class="btn-glass w-full py-1.5 text-[10px] font-bold text-paper-bankGreen">
-                Tap to Invest from $10 &rarr;
+                Explore Allocation &rarr;
               </button>
             </div>
 
             <div class="p-3 bg-[#FAF8F1] border-2 border-paper-border rounded-xl space-y-2 hover:border-paper-bankGreen transition cursor-pointer btn-invest-basket" data-basket="inflation">
               <div class="flex justify-between items-center">
-                <span class="font-bold text-paper-inkDark text-xs">Inflation Shield</span>
-                <span class="text-[9px] text-paper-bankGreen font-bold">5.0% APY</span>
+                <span class="font-bold text-paper-inkDark text-xs">Digital USD Reserve</span>
+                <span class="text-[8px] text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded font-bold">Illustrative</span>
               </div>
-              <p class="text-[10px] text-paper-inkMuted leading-tight font-sans">USDC 1:1 Dollar yield backed by US Treasury Bills.</p>
+              <p class="text-[10px] text-paper-inkMuted leading-tight font-sans">Illustrative (simulated): USDC reserve. Not guaranteed. Risks: counterparty, de-peg, liquidity.</p>
               <button class="btn-glass w-full py-1.5 text-[10px] font-bold text-paper-bankGreen">
-                Tap to Save from $5 &rarr;
+                Prepare Action Plan &rarr;
               </button>
             </div>
 
             <div class="p-3 bg-[#FAF8F1] border-2 border-paper-border rounded-xl space-y-2 hover:border-paper-bankGreen transition cursor-pointer btn-invest-basket" data-basket="crypto">
               <div class="flex justify-between items-center">
                 <span class="font-bold text-paper-inkDark text-xs">Core Crypto DCA</span>
-                <span class="text-[9px] text-paper-bankGreen font-bold">+84.2% 1Y</span>
+                <span class="text-[8px] text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded font-bold">Simulated</span>
               </div>
-              <p class="text-[10px] text-paper-inkMuted leading-tight font-sans">Automated weekly accumulation in Bitcoin &amp; Ethereum.</p>
+              <p class="text-[10px] text-paper-inkMuted leading-tight font-sans">Illustrative (simulated) BTC/ETH accumulation. High volatility; capital at risk.</p>
               <button class="btn-glass w-full py-1.5 text-[10px] font-bold text-paper-bankGreen">
-                Tap to Accumulate &rarr;
+                Preview Risks &rarr;
               </button>
             </div>
           </div>
 
-          <!-- Plain-English Micro-Explainer for Everyday People -->
+          <!-- Mandatory Risk Disclosure -->
           <div class="bg-[#FAF6EE] border border-paper-border rounded-xl p-3 text-[10px] space-y-1 font-sans">
             <div class="flex items-center space-x-1.5 text-paper-bankGreen font-bold font-mono">
-              <span>💡</span>
-              <span>Why Baskets &amp; Fractional Shares?</span>
+              <span>⚠️</span>
+              <span>Illustrative (Simulated) &amp; Mandatory Risk Disclosures:</span>
             </div>
             <p class="text-paper-inkMuted leading-relaxed">
-              You don't need millions or a finance degree. With <strong>fractional shares</strong>, you can invest as little as $5 into companies like Apple. Baskets automatically spread your funds so you're never risking everything on one stock.
+              Rates and values shown are <strong>illustrative (simulated)</strong> with no guaranteed returns. Assets carry <strong>counterparty risk</strong>, <strong>de-peg risk</strong>, <strong>liquidity risk</strong>, and market volatility.
             </p>
           </div>
         </div>
 
-        <!-- ================= PROFESSIONAL MODE: MARKETS & OPTIONS TERMINAL ================= -->
-        <div id="section-pro-terminal" class="rounded-2xl bg-[#0F172A] text-white border-2 border-slate-700 p-4 shadow-xl space-y-4 hidden font-mono">
+        <!-- ================= LABS (SIMULATED) PRO OPTIONS TERMINAL ================= -->
+        <div id="section-pro-terminal" class="labs-only rounded-2xl bg-[#0F172A] text-white border-2 border-slate-700 p-4 shadow-xl space-y-4 hidden font-mono">
           <div class="flex justify-between items-center border-b border-slate-800 pb-2">
             <div class="flex items-center space-x-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
               <div>
-                <h3 class="font-bold text-xs text-white">Institutional Market Terminal</h3>
-                <p class="text-[8px] text-slate-400">US STOCKS &bull; OPTIONS MATRIX &bull; BLUE-CHIP CRYPTO</p>
+                <h3 class="font-bold text-xs text-white">Simulated Labs Terminal (Experimental)</h3>
+                <p class="text-[8px] text-slate-400">SIMULATED QUOTES &bull; NO LIVE BROKER / NO REAL TRADES</p>
               </div>
             </div>
-            <span class="text-[9px] bg-emerald-950 text-emerald-400 border border-emerald-800 px-2 py-0.5 rounded-full">REALTIME BROKER ROUTING</span>
+            <span class="text-[9px] bg-amber-950 text-amber-400 border border-amber-700 px-2 py-0.5 rounded-full">LABS SIMULATED</span>
           </div>
 
           <!-- Plain-English Options Translator Banner -->
@@ -1100,8 +1100,8 @@
             </button>
           </div>
 
-          <!-- Lesson 3: Burner Cards & Scam Protection -->
-          <div class="p-4 bg-white border-2 border-paper-border rounded-2xl space-y-2.5 shadow-sm">
+          <!-- Lesson 3: Burner Cards & Scam Protection (LABS Simulated Only) -->
+          <div class="labs-only hidden p-4 bg-white border-2 border-paper-border rounded-2xl space-y-2.5 shadow-sm">
             <div class="flex justify-between items-center">
               <span class="font-serif font-bold text-sm text-paper-inkDark">3. The Magic of 1-Time Burner Cards</span>
               <span class="text-[9px] bg-[#EAF5ED] text-paper-bankGreen px-2 py-0.5 rounded font-bold">LESSON 3</span>
@@ -1155,7 +1155,7 @@
           <button id="tab-ledger-sec" class="tab-ledger-btn flex-1 py-1.5 rounded-lg text-paper-inkMuted font-bold whitespace-nowrap" data-tab="sec">🛡️ Enclave</button>
           <button id="tab-ledger-pay" class="tab-ledger-btn flex-1 py-1.5 rounded-lg text-paper-inkMuted font-bold whitespace-nowrap" data-tab="pay">👥 Payees</button>
           <button id="tab-ledger-recon" class="tab-ledger-btn flex-1 py-1.5 rounded-lg text-paper-inkMuted font-bold whitespace-nowrap" data-tab="recon">📊 Audit</button>
-          <button id="tab-ledger-tax" class="tab-ledger-btn flex-1 py-1.5 rounded-lg text-paper-inkMuted font-bold whitespace-nowrap" data-tab="tax">📋 Tax Folio</button>
+          <button id="tab-ledger-tax" class="labs-only hidden tab-ledger-btn flex-1 py-1.5 rounded-lg text-paper-inkMuted font-bold whitespace-nowrap" data-tab="tax">🧪 Tax (Simulated)</button>
         </div>
 
         <!-- Dynamic Ledger Area -->
@@ -1191,9 +1191,9 @@
           <span>Markets</span>
         </button>
 
-        <button id="nav-tab-cards" class="nav-tab-btn flex flex-col items-center space-y-0.5 text-paper-inkMuted hover:text-paper-inkDark transition font-serif text-[10px]" data-page="cards">
-          <span class="text-base leading-none">💳</span>
-          <span>Cards</span>
+        <button id="nav-tab-cards" class="labs-only hidden nav-tab-btn flex flex-col items-center space-y-0.5 text-paper-inkMuted hover:text-paper-inkDark transition font-serif text-[10px]" data-page="cards">
+          <span class="text-base leading-none">🧪</span>
+          <span>Cards (Sim)</span>
         </button>
 
         <button id="nav-tab-learn" class="nav-tab-btn flex flex-col items-center space-y-0.5 text-paper-inkMuted hover:text-paper-inkDark transition font-serif text-[10px]" data-page="learn">
@@ -1436,6 +1436,56 @@
       }
     };
 
+    const deviceKeyStore = new Map(); // userId -> { deviceKeyId, keyPair }
+
+    async function ensureBrowserDeviceKey(user) {
+      if (!user || !window.crypto?.subtle) return null;
+      if (deviceKeyStore.has(user.id)) return deviceKeyStore.get(user.id);
+
+      const keyPair = await window.crypto.subtle.generateKey(
+        { name: 'ECDSA', namedCurve: 'P-256' },
+        false,
+        ['sign', 'verify']
+      );
+      const jwk = await window.crypto.subtle.exportKey('jwk', keyPair.publicKey);
+      const regKeyRes = await fetch(`${API_URL}/auth/device-keys`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: user.id,
+          publicKey: JSON.stringify(jwk),
+          algorithm: 'ECDSA_P256',
+          deviceName: 'Browser WebCrypto P-256 Passkey'
+        })
+      });
+      const regKeyData = await regKeyRes.json();
+      if (regKeyRes.ok && regKeyData.deviceKey) {
+        const entry = { deviceKeyId: regKeyData.deviceKey.id, keyPair };
+        deviceKeyStore.set(user.id, entry);
+        return entry;
+      }
+      return null;
+    }
+
+    async function signPlanHashWithBrowserKey(userId, planHash) {
+      const entry = deviceKeyStore.get(userId);
+      if (!entry) return null;
+      const encoded = new TextEncoder().encode(planHash);
+      const sigBuffer = await window.crypto.subtle.sign(
+        { name: 'ECDSA', hash: 'SHA-256' },
+        entry.keyPair.privateKey,
+        encoded
+      );
+      const bytes = new Uint8Array(sigBuffer);
+      const hex = Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+      return {
+        planId: pendingPlanToConfirm.planId,
+        planHash,
+        deviceKeyId: entry.deviceKeyId,
+        clientSignature: hex
+      };
+    }
+
     async function loadMockUser(profileKey = 'folake') {
       const profile = MOCK_PROFILES[profileKey] || MOCK_PROFILES.folake;
       try {
@@ -1487,6 +1537,10 @@
           currentUser = loginData.user;
         }
 
+        if (currentUser) {
+          await ensureBrowserDeviceKey(currentUser);
+        }
+
         const ownerElem = document.getElementById('note-account-owner');
         if (ownerElem && currentUser) {
           ownerElem.innerText = `The Verified Balance of ${currentUser.fullName}`;
@@ -1498,7 +1552,26 @@
       }
     }
 
+    let appFeatureFlags = { enableLabs: false, enableByokAi: false };
+
+    async function loadFeatureFlags() {
+      try {
+        const res = await fetch(`${API_URL}/config/features`);
+        if (res.ok) {
+          appFeatureFlags = await res.json();
+          if (appFeatureFlags.enableLabs) {
+            document.querySelectorAll('.labs-only').forEach(el => el.classList.remove('hidden'));
+          }
+          if (!appFeatureFlags.enableByokAi) {
+            const btnAi = document.getElementById('btn-open-ai-settings');
+            if (btnAi) btnAi.title = 'External BYOK disabled (Server-Isolated Mode)';
+          }
+        }
+      } catch {}
+    }
+
     async function initUser() {
+      await loadFeatureFlags();
       await loadMockUser('folake');
       const mockSelector = document.getElementById('select-mock-user');
       if (mockSelector) {
@@ -1783,6 +1856,9 @@
       document.getElementById('pin-error').classList.add('hidden');
 
       try {
+        await ensureBrowserDeviceKey(currentUser);
+        const clientAuth = await signPlanHashWithBrowserKey(currentUser.id, pendingPlanToConfirm.planHash);
+
         const res = await fetch(`${API_URL}/action-plans/confirm`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1790,6 +1866,7 @@
             userId: currentUser.id,
             planId: pendingPlanToConfirm.planId,
             pin,
+            clientAuth,
             idempotencyKey: `exec_${Date.now()}`
           })
         });
@@ -1958,7 +2035,7 @@
     if (btnOpenCards) btnOpenCards.addEventListener('click', () => navigateToPage('cards'));
 
     const btnChipClick = document.getElementById('btn-chip-click');
-    if (btnChipClick) btnChipClick.addEventListener('click', () => navigateToPage('cards'));
+    if (btnChipClick) btnChipClick.addEventListener('click', () => navigateToPage(appFeatureFlags.enableLabs ? 'cards' : 'ledger'));
 
     const btnOpenLearn = document.getElementById('btn-open-learn');
     if (btnOpenLearn) btnOpenLearn.addEventListener('click', () => navigateToPage('learn'));

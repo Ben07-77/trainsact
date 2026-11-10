@@ -1,21 +1,30 @@
+import './test-env.ts';
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { db } from '../src/db/store.ts';
+import { getDb } from '../src/db/kysely.ts';
 import { ledgerService } from '../src/modules/ledger/ledger.service.ts';
+import { authService } from '../src/modules/auth/auth.service.ts';
 
-describe('Double-Entry Ledger Engine & Financial Integrity', () => {
-  beforeEach(() => {
-    db.clear();
+describe('Double-Entry Ledger Engine & Financial Integrity (PostgreSQL)', () => {
+  let userId: string;
+
+  beforeEach(async () => {
+    await db.clear();
+    const user = await authService.createUser({
+      email: 'ledger.test@example.com',
+      phone: '+2348000001001',
+      fullName: 'Ledger Test User',
+      pin: '1234'
+    });
+    userId = user.id;
   });
 
-  test('creates accounts and records a balanced deposit transaction', () => {
-    const userNgnAccount = ledgerService.getUserAccount('user_1', 'NGN');
-    const sysSettlement = ledgerService.getSystemAccount('SETTLEMENT', 'NGN');
+  test('creates accounts and records a balanced deposit transaction', async () => {
+    const userNgnAccount = await ledgerService.getUserAccount(userId, 'NGN');
+    const sysSettlement = await ledgerService.getSystemAccount('SETTLEMENT', 'NGN');
 
-    // Deposit ₦500,000.00 (50,000,000 kobo)
-    // In accounting: Asset account is DEBITED to increase balance.
-    // Settlement Liability/Clearing account is CREDITED.
-    const txn = ledgerService.postTransaction({
+    const txn = await ledgerService.postTransaction({
       idempotencyKey: 'idemp_dep_001',
       reference: 'DEP-2026-0001',
       description: 'Bank transfer deposit ₦500,000',
@@ -40,21 +49,21 @@ describe('Double-Entry Ledger Engine & Financial Integrity', () => {
     assert.ok(txn.id.startsWith('txn_'));
     assert.equal(txn.entries.length, 2);
 
-    const userBalance = ledgerService.getAccountBalance(userNgnAccount.id);
+    const userBalance = await ledgerService.getAccountBalance(userNgnAccount.id);
     assert.equal(userBalance.balanceMinor, 50_000_000n);
     assert.equal(userBalance.formatted, '₦500,000.00');
 
-    const audit = ledgerService.auditReconciliation();
+    const audit = await ledgerService.auditReconciliation();
     assert.equal(audit.reconciled, true);
   });
 
-  test('strictly rejects imbalanced transactions (debits != credits)', () => {
-    const userNgnAccount = ledgerService.getUserAccount('user_1', 'NGN');
-    const sysSettlement = ledgerService.getSystemAccount('SETTLEMENT', 'NGN');
+  test('strictly rejects imbalanced transactions (debits != credits)', async () => {
+    const userNgnAccount = await ledgerService.getUserAccount(userId, 'NGN');
+    const sysSettlement = await ledgerService.getSystemAccount('SETTLEMENT', 'NGN');
 
-    assert.throws(
-      () => {
-        ledgerService.postTransaction({
+    await assert.rejects(
+      async () => {
+        await ledgerService.postTransaction({
           idempotencyKey: 'idemp_err_001',
           reference: 'ERR-001',
           description: 'Broken transaction',
@@ -69,7 +78,7 @@ describe('Double-Entry Ledger Engine & Financial Integrity', () => {
             {
               accountId: sysSettlement.id,
               entryType: 'CREDIT',
-              amountMinor: 8_000n, // Mismatch!
+              amountMinor: 8_000n,
               currency: 'NGN',
               description: 'Credit 80 NGN'
             }
@@ -80,12 +89,11 @@ describe('Double-Entry Ledger Engine & Financial Integrity', () => {
     );
   });
 
-  test('strictly rejects attempts to overdraft asset accounts', () => {
-    const userNgnAccount = ledgerService.getUserAccount('user_1', 'NGN');
-    const sysSettlement = ledgerService.getSystemAccount('SETTLEMENT', 'NGN');
+  test('strictly rejects attempts to overdraft asset accounts', async () => {
+    const userNgnAccount = await ledgerService.getUserAccount(userId, 'NGN');
+    const sysSettlement = await ledgerService.getSystemAccount('SETTLEMENT', 'NGN');
 
-    // Deposit ₦10,000 (1,000,000 kobo)
-    ledgerService.postTransaction({
+    await ledgerService.postTransaction({
       idempotencyKey: 'idemp_init',
       reference: 'INIT-001',
       description: 'Initial deposit',
@@ -107,10 +115,9 @@ describe('Double-Entry Ledger Engine & Financial Integrity', () => {
       ]
     });
 
-    // Attempt to spend ₦15,000 (1,500,000 kobo)
-    assert.throws(
-      () => {
-        ledgerService.postTransaction({
+    await assert.rejects(
+      async () => {
+        await ledgerService.postTransaction({
           idempotencyKey: 'idemp_overdraft',
           reference: 'OVERDRAFT-001',
           description: 'Spend more than balance',
@@ -118,7 +125,7 @@ describe('Double-Entry Ledger Engine & Financial Integrity', () => {
             {
               accountId: userNgnAccount.id,
               entryType: 'CREDIT',
-              amountMinor: 1_500_000n, // Would reduce balance to -₦5,000
+              amountMinor: 1_500_000n,
               currency: 'NGN',
               description: 'Attempted withdrawal'
             },
@@ -135,14 +142,13 @@ describe('Double-Entry Ledger Engine & Financial Integrity', () => {
       /Insufficient funds/
     );
 
-    // Verify balance remains exactly ₦10,000
-    const balance = ledgerService.getAccountBalance(userNgnAccount.id);
+    const balance = await ledgerService.getAccountBalance(userNgnAccount.id);
     assert.equal(balance.balanceMinor, 1_000_000n);
   });
 
-  test('enforces idempotency so duplicate requests are idempotent and balance is untouched', () => {
-    const userNgnAccount = ledgerService.getUserAccount('user_1', 'NGN');
-    const sysSettlement = ledgerService.getSystemAccount('SETTLEMENT', 'NGN');
+  test('enforces idempotency so duplicate requests are idempotent and balance is untouched', async () => {
+    const userNgnAccount = await ledgerService.getUserAccount(userId, 'NGN');
+    const sysSettlement = await ledgerService.getSystemAccount('SETTLEMENT', 'NGN');
 
     const txInput = {
       idempotencyKey: 'idemp_dup_test',
@@ -166,24 +172,27 @@ describe('Double-Entry Ledger Engine & Financial Integrity', () => {
       ]
     };
 
-    const firstRun = ledgerService.postTransaction(txInput);
-    const secondRun = ledgerService.postTransaction(txInput); // Duplicate call with same idempotency key
+    const firstRun = await ledgerService.postTransaction(txInput);
+    const secondRun = await ledgerService.postTransaction(txInput);
 
     assert.equal(firstRun.id, secondRun.id);
-    const balance = ledgerService.getAccountBalance(userNgnAccount.id);
+    const balance = await ledgerService.getAccountBalance(userNgnAccount.id);
     assert.equal(balance.balanceMinor, 5_000_000n, 'Balance should only be credited once');
-    assert.equal(db.journalEntries.length, 2, 'Only 2 journal entries should exist');
+
+    const kysely = await getDb();
+    const entries = await kysely.selectFrom('ledger_entries').selectAll().execute();
+    assert.equal(entries.length, 2, 'Only 2 journal entries should exist in Postgres');
   });
 
-  test('reconciles multi-leg cross-currency conversions and audit passes', () => {
-    const userNgn = ledgerService.getUserAccount('user_1', 'NGN');
-    const userUsdc = ledgerService.getUserAccount('user_1', 'USDC');
-    const escrowNgn = ledgerService.getSystemAccount('ESCROW', 'NGN');
-    const treasuryUsdc = ledgerService.getSystemAccount('TREASURY', 'USDC');
+  test('reconciles multi-leg cross-currency conversions and audit passes', async () => {
+    const userNgn = await ledgerService.getUserAccount(userId, 'NGN');
+    const userUsdc = await ledgerService.getUserAccount(userId, 'USDC');
+    const escrowNgn = await ledgerService.getSystemAccount('ESCROW', 'NGN');
+    const treasuryUsdc = await ledgerService.getSystemAccount('TREASURY', 'USDC');
+    const sysSettlementNgn = await ledgerService.getSystemAccount('SETTLEMENT', 'NGN');
+    const sysSettlementUsdc = await ledgerService.getSystemAccount('SETTLEMENT', 'USDC');
 
-    // Step 1: User deposits ₦200,000
-    const sysSettlementNgn = ledgerService.getSystemAccount('SETTLEMENT', 'NGN');
-    ledgerService.postTransaction({
+    await ledgerService.postTransaction({
       idempotencyKey: 'tx_dep_200k',
       reference: 'DEP-200K',
       description: 'Initial deposit',
@@ -193,9 +202,7 @@ describe('Double-Entry Ledger Engine & Financial Integrity', () => {
       ]
     });
 
-    // Also fund treasury with $1,000 USDC
-    const sysSettlementUsdc = ledgerService.getSystemAccount('SETTLEMENT', 'USDC');
-    ledgerService.postTransaction({
+    await ledgerService.postTransaction({
       idempotencyKey: 'tx_fund_treasury',
       reference: 'FUND-TREASURY',
       description: 'Capitalize treasury',
@@ -205,30 +212,23 @@ describe('Double-Entry Ledger Engine & Financial Integrity', () => {
       ]
     });
 
-    // Step 2: Swap ₦200,000 for $131.25 USDC (13,125 cents)
-    // Leg 1 (NGN): User NGN (Credit 20M) -> Escrow NGN (Debit 20M)
-    // Leg 2 (USDC): Treasury USDC (Credit 13,125) -> User USDC (Debit 13,125)
-    ledgerService.postTransaction({
+    await ledgerService.postTransaction({
       idempotencyKey: 'tx_swap_ngn_usdc',
       reference: 'SWAP-001',
       description: 'Swap NGN to USDC',
       entries: [
-        // NGN leg
         { accountId: userNgn.id, entryType: 'CREDIT', amountMinor: 20_000_000n, currency: 'NGN', description: 'Deduct NGN' },
         { accountId: escrowNgn.id, entryType: 'DEBIT', amountMinor: 20_000_000n, currency: 'NGN', description: 'Escrow NGN' },
-        // USDC leg
         { accountId: treasuryUsdc.id, entryType: 'CREDIT', amountMinor: 13_125n, currency: 'USDC', description: 'Deduct from Treasury' },
         { accountId: userUsdc.id, entryType: 'DEBIT', amountMinor: 13_125n, currency: 'USDC', description: 'Credit User USDC' }
       ]
     });
 
-    // Balances check
-    assert.equal(ledgerService.getAccountBalance(userNgn.id).balanceMinor, 0n);
-    assert.equal(ledgerService.getAccountBalance(userUsdc.id).balanceMinor, 13_125n);
-    assert.equal(ledgerService.getAccountBalance(userUsdc.id).formatted, 'USDC 131.25');
+    assert.equal((await ledgerService.getAccountBalance(userNgn.id)).balanceMinor, 0n);
+    assert.equal((await ledgerService.getAccountBalance(userUsdc.id)).balanceMinor, 13_125n);
+    assert.equal((await ledgerService.getAccountBalance(userUsdc.id)).formatted, 'USDC 131.25');
 
-    // Whole system audit check
-    const audit = ledgerService.auditReconciliation();
+    const audit = await ledgerService.auditReconciliation();
     assert.equal(audit.reconciled, true);
     assert.deepEqual(audit.imbalances, {});
   });

@@ -1,7 +1,6 @@
-import type { CurrencyCode } from '../../../../packages/shared/src/types/index.ts';
+import { randomBytes } from 'node:crypto';
 import { agentToolExecutor, AGENT_TOOLS_DEFINITIONS } from '../modules/agent/tools.ts';
-import { actionPlanService } from '../modules/action-plan/action-plan.service.ts';
-import { authService } from '../modules/auth/auth.service.ts';
+import { complianceService } from '../modules/compliance/compliance.service.ts';
 
 export interface McpOAuthToken {
   token: string;
@@ -29,15 +28,13 @@ export interface JsonRpcResponse {
   };
 }
 
-// In-memory OAuth tokens for registered third-party clients / LLM extensions
 const tokenStore = new Map<string, McpOAuthToken>();
+const rateLimitCounters = new Map<string, { count: number; windowStart: number }>();
+const MAX_REQUESTS_PER_MINUTE = 60;
 
 export class McpServer {
-  /**
-   * Registers or issues an OAuth Bearer token with specific scopes
-   */
   issueToken(userId: string, clientId: string, scopes: string[], durationSeconds = 3600): McpOAuthToken {
-    const token = `mcp_tok_${Date.now()}_${Math.random().toString(36).substring(2)}`;
+    const token = `mcp_tok_${randomBytes(24).toString('hex')}`;
     const oauthToken: McpOAuthToken = {
       token,
       userId,
@@ -61,9 +58,21 @@ export class McpServer {
     return token;
   }
 
-  /**
-   * Handles JSON-RPC 2.0 MCP requests
-   */
+  private checkRateLimit(clientKey: string): boolean {
+    const now = Date.now();
+    const windowMs = 60_000;
+    const rec = rateLimitCounters.get(clientKey);
+    if (!rec || now - rec.windowStart > windowMs) {
+      rateLimitCounters.set(clientKey, { count: 1, windowStart: now });
+      return true;
+    }
+    if (rec.count >= MAX_REQUESTS_PER_MINUTE) {
+      return false;
+    }
+    rec.count++;
+    return true;
+  }
+
   async handleRequest(request: JsonRpcRequest, bearerToken?: string): Promise<JsonRpcResponse> {
     const id = request.id ?? null;
 
@@ -71,7 +80,6 @@ export class McpServer {
       return { jsonrpc: '2.0', id, error: { code: -32600, message: 'Invalid Request: jsonrpc must be "2.0"' } };
     }
 
-    // 1. Initialize Protocol
     if (request.method === 'initialize') {
       return {
         jsonrpc: '2.0',
@@ -91,13 +99,12 @@ export class McpServer {
       };
     }
 
-    // 2. Tools List
     if (request.method === 'tools/list') {
       return {
         jsonrpc: '2.0',
         id,
         result: {
-          tools: AGENT_TOOLS_DEFINITIONS.map(tool => ({
+          tools: AGENT_TOOLS_DEFINITIONS.map((tool) => ({
             name: tool.name,
             description: tool.description,
             inputSchema: tool.parameters
@@ -106,12 +113,10 @@ export class McpServer {
       };
     }
 
-    // 3. Tools Call
     if (request.method === 'tools/call') {
       const toolName = request.params?.name;
-      const toolArguments = request.params?.arguments || {};
+      const toolArguments = { ...(request.params?.arguments || {}) };
 
-      // Authentication & Scope Check
       const token = this.validateToken(bearerToken);
       if (!token) {
         return {
@@ -121,8 +126,17 @@ export class McpServer {
         };
       }
 
-      // Prohibit ANY execution / confirmation attempts over MCP
-      if (toolName === 'confirm_plan' || toolName === 'execute_transfer' || toolName === 'transfer_funds') {
+      if (!this.checkRateLimit(`${token.clientId}:${token.userId}`)) {
+        return {
+          jsonrpc: '2.0',
+          id,
+          error: { code: -32029, message: 'Rate limit exceeded: Too many MCP tool requests per minute' }
+        };
+      }
+
+      // Strictly whitelist only read-only / plan-drafting tools
+      const allowedNames = new Set(AGENT_TOOLS_DEFINITIONS.map((t) => t.name));
+      if (!allowedNames.has(toolName) || toolName === 'confirm_plan' || toolName === 'execute_transfer' || toolName === 'transfer_funds') {
         return {
           jsonrpc: '2.0',
           id,
@@ -133,7 +147,6 @@ export class McpServer {
         };
       }
 
-      // Check Scopes
       const requiredScope = this.getRequiredScopeForTool(toolName);
       if (!token.scopes.includes(requiredScope) && !token.scopes.includes('*')) {
         return {
@@ -146,14 +159,17 @@ export class McpServer {
         };
       }
 
-      // Security: Always bind userId from the authenticated OAuth token, NEVER from untrusted arguments
+      // Security: Inject userId from authenticated OAuth token ONLY (never trust argument userId)
       toolArguments.userId = token.userId;
+
+      await complianceService.recordAudit('USER', token.userId, 'MCP_TOOL_INVOKED', 'MCP_TOOL', toolName, {
+        clientId: token.clientId,
+        scopeUsed: requiredScope
+      });
 
       try {
         if (toolName === 'create_action_plan') {
           const planResult = await agentToolExecutor.executeTool('create_action_plan', toolArguments);
-
-          // Return deep link for in-app confirmation
           const planId = planResult.planId || planResult.id;
           const deepLink = `trainsact://action-plans/${planId}`;
 
@@ -175,13 +191,17 @@ export class McpServer {
               toAmountEstimatedMinor: planResult.toAmountEstimatedMinor,
               toCurrency: planResult.toCurrency,
               deepLink,
-              instructions: 'Confirmation must happen inside the trAInsact mobile app with user PIN or device biometric key. Third-party clients cannot confirm.'
+              instructions: 'Confirmation must happen inside the trAInsact mobile app with user PIN and device biometric key. Third-party clients cannot confirm.'
             }
           };
         }
 
-        // Generic tool execution
         const toolResult = await agentToolExecutor.executeTool(toolName, toolArguments);
+        // Strip PII fullName if returned in profile lookup over MCP
+        if (toolName === 'get_user_profile' && toolResult && typeof toolResult === 'object') {
+          delete toolResult.fullName;
+        }
+
         return {
           jsonrpc: '2.0',
           id,

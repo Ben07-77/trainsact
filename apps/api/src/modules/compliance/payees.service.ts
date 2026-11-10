@@ -5,7 +5,7 @@ import type {
   CurrencyCode,
   TravelRulePayload
 } from '../../../../../packages/shared/src/types/index.ts';
-import { db } from '../../db/store.ts';
+import { getDb } from '../../db/kysely.ts';
 import { complianceService } from './compliance.service.ts';
 
 export const COOLING_OFF_MS = 24 * 60 * 60 * 1000; // 24 Hours
@@ -22,18 +22,32 @@ export interface CreatePayeeInput {
 }
 
 export class PayeesService {
-  /**
-   * Stage 1 Sanctions Screening: Screens beneficiary upon addition, and applies 24-hour cooling-off.
-   */
-  createPayee(input: CreatePayeeInput): { payee: Payee; coolingOffUntil: string } {
-    // Stage 1 Sanctions Screening
+  private mapRow(r: any): Payee {
+    return {
+      id: r.id,
+      userId: r.user_id,
+      recipientName: r.recipient_name,
+      accountOrAddress: r.account_or_address,
+      bankOrVaspName: r.bank_or_vasp_name,
+      rail: r.rail,
+      currency: r.currency as CurrencyCode,
+      complianceStatus: r.compliance_status as 'PASSED' | 'BLOCKED',
+      coolingOffUntil: new Date(r.cooling_off_until).toISOString(),
+      createdAt: new Date(r.created_at).toISOString()
+    };
+  }
+
+  async createPayee(input: CreatePayeeInput): Promise<{ payee: Payee; coolingOffUntil: string }> {
     const screening = complianceService.screenSanctions(input.recipientName);
     if (!screening.passed) {
-      throw new Error(`Sanctions Compliance Block: Beneficiary "${input.recipientName}" matched sanctions entity (${screening.matchedName})`);
+      throw new Error(
+        `Sanctions Compliance Block: Beneficiary "${input.recipientName}" matched sanctions entity (${screening.matchedName})`
+      );
     }
 
     const payeeId = `payee_${randomUUID()}`;
     const now = Date.now();
+    const createdAt = new Date(now).toISOString();
     const coolingOffUntil = new Date(now + COOLING_OFF_MS).toISOString();
 
     const payee: Payee = {
@@ -46,47 +60,72 @@ export class PayeesService {
       currency: input.currency,
       complianceStatus: 'PASSED',
       coolingOffUntil,
-      createdAt: new Date(now).toISOString()
+      createdAt
     };
 
-    db.payees.set(payeeId, payee);
-    if (!db.userPayees.has(input.userId)) {
-      db.userPayees.set(input.userId, new Set());
-    }
-    db.userPayees.get(input.userId)!.add(payeeId);
+    const db = await getDb();
+    await db
+      .insertInto('payees')
+      .values({
+        id: payee.id,
+        user_id: payee.userId,
+        recipient_name: payee.recipientName,
+        account_or_address: payee.accountOrAddress,
+        bank_or_vasp_name: payee.bankOrVaspName,
+        rail: payee.rail,
+        currency: payee.currency,
+        compliance_status: payee.complianceStatus,
+        cooling_off_until: coolingOffUntil,
+        created_at: createdAt
+      })
+      .execute();
 
-    complianceService.recordAudit('USER', input.userId, 'PAYEE_CREATED_WITH_COOLING_OFF', 'PAYEE', payeeId, {
-      recipientName: payee.recipientName,
-      coolingOffUntil
-    });
+    await complianceService.recordAudit(
+      'USER',
+      input.userId,
+      'PAYEE_CREATED_WITH_COOLING_OFF',
+      'PAYEE',
+      payeeId,
+      {
+        recipientName: payee.recipientName,
+        coolingOffUntil
+      }
+    );
 
     return { payee, coolingOffUntil };
   }
 
-  getPayeesForUser(userId: string): Payee[] {
-    const ids = db.userPayees.get(userId);
-    if (!ids) return [];
-    return Array.from(ids).map(id => db.payees.get(id)!).filter(Boolean);
+  async getPayeesForUser(userId: string): Promise<Payee[]> {
+    const db = await getDb();
+    const rows = await db
+      .selectFrom('payees')
+      .selectAll()
+      .where('user_id', '=', userId)
+      .orderBy('created_at', 'desc')
+      .execute();
+    return rows.map((r) => this.mapRow(r));
   }
 
-  getPayeeById(payeeId: string): Payee | undefined {
-    return db.payees.get(payeeId);
+  async getPayeeById(payeeId: string): Promise<Payee | undefined> {
+    const db = await getDb();
+    const row = await db
+      .selectFrom('payees')
+      .selectAll()
+      .where('id', '=', payeeId)
+      .executeTakeFirst();
+    return row ? this.mapRow(row) : undefined;
   }
 
-  /**
-   * Stage 2 & 3 Sanctions Screening & Cooling-off Enforcement prior to plan generation and execution
-   */
-  validatePayeeTransfer(
+  async validatePayeeTransfer(
     payeeId: string,
     amountMinor: bigint,
     currency: CurrencyCode
-  ): { allowed: boolean; inCoolingOff: boolean; reason?: string } {
-    const payee = db.payees.get(payeeId);
+  ): Promise<{ allowed: boolean; inCoolingOff: boolean; reason?: string }> {
+    const payee = await this.getPayeeById(payeeId);
     if (!payee) {
       return { allowed: false, inCoolingOff: false, reason: `Payee ${payeeId} not found` };
     }
 
-    // Sanctions re-screening (stage 2/3)
     const screening = complianceService.screenSanctions(payee.recipientName);
     if (!screening.passed) {
       return {
@@ -96,31 +135,28 @@ export class PayeesService {
       };
     }
 
-    // Cooling-off verification
     const coolingTime = new Date(payee.coolingOffUntil).getTime();
     const now = Date.now();
     const inCoolingOff = now < coolingTime;
 
-    if (inCoolingOff) {
-      // If within cooling-off, limit transfer amount to protect against account takeover
-      if (currency === 'NGN' && amountMinor > COOLING_OFF_MAX_MINOR_NGN) {
-        const remainingHours = Math.ceil((coolingTime - now) / (1000 * 60 * 60));
-        return {
-          allowed: false,
-          inCoolingOff: true,
-          reason: `Beneficiary is in 24-hour security cooling-off period (${remainingHours}h remaining). Maximum allowed transfer is ₦50,000.`
-        };
-      }
+    if (inCoolingOff && currency === 'NGN' && amountMinor > COOLING_OFF_MAX_MINOR_NGN) {
+      const remainingHours = Math.ceil((coolingTime - now) / (1000 * 60 * 60));
+      return {
+        allowed: false,
+        inCoolingOff: true,
+        reason: `Beneficiary is in 24-hour security cooling-off period (${remainingHours}h remaining). Maximum allowed transfer is ₦50,000.`
+      };
     }
 
     return { allowed: true, inCoolingOff };
   }
 
-  /**
-   * Generates FATF Travel Rule Recommendation 16 compliant payload for inter-VASP / cross-border transfers
-   */
-  generateTravelRulePayload(user: User, payee: Payee, amountMinor: bigint, currency: CurrencyCode): TravelRulePayload {
-    // Privacy masking: Never transmit unmasked BVN or full account numbers
+  generateTravelRulePayload(
+    user: User,
+    payee: Payee,
+    amountMinor: bigint,
+    currency: CurrencyCode
+  ): TravelRulePayload {
     const maskedBvn = user.phone ? `***-***-${user.phone.slice(-4)}` : 'UNKNOWN_ID';
 
     return {

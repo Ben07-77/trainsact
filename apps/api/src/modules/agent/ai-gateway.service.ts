@@ -6,22 +6,32 @@ import { db } from '../../db/store.ts';
 import { agentService } from './agent.service.ts';
 import type { AgentChatResponse, ChatMessage } from './agent.service.ts';
 import { complianceService } from '../compliance/compliance.service.ts';
-import { maskPII } from './privacy.ts';
+import { isByokAiEnabled } from '../../config/features.ts';
 
+/**
+ * BYOK / OpenRouter Gateway (Gate 0 Audited):
+ * - Disabled by default (ENABLE_BYOK_AI=false) to prevent user financial data leaking to third-party keys.
+ * - Even when enabled, prompt PII redaction runs first, plaintext keys are never persisted unmasked/returned,
+ *   and zero execution tools or signing authority are ever exposed.
+ */
 export class AiGatewayService {
-  /**
-   * Sets or updates the user's custom AI provider (BYOK or OpenRouter)
-   */
-  setUserConfig(userId: string, input: {
+  async setUserConfig(userId: string, input: {
     provider: AiGatewayProvider;
     apiKey: string;
     preferredModel?: string;
     temperature?: number;
-  }): UserAiConfig {
+  }): Promise<UserAiConfig> {
+    if (!isByokAiEnabled()) {
+      throw new Error(
+        'BYOK / External AI Gateway is disabled by default for data privacy (set ENABLE_BYOK_AI=true to enable explicit user-supplied providers).'
+      );
+    }
+
     const rawKey = input.apiKey.trim();
-    const masked = rawKey.length > 8
-      ? `${rawKey.slice(0, 7)}...${rawKey.slice(-4)}`
-      : '***-MASKED';
+    const masked =
+      rawKey.length > 8
+        ? `${rawKey.slice(0, 7)}...${rawKey.slice(-4)}`
+        : '***-MASKED';
 
     let defaultModel = input.preferredModel;
     if (!defaultModel) {
@@ -34,7 +44,6 @@ export class AiGatewayService {
       userId,
       provider: input.provider,
       apiKeyMasked: masked,
-      encryptedKey: rawKey, // In production, sealed with user hardware enclave key
       preferredModel: defaultModel,
       temperature: input.temperature ?? 0.2,
       updatedAt: new Date().toISOString()
@@ -42,7 +51,7 @@ export class AiGatewayService {
 
     db.userAiConfigs.set(userId, config);
 
-    complianceService.recordAudit('USER', userId, 'AI_GATEWAY_CONFIG_UPDATED', 'AI_CONFIG', userId, {
+    await complianceService.recordAudit('USER', userId, 'AI_GATEWAY_CONFIG_UPDATED', 'AI_CONFIG', userId, {
       provider: input.provider,
       model: defaultModel
     });
@@ -50,33 +59,36 @@ export class AiGatewayService {
     return config;
   }
 
-  getUserConfig(userId: string): UserAiConfig {
-    const existing = db.userAiConfigs.get(userId);
-    if (existing) return existing;
+  getUserConfig(userId: string): UserAiConfig & { byokEnabled: boolean } {
+    const byokEnabled = isByokAiEnabled();
+    if (byokEnabled) {
+      const existing = db.userAiConfigs.get(userId);
+      if (existing) {
+        return {
+          ...existing,
+          encryptedKey: undefined,
+          byokEnabled: true
+        };
+      }
+    }
 
-    // Default to platform-managed OpenRouter
     return {
       userId,
-      provider: 'OPENROUTER',
-      apiKeyMasked: 'sk-or-v1-***-PLATFORM',
-      preferredModel: 'anthropic/claude-3.5-sonnet',
+      provider: 'SERVER_MANAGED' as AiGatewayProvider,
+      apiKeyMasked: 'SERVER-ISOLATED (NO THIRD-PARTY KEY EGRESS)',
+      preferredModel: process.env.CLAUDE_GUIDE_MODEL || 'deterministic-guide',
       temperature: 0.2,
-      updatedAt: new Date().toISOString()
+      updatedAt: new Date().toISOString(),
+      byokEnabled
     };
   }
 
-  /**
-   * Routes user prompt through the active AI Provider (BYOK / OpenRouter)
-   * Enforces that the agent ONLY proposes Action Plans and cannot execute transactions.
-   */
   async processPrompt(
     userId: string,
     message: string,
     history: ChatMessage[] = []
   ): Promise<AgentChatResponse & { providerUsed: string; modelUsed: string }> {
     const config = this.getUserConfig(userId);
-
-    // Run through server-side hardened agent loop with privacy masking and schema validation
     const response = await agentService.processUserMessage(userId, message, history);
 
     return {

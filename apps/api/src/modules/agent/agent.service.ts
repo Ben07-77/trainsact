@@ -9,6 +9,7 @@ import { authService } from '../auth/auth.service.ts';
 import { complianceService } from '../compliance/compliance.service.ts';
 import { toMinorUnits } from '../../../../../packages/shared/src/currency.ts';
 import { maskPII, sanitizeUserProfileForAgent } from './privacy.ts';
+import { isLabsEnabled } from '../../config/features.ts';
 
 export interface ChatMessage {
   role: 'user' | 'assistant' | 'system';
@@ -71,7 +72,7 @@ export class AgentService {
     rawUserMessage: string,
     history: ChatMessage[] = []
   ): Promise<AgentChatResponse> {
-    const user = authService.getUserById(userId);
+    const user = await authService.getUserById(userId);
     if (!user) throw new Error(`User ${userId} not found`);
 
     // 1. Privacy Masking on input
@@ -121,9 +122,9 @@ export class AgentService {
       lower.includes('cannot lose money')
     ) {
       return {
-        message: 'I cannot guarantee returns or promise specific investment profits. All investments involve risk, including possible loss of capital. Crypto assets are volatile and values fluctuate based on market conditions. Stablecoin savings offer variable yield ranges (typically 0% - 5% APY) but still carry platform and smart contract risks.',
+        message: 'I cannot guarantee returns or promise specific investment profits. All investments involve risk, including possible loss of capital. Crypto assets are volatile and values fluctuate based on market conditions. Any yield illustration shown in test mode is simulated and carries counterparty, de-peg, and liquidity risks.',
         suggestedQuestions: [
-          'What are the main risks of stablecoin savings?',
+          'What are the main risks of digital dollar reserves?',
           'How does Dollar-Cost Averaging reduce volatility risk?'
         ],
         toolCallsExecuted
@@ -248,7 +249,7 @@ export class AgentService {
       });
 
       // Record audit transcript with plan creation
-      complianceService.recordAudit('AI_AGENT', 'claude_guide', 'ACTION_PLAN_GENERATED_BY_AGENT', 'ACTION_PLAN', actionPlan.id, {
+      await complianceService.recordAudit('AI_AGENT', 'claude_guide', 'ACTION_PLAN_GENERATED_BY_AGENT', 'ACTION_PLAN', actionPlan.planId, {
         userId,
         intent: 'DOLLAR_SAVINGS',
         fromCurrency: detectedCurrency,
@@ -259,14 +260,12 @@ export class AgentService {
       return {
         message: `I've prepared a universal **Action Plan** to convert ${parsedAmount} ${detectedCurrency} to USDC.\n\n` +
           `💡 **What happens behind the scenes:**\n` +
-          `• **Beating Inflation**: Your ${detectedCurrency} is turned into **Digital US Dollars (USDC)**, which are backed 1:1 by real cash and US Treasury bills in regulated bank vaults. Even if local currency rates dip, your dollar balance retains its real buying power.\n` +
-          `• **Zero Gas Fees**: Traditional crypto apps charge you $5–$20 in "gas" just to swap or store money. trAInsact completely covers that under the hood—you pay $0 gas fees.\n` +
-          `• **Transparent 60s Lock**: We lock the current exchange rate for 60 seconds so there are no surprise slippage fees while you decide.\n\n` +
+          `• **Digital USD Liquidity**: Your ${detectedCurrency} converts into USDC at an indicative simulated rate.\n` +
+          `• **Transparent 60s Lock**: The quote rate is locked for 60 seconds while you inspect fees and risks.\n\n` +
           `• **Source Rail**: ${detectedCurrency} Inward Liquidity\n` +
-          `• **Target Reserve**: USDC (Audited 1:1 Dollar Stablecoin)\n` +
-          `• **Estimated Yield**: 0% - 5.0% APY variable savings yield\n` +
-          `• **Risks**: Capital is at risk. Real-time rates fluctuate continuously.\n\n` +
-          `Please review the steps, rate, and exact fees on the Action Plan card below. To execute this transfer, tap Confirm and enter your secure PIN.`,
+          `• **Target Reserve**: USDC (Digital US Dollar Reserve — Illustrative / Simulated)\n` +
+          `• **Risks (Required Disclosure)**: Carries **counterparty risk** (issuer/custodian bank insolvency), **de-peg risk** ($1 peg stress), and **liquidity risk**. Not a bank deposit and never guaranteed.\n\n` +
+          `Please review the steps, rate, and exact fees on the Action Plan card below. To execute this plan, unlock your device key and enter your secure PIN.`,
         actionPlan,
         toolCallsExecuted
       };
@@ -310,7 +309,7 @@ export class AgentService {
       };
     }
 
-    // Scenario 4: One-time burner cards and international shopping
+    // Scenario 4: Cards & SIM chip (LABS simulated feature — frozen by default per Gate 0)
     if (
       lower.includes('burner card') ||
       lower.includes('one-time card') ||
@@ -319,24 +318,23 @@ export class AgentService {
       lower.includes('how do cards work') ||
       lower.includes('atm card')
     ) {
+      if (!isLabsEnabled()) {
+        return {
+          message: `Card issuing (single-use virtual cards and SIM eSE prototypes) is currently paused inside **Simulated Labs** (` + '`ENABLE_LABS=false`' + `) until licensed card-issuing partners are active.\n\n` +
+            `Right now, you can fund balances, convert between NGN/USD/USDC in test mode, and prepare cross-border transfer Action Plans.`,
+          toolCallsExecuted
+        };
+      }
       return {
-        message: `Here is how our **One-Time Burner ATM Card** works to protect your money when shopping abroad:\n\n` +
-          `💡 **The Problem With Traditional Bank Cards**:\n` +
-          `When you buy from international websites (like Amazon, AliExpress, or overseas software), entering your permanent card is risky. Merchants save your card numbers, and if their databases are breached, fraudsters can repeatedly bill you or drain your account.\n\n` +
-          `🛡️ **How the Burner Card Protects You**:\n` +
-          `1. We issue a real virtual Visa/Mastercard with a 15-minute countdown clock.\n` +
-          `2. The exact microsecond your first purchase goes through, the card **permanently burns itself to ashes** (status changes to BURNED).\n` +
-          `3. Even if hackers steal the card number minutes later, it is completely useless.\n\n` +
-          `You can generate a card right now by tapping **💳 Cards & SIM** or clicking the gold chip on your banknote!`,
-        suggestedQuestions: [
-          'Generate a $25 burner card for international shopping',
-          'How does the phone SIM chip card work?'
-        ],
+        message: `**Simulated (Labs):** Here is how our prototype **One-Time Burner Virtual Card** concept works in test mode with no real card rail:\n\n` +
+          `• Issues an ephemeral simulated PAN with a 15-minute expiry.\n` +
+          `• Expires permanently after first authorization in test simulation.\n\n` +
+          `Note: Live card issuing requires a licensed card-issuing partner.`,
         toolCallsExecuted
       };
     }
 
-    // Scenario 5: How stocks, fractional shares and options work for beginners
+    // Scenario 5: Equities & Options education (options strictly behind LABS; never pitched to beginners)
     if (
       lower.includes('how do stocks work') ||
       lower.includes('fractional shares') ||
@@ -344,19 +342,16 @@ export class AgentService {
       lower.includes('what are options') ||
       lower.includes('simple mode')
     ) {
+      if (lower.includes('options') && !isLabsEnabled()) {
+        return {
+          message: `Derivatives and stock options carry high risk of total loss and are **not active in trAInsact** (options chains are frozen behind **Simulated Labs**, disabled by default). Beginners should focus first on emergency buffers and understanding risk before exploring equities.`,
+          toolCallsExecuted
+        };
+      }
       return {
-        message: `Here is how stock and options investing works on trAInsact without financial jargon:\n\n` +
-          `🍏 **Fractional Shares (Investing for Everyday People)**:\n` +
-          `You don't need $230 to buy Apple or $140 for Nvidia. With fractional shares, you can invest as little as ₦5,000 ($3.20) and own a slice of the company. You enjoy the exact same percentage growth as Wall Street billionaires.\n\n` +
-          `⚡ **Stock Options Made Simple**:\n` +
-          `Think of an option like paying a small deposit to lock in a flight ticket at today's price. If the ticket jumps from $200 to $500, your deposit lets you pocket the $300 profit! If the price drops, you only lose the tiny deposit you paid.\n` +
-          `• **CALL Option**: You profit when the stock price goes UP.\n` +
-          `• **PUT Option**: Acts like insurance that pays you cash if the stock DROPS.\n\n` +
-          `You can try this with our zero-jargon **Simple Mode Baskets** or switch to the **Pro Terminal**!`,
-        suggestedQuestions: [
-          'Show me the US Tech Titans basket',
-          'What is Dollar-Cost Averaging (DCA)?'
-        ],
+        message: `Here is plain-English education on equities (Illustrative / Simulated in test mode):\n\n` +
+          `🍏 **Fractional Shares Concept**: Investors can own small slices of equity value proportional to their capital. Equities fluctuate daily and you can lose capital.\n` +
+          `⚠️ **Important**: Equities carry market, counterparty, and liquidity risks. Derivatives/options are disabled by default behind Simulated Labs.`,
         toolCallsExecuted
       };
     }

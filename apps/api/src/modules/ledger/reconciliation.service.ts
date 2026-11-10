@@ -1,10 +1,11 @@
-import { randomUUID } from 'node:crypto';
 import type {
   CurrencyCode,
   ReconciliationReport
 } from '../../../../../packages/shared/src/types/index.ts';
-import { db } from '../../db/store.ts';
+import { safeJsonStringify } from '../../../../../packages/shared/src/crypto.ts';
+import { getDb } from '../../db/kysely.ts';
 import { complianceService } from '../compliance/compliance.service.ts';
+import { actionPlanService } from '../action-plan/action-plan.service.ts';
 
 export interface ProviderStatementItem {
   providerRef: string;
@@ -17,28 +18,39 @@ export interface ProviderStatementItem {
 
 export class ReconciliationService {
   /**
-   * Runs daily automated reconciliation comparing provider transaction statements to the double-entry ledger.
+   * Runs daily automated reconciliation comparing provider transaction statements to the double-entry Postgres ledger.
    */
-  runDailyReconciliation(
+  async runDailyReconciliation(
     providerId: string,
     statementItems: ProviderStatementItem[],
     reconciliationDate: string = new Date().toISOString().split('T')[0]
-  ): ReconciliationReport {
+  ): Promise<ReconciliationReport> {
     const discrepancies: ReconciliationReport['discrepancies'] = [];
     let matchedCount = 0;
 
-    // Collect all sagas and plans that routed through this provider
-    const providerSagas = new Map<string, { sagaId: string; planId: string; status: string; amountMinor: bigint; currency: CurrencyCode }>();
+    const db = await getDb();
+    const sagas = await db.selectFrom('saga_executions').selectAll().execute();
 
-    for (const [sagaId, saga] of db.sagaExecutions.entries()) {
-      const plan = db.actionPlans.get(saga.planId);
+    const providerSagas = new Map<
+      string,
+      { sagaId: string; planId: string; status: string; amountMinor: bigint; currency: CurrencyCode }
+    >();
+
+    for (const saga of sagas) {
+      const plan = await actionPlanService.getPlan(saga.plan_id);
       if (!plan) continue;
 
-      const providerStep = plan.steps.find(s => s.type === 'EXECUTE_CONVERSION' || s.type === 'PAYOUT');
-      if (providerStep && (providerStep.providerId === providerId || (saga.waitingForEventRef && saga.waitingForEventRef.startsWith(providerId.slice(0, 2))))) {
-        const ref = saga.waitingForEventRef || (saga as any).providerRef || `ref_${sagaId}`;
+      const providerStep = plan.steps.find(
+        (s) => s.type === 'EXECUTE_CONVERSION' || s.type === 'PAYOUT'
+      );
+      if (
+        providerStep &&
+        (providerStep.providerId === providerId ||
+          (saga.waiting_for_event_ref && saga.waiting_for_event_ref.startsWith(providerId.slice(0, 2))))
+      ) {
+        const ref = saga.waiting_for_event_ref || `ref_${saga.id}`;
         providerSagas.set(ref, {
-          sagaId,
+          sagaId: saga.id,
           planId: plan.id,
           status: saga.status,
           amountMinor: plan.fromAmountMinor,
@@ -49,7 +61,6 @@ export class ReconciliationService {
 
     const matchedProviderRefs = new Set<string>();
 
-    // 1. Reconcile provider statement items against ledger sagas
     for (const item of statementItems) {
       const ledgerRecord = providerSagas.get(item.providerRef);
 
@@ -65,7 +76,6 @@ export class ReconciliationService {
 
       matchedProviderRefs.add(item.providerRef);
 
-      // Check amount matching
       if (ledgerRecord.amountMinor !== item.amountMinor) {
         discrepancies.push({
           type: 'AMOUNT_MISMATCH',
@@ -77,9 +87,12 @@ export class ReconciliationService {
         });
       }
 
-      // Check status matching
-      const ledgerStatusNormalized = (ledgerRecord.status === 'COMPLETED' || ledgerRecord.status === 'EXECUTED') ? 'COMPLETED' :
-        (ledgerRecord.status === 'FAILED' || ledgerRecord.status === 'COMPENSATED') ? 'FAILED' : 'PROCESSING';
+      const ledgerStatusNormalized =
+        ledgerRecord.status === 'COMPLETED' || ledgerRecord.status === 'EXECUTED'
+          ? 'COMPLETED'
+          : ledgerRecord.status === 'FAILED' || ledgerRecord.status === 'COMPENSATED'
+            ? 'FAILED'
+            : 'PROCESSING';
 
       if (ledgerStatusNormalized !== item.status) {
         discrepancies.push({
@@ -95,7 +108,6 @@ export class ReconciliationService {
       }
     }
 
-    // 2. Check for transactions in ledger that are missing in the provider statement
     for (const [ref, rec] of providerSagas.entries()) {
       if (!matchedProviderRefs.has(ref) && (rec.status === 'COMPLETED' || rec.status === 'RUNNING')) {
         discrepancies.push({
@@ -118,20 +130,50 @@ export class ReconciliationService {
     };
 
     const reportId = `rec_${reconciliationDate}_${providerId}`;
-    db.reconciliationReports.set(reportId, report);
+    await db
+      .insertInto('reconciliation_reports')
+      .values({
+        id: reportId,
+        reconciliation_date: reconciliationDate,
+        provider_id: providerId,
+        reconciled: report.reconciled,
+        report_data: safeJsonStringify(report),
+        created_at: new Date().toISOString()
+      })
+      .onConflict((oc) =>
+        oc.column('id').doUpdateSet({
+          reconciled: report.reconciled,
+          report_data: safeJsonStringify(report)
+        })
+      )
+      .execute();
 
-    complianceService.recordAudit('SYSTEM', 'reconciliation_engine', 'DAILY_RECONCILIATION_RUN', 'RECONCILIATION', reportId, {
-      providerId,
-      reconciled: report.reconciled,
-      matchedCount,
-      discrepanciesCount: discrepancies.length
-    });
+    await complianceService.recordAudit(
+      'SYSTEM',
+      'reconciliation_engine',
+      'DAILY_RECONCILIATION_RUN',
+      'RECONCILIATION',
+      reportId,
+      {
+        providerId,
+        reconciled: report.reconciled,
+        matchedCount,
+        discrepanciesCount: discrepancies.length
+      }
+    );
 
     return report;
   }
 
-  getReport(date: string, providerId: string): ReconciliationReport | undefined {
-    return db.reconciliationReports.get(`rec_${date}_${providerId}`);
+  async getReport(date: string, providerId: string): Promise<ReconciliationReport | undefined> {
+    const db = await getDb();
+    const row = await db
+      .selectFrom('reconciliation_reports')
+      .selectAll()
+      .where('id', '=', `rec_${date}_${providerId}`)
+      .executeTakeFirst();
+    if (!row) return undefined;
+    return typeof row.report_data === 'string' ? JSON.parse(row.report_data) : (row.report_data as ReconciliationReport);
   }
 }
 

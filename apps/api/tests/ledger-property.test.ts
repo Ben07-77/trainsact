@@ -1,208 +1,240 @@
-import { test, describe, beforeEach } from 'node:test';
+import './test-env.ts';
+import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import fc from 'fast-check';
 import { db } from '../src/db/store.ts';
+import { executeRawSql } from '../src/db/kysely.ts';
 import { ledgerService } from '../src/modules/ledger/ledger.service.ts';
-import { KyselyLedgerOperations } from '../src/db/kysely.ts';
-import type { CurrencyCode } from '../../packages/shared/src/types/index.ts';
+import { authService } from '../src/modules/auth/auth.service.ts';
+import type { CurrencyCode } from '../../../packages/shared/src/types/index.ts';
 
-describe('Postgres Ledger Integrity & Property-Based Invariant Suite', () => {
-  beforeEach(() => {
-    db.clear();
-  });
+const USERS = ['prop_alice', 'prop_bob', 'prop_carol'] as const;
+const CURRENCIES: readonly CurrencyCode[] = ['NGN', 'USD', 'USDC'];
 
-  const CURRENCIES: CurrencyCode[] = ['NGN', 'USD', 'USDC', 'EUR', 'GBP'];
+type PropOp =
+  | { kind: 'deposit'; userIdx: number; currency: CurrencyCode; amountMinor: bigint }
+  | { kind: 'transfer'; fromIdx: number; toIdx: number; currency: CurrencyCode; amountMinor: bigint }
+  | { kind: 'escrow_lock'; userIdx: number; currency: CurrencyCode; amountMinor: bigint }
+  | { kind: 'escrow_release'; toIdx: number; currency: CurrencyCode; amountMinor: bigint }
+  | { kind: 'forced_overdraft'; userIdx: number; currency: CurrencyCode; extraMinor: bigint };
 
-  test('Property 1: Double-Entry Conservation Invariant across 150 randomized operations', () => {
-    const userIds = ['usr_alice', 'usr_bob', 'usr_charlie', 'usr_diana'];
-    
-    // Seed initial accounts
-    for (const u of userIds) {
-      for (const c of CURRENCIES) {
-        ledgerService.getUserAccount(u, c);
-      }
-    }
-    for (const c of CURRENCIES) {
-      ledgerService.getSystemAccount('TREASURY', c);
-      ledgerService.getSystemAccount('SETTLEMENT', c);
-      ledgerService.getSystemAccount('ESCROW', c);
-      ledgerService.getSystemAccount('FEES', c);
-    }
+const opArb: fc.Arbitrary<PropOp> = fc.oneof(
+  fc.record({
+    kind: fc.constant('deposit' as const),
+    userIdx: fc.integer({ min: 0, max: USERS.length - 1 }),
+    currency: fc.constantFrom(...CURRENCIES),
+    amountMinor: fc.bigInt({ min: 100n, max: 500_000n })
+  }),
+  fc.record({
+    kind: fc.constant('transfer' as const),
+    fromIdx: fc.integer({ min: 0, max: USERS.length - 1 }),
+    toIdx: fc.integer({ min: 0, max: USERS.length - 1 }),
+    currency: fc.constantFrom(...CURRENCIES),
+    amountMinor: fc.bigInt({ min: 1n, max: 300_000n })
+  }),
+  fc.record({
+    kind: fc.constant('escrow_lock' as const),
+    userIdx: fc.integer({ min: 0, max: USERS.length - 1 }),
+    currency: fc.constantFrom(...CURRENCIES),
+    amountMinor: fc.bigInt({ min: 1n, max: 200_000n })
+  }),
+  fc.record({
+    kind: fc.constant('escrow_release' as const),
+    toIdx: fc.integer({ min: 0, max: USERS.length - 1 }),
+    currency: fc.constantFrom(...CURRENCIES),
+    amountMinor: fc.bigInt({ min: 1n, max: 150_000n })
+  }),
+  fc.record({
+    kind: fc.constant('forced_overdraft' as const),
+    userIdx: fc.integer({ min: 0, max: USERS.length - 1 }),
+    currency: fc.constantFrom(...CURRENCIES),
+    extraMinor: fc.bigInt({ min: 1n, max: 50_000n })
+  })
+);
 
-    // Seed Treasury with initial funds for all currencies
-    for (const c of CURRENCIES) {
-      const treasury = ledgerService.getSystemAccount('TREASURY', c);
-      const settlement = ledgerService.getSystemAccount('SETTLEMENT', c);
-      ledgerService.postTransaction({
-        idempotencyKey: `seed_treasury_${c}`,
-        reference: `SEED-${c}`,
-        description: `Seed initial treasury liquidity for ${c}`,
-        entries: [
-          { accountId: treasury.id, entryType: 'DEBIT', amountMinor: 1_000_000_000n, currency: c, description: 'Treasury reserve' },
-          { accountId: settlement.id, entryType: 'CREDIT', amountMinor: 1_000_000_000n, currency: c, description: 'System settlement offset' }
-        ]
-      });
-    }
+describe('Property-Based PostgreSQL Ledger Invariants (fast-check)', () => {
+  test('arbitrary operation sequences preserve debits == credits per currency and non-negative ASSET balances in Postgres', async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.array(opArb, { minLength: 4, maxLength: 18 }), async (ops) => {
+        await db.clear();
 
-    // Pseudo-random deterministic generator for repeatable property testing
-    let seed = 42;
-    function randomInt(min: number, max: number): number {
-      seed = (seed * 9301 + 49297) % 233280;
-      const rnd = seed / 233280;
-      return Math.floor(min + rnd * (max - min));
-    }
-
-    // Run 150 randomized multi-party transactions
-    for (let step = 0; step < 150; step++) {
-      const opType = randomInt(0, 3);
-      const curr = CURRENCIES[randomInt(0, CURRENCIES.length)];
-      const amount = BigInt(randomInt(100, 10_000));
-      const senderId = userIds[randomInt(0, userIds.length)];
-      const receiverId = userIds[randomInt(0, userIds.length)];
-
-      if (opType === 0) {
-        // Deposit from Treasury to User
-        const treasury = ledgerService.getSystemAccount('TREASURY', curr);
-        const userAcc = ledgerService.getUserAccount(receiverId, curr);
-
-        ledgerService.postTransaction({
-          idempotencyKey: `prop_deposit_${step}`,
-          reference: `PROP-DEP-${step}`,
-          description: `Property deposit to ${receiverId}`,
-          entries: [
-            { accountId: userAcc.id, entryType: 'DEBIT', amountMinor: amount, currency: curr, description: 'User balance increase' },
-            { accountId: treasury.id, entryType: 'CREDIT', amountMinor: amount, currency: curr, description: 'Treasury disbursement' }
-          ]
-        });
-      } else if (opType === 1 && senderId !== receiverId) {
-        // Transfer between users (if sender has sufficient funds)
-        const senderAcc = ledgerService.getUserAccount(senderId, curr);
-        const receiverAcc = ledgerService.getUserAccount(receiverId, curr);
-        const balance = ledgerService.getAccountBalance(senderAcc.id).balanceMinor;
-
-        if (balance >= amount) {
-          ledgerService.postTransaction({
-            idempotencyKey: `prop_transfer_${step}`,
-            reference: `PROP-TX-${step}`,
-            description: `Transfer from ${senderId} to ${receiverId}`,
-            entries: [
-              { accountId: receiverAcc.id, entryType: 'DEBIT', amountMinor: amount, currency: curr, description: 'Received transfer' },
-              { accountId: senderAcc.id, entryType: 'CREDIT', amountMinor: amount, currency: curr, description: 'Sent transfer' }
-            ]
+        const userIds: string[] = [];
+        for (let i = 0; i < USERS.length; i++) {
+          const u = await authService.createUser({
+            email: `${USERS[i]}@example.com`,
+            phone: `+234800000010${i}`,
+            fullName: `Property ${USERS[i]}`,
+            pin: '1234'
           });
+          userIds.push(u.id);
         }
-      } else {
-        // Escrow hold and release
-        const userAcc = ledgerService.getUserAccount(senderId, curr);
-        const escrowAcc = ledgerService.getSystemAccount('ESCROW', curr);
-        const balance = ledgerService.getAccountBalance(userAcc.id).balanceMinor;
 
-        if (balance >= amount) {
-          // Lock in escrow
-          ledgerService.postTransaction({
-            idempotencyKey: `prop_escrow_hold_${step}`,
-            reference: `PROP-ESC-HOLD-${step}`,
-            description: `Hold funds in escrow for ${senderId}`,
-            entries: [
-              { accountId: escrowAcc.id, entryType: 'DEBIT', amountMinor: amount, currency: curr, description: 'Escrow hold' },
-              { accountId: userAcc.id, entryType: 'CREDIT', amountMinor: amount, currency: curr, description: 'User funds locked' }
-            ]
-          });
-
-          // Release back to user
-          ledgerService.postTransaction({
-            idempotencyKey: `prop_escrow_rel_${step}`,
-            reference: `PROP-ESC-REL-${step}`,
-            description: `Release funds from escrow to ${senderId}`,
-            entries: [
-              { accountId: userAcc.id, entryType: 'DEBIT', amountMinor: amount, currency: curr, description: 'User funds returned' },
-              { accountId: escrowAcc.id, entryType: 'CREDIT', amountMinor: amount, currency: curr, description: 'Escrow release' }
-            ]
-          });
+        const expectedUserBal = new Map<string, bigint>();
+        const expectedEscrowBal = new Map<CurrencyCode, bigint>();
+        for (const c of CURRENCIES) {
+          expectedEscrowBal.set(c, 0n);
+          for (const u of userIds) {
+            expectedUserBal.set(`${u}:${c}`, 0n);
+          }
         }
-      }
-    }
 
-    // SYSTEM INVARIANT ASSERTION 1: Double-Entry Balance
-    // Sum of Debits MUST equal Sum of Credits for EVERY currency
-    const audit = ledgerService.auditReconciliation();
-    assert.equal(audit.reconciled, true, `System ledger must be mathematically balanced: ${JSON.stringify(audit.imbalances)}`);
+        let seq = 0;
+        for (const op of ops) {
+          seq += 1;
 
-    // SYSTEM INVARIANT ASSERTION 2: Strict Overdraft Prohibition
-    // No user asset account balance can ever be negative
-    for (const u of userIds) {
-      for (const c of CURRENCIES) {
-        const acc = ledgerService.getUserAccount(u, c);
-        const bal = ledgerService.getAccountBalance(acc.id);
-        assert.ok(bal.balanceMinor >= 0n, `Account ${acc.code} has negative balance: ${bal.balanceMinor}`);
-      }
-    }
+          if (op.kind === 'deposit') {
+            const userId = userIds[op.userIdx];
+            const userAcc = await ledgerService.getUserAccount(userId, op.currency);
+            const settlement = await ledgerService.getSystemAccount('SETTLEMENT', op.currency);
 
-    // SYSTEM INVARIANT ASSERTION 3: Outbox Event Generation
-    assert.ok(db.outboxEvents.length >= 150, `Outbox table must capture an event for each committed transaction. Found: ${db.outboxEvents.length}`);
-  });
+            await ledgerService.postTransaction({
+              idempotencyKey: `fc_dep_${seq}`,
+              reference: `FC-DEP-${seq}`,
+              description: `Property deposit ${op.amountMinor} ${op.currency}`,
+              entries: [
+                { accountId: userAcc.id, entryType: 'DEBIT', amountMinor: op.amountMinor, currency: op.currency, description: 'Deposit credit' },
+                { accountId: settlement.id, entryType: 'CREDIT', amountMinor: op.amountMinor, currency: op.currency, description: 'Settlement offset' }
+              ]
+            });
 
-  test('Property 2: Strictly rejects imbalanced transactions and rollback leaves state untouched', () => {
-    const acc1 = ledgerService.getUserAccount('usr_test', 'NGN');
-    const acc2 = ledgerService.getSystemAccount('TREASURY', 'NGN');
+            const key = `${userId}:${op.currency}`;
+            expectedUserBal.set(key, (expectedUserBal.get(key) ?? 0n) + op.amountMinor);
+          } else if (op.kind === 'transfer') {
+            if (op.fromIdx === op.toIdx) continue;
+            const fromUser = userIds[op.fromIdx];
+            const toUser = userIds[op.toIdx];
+            const fromAcc = await ledgerService.getUserAccount(fromUser, op.currency);
+            const toAcc = await ledgerService.getUserAccount(toUser, op.currency);
+            const fromKey = `${fromUser}:${op.currency}`;
+            const toKey = `${toUser}:${op.currency}`;
+            const curBal = expectedUserBal.get(fromKey) ?? 0n;
 
-    const entriesBefore = db.journalEntries.length;
+            const txReq = {
+              idempotencyKey: `fc_xfer_${seq}`,
+              reference: `FC-XFER-${seq}`,
+              description: `Property transfer ${op.amountMinor} ${op.currency}`,
+              entries: [
+                { accountId: fromAcc.id, entryType: 'CREDIT' as const, amountMinor: op.amountMinor, currency: op.currency, description: 'Sender debit' },
+                { accountId: toAcc.id, entryType: 'DEBIT' as const, amountMinor: op.amountMinor, currency: op.currency, description: 'Recipient credit' }
+              ]
+            };
 
-    assert.throws(
-      () => {
-        ledgerService.postTransaction({
-          idempotencyKey: 'imbalanced_fail_tx',
-          reference: 'FAIL-1',
-          description: 'Attacker crafts imbalanced entries',
-          entries: [
-            { accountId: acc1.id, entryType: 'DEBIT', amountMinor: 10_000n, currency: 'NGN', description: 'Debit 10k' },
-            { accountId: acc2.id, entryType: 'CREDIT', amountMinor: 5_000n, currency: 'NGN', description: 'Credit 5k (imbalanced)' }
-          ]
-        });
-      },
-      /imbalance/i
-    );
+            if (curBal >= op.amountMinor) {
+              await ledgerService.postTransaction(txReq);
+              expectedUserBal.set(fromKey, curBal - op.amountMinor);
+              expectedUserBal.set(toKey, (expectedUserBal.get(toKey) ?? 0n) + op.amountMinor);
+            } else {
+              await assert.rejects(() => ledgerService.postTransaction(txReq));
+            }
+          } else if (op.kind === 'escrow_lock') {
+            const userId = userIds[op.userIdx];
+            const userAcc = await ledgerService.getUserAccount(userId, op.currency);
+            const escrowAcc = await ledgerService.getSystemAccount('ESCROW', op.currency);
+            const userKey = `${userId}:${op.currency}`;
+            const curBal = expectedUserBal.get(userKey) ?? 0n;
 
-    assert.equal(db.journalEntries.length, entriesBefore, 'Journal entries must be untouched after rejected transaction');
-  });
+            const txReq = {
+              idempotencyKey: `fc_lock_${seq}`,
+              reference: `FC-LOCK-${seq}`,
+              description: `Escrow lock ${op.amountMinor} ${op.currency}`,
+              entries: [
+                { accountId: userAcc.id, entryType: 'CREDIT' as const, amountMinor: op.amountMinor, currency: op.currency, description: 'User lock debit' },
+                { accountId: escrowAcc.id, entryType: 'DEBIT' as const, amountMinor: op.amountMinor, currency: op.currency, description: 'Escrow pool credit' }
+              ]
+            };
 
-  test('Property 3: Kysely transactional operations validate row-level locks and overdraft', () => {
-    const balances = new Map<string, bigint>([
-      ['acc_1', 5_000n],
-      ['acc_2', 100_000n]
-    ]);
-    const accountTypes = new Map<string, 'ASSET' | 'LIABILITY' | 'EQUITY' | 'REVENUE' | 'EXPENSE'>([
-      ['acc_1', 'ASSET'],
-      ['acc_2', 'ASSET']
-    ]);
+            if (curBal >= op.amountMinor) {
+              await ledgerService.postTransaction(txReq);
+              expectedUserBal.set(userKey, curBal - op.amountMinor);
+              expectedEscrowBal.set(op.currency, (expectedEscrowBal.get(op.currency) ?? 0n) + op.amountMinor);
+            } else {
+              await assert.rejects(() => ledgerService.postTransaction(txReq));
+            }
+          } else if (op.kind === 'escrow_release') {
+            const curEscrow = expectedEscrowBal.get(op.currency) ?? 0n;
+            if (curEscrow < op.amountMinor) continue;
 
-    // Valid transfer within balance
-    const result = KyselyLedgerOperations.executeTransactionalBalanceUpdate(
-      balances,
-      accountTypes,
-      [
-        { account_id: 'acc_2', entry_type: 'DEBIT', amount_minor: 2_000n, currency: 'USD' },
-        { account_id: 'acc_1', entry_type: 'CREDIT', amount_minor: 2_000n, currency: 'USD' }
-      ],
-      { aggregate_type: 'TRANSFER', aggregate_id: 'tx_123', event_type: 'FUNDS_TRANSFERRED', payload: { amt: '2000' } }
-    );
+            const toUser = userIds[op.toIdx];
+            const escrowAcc = await ledgerService.getSystemAccount('ESCROW', op.currency);
+            const toAcc = await ledgerService.getUserAccount(toUser, op.currency);
+            const toKey = `${toUser}:${op.currency}`;
 
-    assert.equal(result.updatedBalances.get('acc_1'), 3_000n);
-    assert.equal(result.updatedBalances.get('acc_2'), 102_000n);
-    assert.ok(result.outboxPayload);
+            await ledgerService.postTransaction({
+              idempotencyKey: `fc_rel_${seq}`,
+              reference: `FC-REL-${seq}`,
+              description: `Escrow release ${op.amountMinor} ${op.currency}`,
+              entries: [
+                { accountId: escrowAcc.id, entryType: 'CREDIT', amountMinor: op.amountMinor, currency: op.currency, description: 'Escrow release' },
+                { accountId: toAcc.id, entryType: 'DEBIT', amountMinor: op.amountMinor, currency: op.currency, description: 'Beneficiary credit' }
+              ]
+            });
 
-    // Overdraft attempt (attempting to debit more than balance)
-    assert.throws(
-      () => {
-        KyselyLedgerOperations.executeTransactionalBalanceUpdate(
-          balances,
-          accountTypes,
-          [
-            { account_id: 'acc_2', entry_type: 'DEBIT', amount_minor: 10_000n, currency: 'USD' },
-            { account_id: 'acc_1', entry_type: 'CREDIT', amount_minor: 10_000n, currency: 'USD' } // acc_1 only has 5000
-          ]
-        );
-      },
-      /OVERDRAFT VIOLATION/i
+            expectedEscrowBal.set(op.currency, curEscrow - op.amountMinor);
+            expectedUserBal.set(toKey, (expectedUserBal.get(toKey) ?? 0n) + op.amountMinor);
+          } else if (op.kind === 'forced_overdraft') {
+            const userId = userIds[op.userIdx];
+            const userAcc = await ledgerService.getUserAccount(userId, op.currency);
+            const settlement = await ledgerService.getSystemAccount('SETTLEMENT', op.currency);
+            const curBal = expectedUserBal.get(`${userId}:${op.currency}`) ?? 0n;
+            const overdraftAmt = curBal + op.extraMinor;
+
+            await assert.rejects(() =>
+              ledgerService.postTransaction({
+                idempotencyKey: `fc_od_${seq}`,
+                reference: `FC-OD-${seq}`,
+                description: 'Forced overdraft attempt',
+                entries: [
+                  { accountId: userAcc.id, entryType: 'CREDIT', amountMinor: overdraftAmt, currency: op.currency, description: 'Overdraft attempt' },
+                  { accountId: settlement.id, entryType: 'DEBIT', amountMinor: overdraftAmt, currency: op.currency, description: 'Settlement' }
+                ]
+              })
+            );
+          }
+        }
+
+        // 1. Verify expected user balances match PostgreSQL account_balances
+        for (const u of userIds) {
+          for (const c of CURRENCIES) {
+            const acc = await ledgerService.getUserAccount(u, c);
+            const bal = await ledgerService.getAccountBalance(acc.id);
+            assert.equal(bal.balanceMinor, expectedUserBal.get(`${u}:${c}`) ?? 0n);
+          }
+        }
+
+        // 2. Verify SQL ledger conservation directly in PostgreSQL per currency
+        const sumRes = await executeRawSql(`
+          SELECT currency,
+                 COALESCE(SUM(CASE WHEN entry_type = 'DEBIT' THEN amount_minor ELSE 0 END), 0)::text AS debits,
+                 COALESCE(SUM(CASE WHEN entry_type = 'CREDIT' THEN amount_minor ELSE 0 END), 0)::text AS credits
+          FROM ledger_entries
+          GROUP BY currency
+        `);
+        for (const row of sumRes.rows) {
+          assert.equal(
+            BigInt(row.debits),
+            BigInt(row.credits),
+            `SQL ledger imbalance in ${row.currency}: debits=${row.debits} credits=${row.credits}`
+          );
+        }
+
+        // 3. Verify no negative ASSET balances in Postgres account_balances
+        const assetRes = await executeRawSql(`
+          SELECT account_id, balance_minor::text AS balance_minor, balance_numeric::text AS balance_numeric
+          FROM account_balances
+          WHERE account_type = 'ASSET'
+        `);
+        for (const row of assetRes.rows) {
+          assert.ok(
+            BigInt(row.balance_minor) >= 0n && BigInt(row.balance_numeric) >= 0n,
+            `Negative ASSET balance detected on ${row.account_id}: ${row.balance_minor}`
+          );
+        }
+
+        const audit = await ledgerService.auditReconciliation();
+        assert.equal(audit.reconciled, true);
+        assert.deepEqual(audit.imbalances, {});
+      }),
+      { numRuns: 20 }
     );
   });
 });

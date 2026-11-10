@@ -1,3 +1,4 @@
+import './test-env.ts';
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { db } from '../src/db/store.ts';
@@ -8,12 +9,12 @@ import { marketService } from '../src/modules/markets/market.service.ts';
 import { taxService } from '../src/modules/tax/tax.service.ts';
 import { aiGatewayService } from '../src/modules/agent/ai-gateway.service.ts';
 
-describe('Phase 3: One-Time Burner Cards, SIM Chips, Markets, Tax & BYO-AI', () => {
+describe('LABS-Gated Simulated Modules: Cards, Options, Tax & BYOK AI (PostgreSQL Ledger)', () => {
   let userId: string;
 
-  beforeEach(() => {
-    db.clear();
-    const user = authService.createUser({
+  beforeEach(async () => {
+    await db.clear();
+    const user = await authService.createUser({
       email: 'investor@trainsact.com',
       phone: '+2348011223344',
       fullName: 'Tariq Mansoor',
@@ -21,13 +22,12 @@ describe('Phase 3: One-Time Burner Cards, SIM Chips, Markets, Tax & BYO-AI', () 
     });
     userId = user.id;
 
-    // Fund NGN and USD wallets
-    const ngnAcc = ledgerService.getUserAccount(userId, 'NGN');
-    const usdAcc = ledgerService.getUserAccount(userId, 'USD');
-    const settlementNgn = ledgerService.getSystemAccount('SETTLEMENT', 'NGN');
-    const settlementUsd = ledgerService.getSystemAccount('SETTLEMENT', 'USD');
+    const ngnAcc = await ledgerService.getUserAccount(userId, 'NGN');
+    const usdAcc = await ledgerService.getUserAccount(userId, 'USD');
+    const settlementNgn = await ledgerService.getSystemAccount('SETTLEMENT', 'NGN');
+    const settlementUsd = await ledgerService.getSystemAccount('SETTLEMENT', 'USD');
 
-    ledgerService.postTransaction({
+    await ledgerService.postTransaction({
       idempotencyKey: 'init_card_test_funds',
       reference: 'INIT-FUNDS',
       description: 'Initial funding',
@@ -40,12 +40,12 @@ describe('Phase 3: One-Time Burner Cards, SIM Chips, Markets, Tax & BYO-AI', () 
     });
   });
 
-  test('Card Engine: creates one-time burner card and auto-burns (expires) immediately on first payment', async () => {
-    const burner = cardService.createCard({
+  test('Card Engine (Simulated Labs): creates one-time burner card and auto-burns immediately on first payment', async () => {
+    const burner = await cardService.createCard({
       userId,
       cardType: 'ONE_TIME_BURNER',
       linkedCurrency: 'NGN',
-      spendLimitMinor: 50_000_00n // ₦50,000 limit
+      spendLimitMinor: 50_000_00n
     });
 
     assert.equal(burner.status, 'ACTIVE');
@@ -53,7 +53,6 @@ describe('Phase 3: One-Time Burner Cards, SIM Chips, Markets, Tax & BYO-AI', () 
     assert.ok(burner.panMasked.includes('****'));
     assert.ok(burner.cvv.length === 3);
 
-    // 1. First authorization succeeds and burns the card
     const auth1 = await cardService.processAuthorization(burner.id, 20_000_00n, 'Amazon Checkout');
     assert.equal(auth1.approved, true);
     assert.equal(auth1.cardBurned, true);
@@ -62,14 +61,13 @@ describe('Phase 3: One-Time Burner Cards, SIM Chips, Markets, Tax & BYO-AI', () 
     assert.equal(cardAfter?.status, 'BURNED');
     assert.ok(cardAfter?.burnedAt);
 
-    // 2. Second authorization on the same card is strictly declined
     const auth2 = await cardService.processAuthorization(burner.id, 5_000_00n, 'Netflix Subscription');
     assert.equal(auth2.approved, false);
     assert.ok(auth2.declineReason?.includes('already been used and burned'));
   });
 
-  test('Card Engine: provisions embedded SIM / Secure Element chip card with GSMA / EMV parameters', () => {
-    const chipCard = cardService.createCard({
+  test('Card Engine (Simulated Labs): provisions embedded SIM / Secure Element chip card with GSMA / EMV parameters', async () => {
+    const chipCard = await cardService.createCard({
       userId,
       cardType: 'EMBEDDED_SIM_ESE',
       linkedCurrency: 'USD'
@@ -82,88 +80,83 @@ describe('Phase 3: One-Time Burner Cards, SIM Chips, Markets, Tax & BYO-AI', () 
     assert.equal(chipCard.chipData.protocol, 'GSMA_ESIM_RSP');
   });
 
-  test('Markets Engine: provides quotes, option chains with Greeks, and fills stock order with tax lot logging', async () => {
-    // 1. Check stock & crypto quotes
+  test('Markets Engine (Simulated Labs): provides quotes, option chains with Greeks, and fills stock order with tax lot logging', async () => {
     const aapl = marketService.getQuote('AAPL');
     assert.ok(aapl);
     assert.equal(aapl.currency, 'USD');
     assert.ok(aapl.currentPriceMinor > 0n);
 
-    // 2. Check options chain
     const aaplOptions = marketService.getOptionChain('AAPL');
     assert.ok(aaplOptions.length >= 2);
-    const callOption = aaplOptions.find(o => o.optionType === 'CALL');
+    const callOption = aaplOptions.find((o) => o.optionType === 'CALL');
     assert.ok(callOption);
     assert.ok(callOption.delta > 0);
     assert.ok(callOption.impliedVolatilityPercent > 0);
 
-    // 3. Simple mode curated baskets
     const baskets = marketService.getSimpleBaskets();
     assert.ok(baskets.length >= 3);
-    assert.ok(baskets.some(b => b.id === 'basket_tech_titans'));
+    assert.ok(baskets.some((b) => b.id === 'basket_tech_titans'));
 
-    // 4. Place a buy order for AAPL
     const order = await marketService.placeOrder({
       userId,
       symbol: 'AAPL',
       assetType: 'US_STOCK',
       side: 'BUY',
       orderType: 'MARKET',
-      quantity: 2, // 2 shares
+      quantity: 2,
       currency: 'USD'
     });
 
     assert.equal(order.status, 'FILLED');
     assert.ok(order.totalAmountMinor > 0n);
 
-    // Verify tax lot was automatically created
-    const userLots = Array.from(db.taxLots.values()).filter(l => l.userId === userId);
+    const userLots = Array.from(db.taxLots.values()).filter((l) => l.userId === userId);
     assert.ok(userLots.length > 0);
     assert.equal(userLots[0].assetSymbol, 'AAPL');
     assert.equal(userLots[0].status, 'OPEN');
   });
 
-  test('Tax Engine: performs FIFO lot matching, calculates realized gain, and withholds 15% W-8BEN tax', () => {
-    // 1. Acquire 10 units at $100
-    taxService.recordAcquisition(userId, 'NVDA', '10', 100_00n, 'USD');
-
-    // 2. Dispose 10 units at $150 (Realized gain: $500 total, 15% W-8BEN withholding: $75)
-    const disposal = taxService.recordDisposal(userId, 'NVDA', '10', 150_00n, 'USD', true);
+  test('Tax Engine (Simulated Labs): performs FIFO lot matching, calculates realized gain, and withholds 15% W-8BEN tax', async () => {
+    await taxService.recordAcquisition(userId, 'NVDA', '10', 100_00n, 'USD');
+    const disposal = await taxService.recordDisposal(userId, 'NVDA', '10', 150_00n, 'USD', true);
 
     assert.equal(disposal.assetSymbol, 'NVDA');
     assert.equal(disposal.proceedsMinor, 1500_00n);
     assert.equal(disposal.costBasisMinor, 1000_00n);
-    assert.equal(disposal.realizedGainLossMinor, 500_00n); // $500 gain
-    assert.equal(disposal.withholdingTaxMinor, 75_00n); // 15% of $500 = $75
+    assert.equal(disposal.realizedGainLossMinor, 500_00n);
+    assert.equal(disposal.withholdingTaxMinor, 75_00n);
 
-    // 3. Annual tax report
     const report = taxService.getAnnualTaxReport(userId);
     assert.equal(report.totalRealizedGainsMinor, 500_00n);
     assert.equal(report.totalWithholdingTaxMinor, 75_00n);
     assert.equal(report.disposalsCount, 1);
   });
 
-  test('AI Gateway: configures BYOK and OpenRouter routing while preserving read-only safety rule', async () => {
-    // 1. Configure custom Anthropic BYOK
-    const config = aiGatewayService.setUserConfig(userId, {
-      provider: 'ANTHROPIC_BYOK',
-      apiKey: 'sk-ant-api03-abcdef1234567890abcdef',
-      preferredModel: 'claude-3-5-sonnet-20241022'
-    });
+  test('AI Gateway: BYOK requires explicit ENABLE_BYOK_AI=true flag and preserves read-only safety rule', async () => {
+    const prevFlag = process.env.ENABLE_BYOK_AI;
+    process.env.ENABLE_BYOK_AI = 'true';
+    try {
+      const config = await aiGatewayService.setUserConfig(userId, {
+        provider: 'ANTHROPIC_BYOK',
+        apiKey: 'sk-ant-api03-abcdef1234567890abcdef',
+        preferredModel: 'claude-3-5-sonnet-20241022'
+      });
 
-    assert.equal(config.provider, 'ANTHROPIC_BYOK');
-    assert.ok(config.apiKeyMasked.includes('...'));
+      assert.equal(config.provider, 'ANTHROPIC_BYOK');
+      assert.ok(config.apiKeyMasked.includes('...'));
 
-    // 2. Dispatch prompt through AI Gateway
-    const response = await aiGatewayService.processPrompt(
-      userId,
-      'Protect my savings from inflation with 100,000 NGN in USDC'
-    );
+      const response = await aiGatewayService.processPrompt(
+        userId,
+        'Protect my savings from inflation with 100,000 NGN in USDC'
+      );
 
-    assert.equal(response.providerUsed, 'ANTHROPIC_BYOK');
-    assert.equal(response.modelUsed, 'claude-3-5-sonnet-20241022');
-    assert.ok(response.actionPlan); // Generates proposal
-    // Safety check: verify no direct execution happened
-    assert.ok(response.message.includes('Action Plan'));
+      assert.equal(response.providerUsed, 'ANTHROPIC_BYOK');
+      assert.equal(response.modelUsed, 'claude-3-5-sonnet-20241022');
+      assert.ok(response.actionPlan);
+      assert.ok(response.message.includes('Action Plan'));
+    } finally {
+      if (prevFlag === undefined) delete process.env.ENABLE_BYOK_AI;
+      else process.env.ENABLE_BYOK_AI = prevFlag;
+    }
   });
 });

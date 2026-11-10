@@ -1,6 +1,7 @@
 import {
   createHmac,
   createHash,
+  createPublicKey,
   randomBytes,
   timingSafeEqual,
   generateKeyPairSync,
@@ -86,15 +87,41 @@ export function signPlanWithDeviceKey(planHash: string, privateKeyPem: string): 
 }
 
 /**
- * Verifies the device-key signature on the server against the registered public key
+ * Verifies the device-key signature on the server against the registered public key.
+ * Supports Ed25519 (native / Secure Enclave) and ECDSA P-256 (WebCrypto / Passkeys).
  */
-export function verifyDeviceKeySignature(planHash: string, signatureHex: string, publicKeyPem: string): boolean {
+export function verifyDeviceKeySignature(
+  planHash: string,
+  signatureHex: string,
+  publicKeyPemOrJwk: string,
+  algorithm: 'ED25519' | 'ECDSA_P256' = 'ED25519'
+): boolean {
   try {
     const signature = Buffer.from(signatureHex, 'hex');
-    return verify(null, Buffer.from(planHash, 'utf8'), publicKeyPem, signature);
+    const data = Buffer.from(planHash, 'utf8');
+
+    if (algorithm === 'ECDSA_P256') {
+      const keyObj = publicKeyPemOrJwk.trim().startsWith('{')
+        ? createPublicKey({ key: JSON.parse(publicKeyPemOrJwk), format: 'jwk' })
+        : createPublicKey(publicKeyPemOrJwk);
+      // WebCrypto signs with IEEE P1363 encoding (64 bytes for P-256); also try DER fallback
+      if (signature.length === 64) {
+        return verify('sha256', data, { key: keyObj, dsaEncoding: 'ieee-p1363' }, signature);
+      }
+      return verify('sha256', data, keyObj, signature);
+    }
+
+    return verify(null, data, publicKeyPemOrJwk, signature);
   } catch {
     return false;
   }
+}
+
+/**
+ * Safe JSON serialization converting BigInt values to decimal strings
+ */
+export function safeJsonStringify(obj: unknown): string {
+  return JSON.stringify(obj, (_key, value) => (typeof value === 'bigint' ? value.toString() : value));
 }
 
 /**

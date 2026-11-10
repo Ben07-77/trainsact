@@ -9,6 +9,13 @@
     "dev": "node --experimental-strip-types --watch src/server.ts"
   },
   "dependencies": {
-    "@trainsact/shared": "*"
+    "@electric-sql/pglite": "0.5.16",
+    "@trainsact/shared": "*",
+    "kysely": "0.29.8",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/pg": "8.23.1",
+    "fast-check": "4.10.2"
   }
 }

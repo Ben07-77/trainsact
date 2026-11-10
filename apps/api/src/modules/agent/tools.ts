@@ -4,7 +4,6 @@ import type {
   RiskDisclosure,
   ActionPlan
 } from '../../../../../packages/shared/src/types/index.ts';
-import { db } from '../../db/store.ts';
 import { authService } from '../auth/auth.service.ts';
 import { ledgerService } from '../ledger/ledger.service.ts';
 import { providerRegistry } from '../providers/registry.ts';
@@ -109,19 +108,25 @@ export const AGENT_TOOLS_DEFINITIONS = [
 export const INVESTMENT_OPTIONS: AgentInvestmentOption[] = [
   {
     id: 'opt_usdc_savings',
-    title: 'USD Stablecoin Savings (Inflation Protection)',
-    shortDescription: 'Hold digital US Dollars (USDC) backed 1:1 by cash and short-dated US Treasuries in audited US banks.',
+    title: 'USD Stablecoin Reserve (Illustrative / Simulated)',
+    shortDescription: 'Hold digital US Dollars (USDC) backed 1:1 by cash and short-dated US Treasuries in audited accounts. Variable yields are illustrative only and never guaranteed.',
     suitableForBeginner: true,
     targetCurrency: 'USDC',
-    typicalReturnRange: '0% - 5.0% APY on savings (variable)',
-    lockUpPeriod: 'None (Instant liquidity)',
+    typicalReturnRange: 'Illustrative (simulated) variable market range — not a guaranteed rate',
+    lockUpPeriod: 'None (Liquidity subject to partner settlement windows)',
     minimumAmountMinor: 100_000n, // ₦1,000
     risks: [
       {
-        category: 'PLATFORM',
+        category: 'COUNTERPARTY',
+        severity: 'MEDIUM',
+        headline: 'Counterparty & Custodian Risk',
+        description: 'Issuer or partner bank failure could delay or impair redemptions.'
+      },
+      {
+        category: 'LIQUIDITY',
         severity: 'LOW',
-        headline: 'Issuer Solvency',
-        description: 'USDC is issued by Circle, regulated in the US and audited monthly by Deloitte.'
+        headline: 'De-peg & Liquidity Risk',
+        description: 'Stablecoins can temporarily de-peg below $1.00 during severe market stress or banking disruptions.'
       }
     ]
   },
@@ -131,34 +136,34 @@ export const INVESTMENT_OPTIONS: AgentInvestmentOption[] = [
     shortDescription: 'Dollar-cost average into the two largest, most established decentralized digital assets.',
     suitableForBeginner: true,
     targetCurrency: 'BTC',
-    typicalReturnRange: 'Variable; historical multi-year growth with high volatility (-50% to +100% ranges)',
+    typicalReturnRange: 'Illustrative (simulated) — high volatility historical cycles (-50% to +100% swings); zero guarantees',
     lockUpPeriod: 'None (Recommended 3+ year horizon)',
     minimumAmountMinor: 500_000n, // ₦5,000
     risks: [
       {
         category: 'VOLATILITY',
         severity: 'HIGH',
-        headline: 'Market Volatility',
-        description: 'High price fluctuations. Short-term declines can be steep.'
+        headline: 'Market Volatility, Counterparty & Liquidity Risk',
+        description: 'High price fluctuations, custody counterparty risk, and slippage during sharp drawdowns.'
       }
     ]
   },
   {
     id: 'opt_defi_yield',
-    title: 'DeFi Lending Protocols (Aave/Compound)',
-    shortDescription: 'Supply liquidity to decentralized lending protocols to earn variable borrower interest.',
+    title: 'DeFi Lending Protocols (Simulated / Non-Beginner)',
+    shortDescription: 'Supply liquidity to decentralized lending protocols at variable market borrower rates.',
     suitableForBeginner: false,
-    unsuitableReason: 'Smart contract bugs, liquidation cascades, and complex mechanics make this unsuitable for first-time participants.',
+    unsuitableReason: 'Smart contract bugs, liquidation cascades, de-peg risks, and complex mechanics make this unsuitable for beginners.',
     targetCurrency: 'USDC',
-    typicalReturnRange: '4% - 10% variable APY',
-    lockUpPeriod: 'Flexible with network withdrawal latency',
+    typicalReturnRange: 'Illustrative (simulated) variable range — not guaranteed',
+    lockUpPeriod: 'Flexible with network/liquidity latency',
     minimumAmountMinor: 5_000_000n, // ₦50,000
     risks: [
       {
         category: 'REGULATORY',
         severity: 'HIGH',
-        headline: 'Smart Contract & Liquidation Risk',
-        description: 'Protocol vulnerabilities can lead to partial or complete loss of supplied capital.'
+        headline: 'Smart Contract, Counterparty, De-peg & Liquidity Risk',
+        description: 'Protocol bugs, stablecoin de-peg, counterparty insolvency, or illiquidity can cause permanent capital loss.'
       }
     ]
   }
@@ -168,11 +173,10 @@ export class AgentToolExecutor {
   async executeTool(name: string, args: Record<string, any>): Promise<any> {
     switch (name) {
       case 'get_user_profile': {
-        const user = authService.getUserById(args.userId);
+        const user = await authService.getUserById(args.userId);
         if (!user) return { error: 'User not found' };
         return {
           id: user.id,
-          fullName: user.fullName,
           country: user.country,
           kycTier: user.kycTier,
           kycStatus: user.kycStatus,
@@ -182,15 +186,16 @@ export class AgentToolExecutor {
 
       case 'get_balances': {
         const currencies: CurrencyCode[] = ['NGN', 'USDC', 'USD', 'BTC', 'ETH'];
-        const balances = currencies.map(cur => {
-          const acc = ledgerService.getUserAccount(args.userId, cur);
-          const bal = ledgerService.getAccountBalance(acc.id);
-          return {
+        const balances = [];
+        for (const cur of currencies) {
+          const acc = await ledgerService.getUserAccount(args.userId, cur);
+          const bal = await ledgerService.getAccountBalance(acc.id);
+          balances.push({
             currency: cur,
             balanceMinor: bal.balanceMinor.toString(),
             formatted: bal.formatted
-          };
-        });
+          });
+        }
         return { userId: args.userId, balances };
       }
 
@@ -222,6 +227,23 @@ export class AgentToolExecutor {
         };
       }
 
+      case 'find_routes': {
+        const adapter = providerRegistry.findAdapterForPair(
+          args.fromCurrency as CurrencyCode,
+          args.toCurrency as CurrencyCode
+        );
+        return {
+          routes: [
+            {
+              providerId: adapter.providerId,
+              fromCurrency: args.fromCurrency,
+              toCurrency: args.toCurrency,
+              estimatedDurationSeconds: 25
+            }
+          ]
+        };
+      }
+
       case 'create_action_plan': {
         const fromMinor = BigInt(args.fromAmountMinor);
         const adapter = providerRegistry.findAdapterForPair(
@@ -236,9 +258,12 @@ export class AgentToolExecutor {
         });
 
         const risks: RiskDisclosure[] = this.getRisksForPair(args.fromCurrency, args.toCurrency);
+        const user = await authService.getUserById(args.userId);
+        const deviceKeyId = user?.deviceKeys?.[0]?.id;
 
-        const plan = actionPlanService.createPlan({
+        const plan = await actionPlanService.createPlan({
           userId: args.userId,
+          deviceKeyId,
           intent: args.intent,
           title: args.title || `Exchange ${args.fromCurrency} for ${args.toCurrency}`,
           summary: args.summary || `Convert ${formatCurrency(fromMinor, args.fromCurrency)} to ${formatCurrency(quote.toAmountMinor, args.toCurrency)}`,
@@ -264,7 +289,7 @@ export class AgentToolExecutor {
             {
               stepNumber: 2,
               title: `Execute Swap to ${args.toCurrency}`,
-              description: `Instant partner conversion at ${quote.rateDisplay}`,
+              description: `Partner conversion at ${quote.rateDisplay} (simulated rate)`,
               type: 'EXECUTE_CONVERSION',
               fromCurrency: args.fromCurrency,
               fromAmountMinor: fromMinor,
@@ -331,20 +356,20 @@ export class AgentToolExecutor {
     return INVESTMENT_OPTIONS;
   }
 
-  private getRisksForPair(from: string, to: string): RiskDisclosure[] {
+  private getRisksForPair(_from: string, to: string): RiskDisclosure[] {
     if (to === 'USDC' || to === 'USD') {
       return [
         {
-          category: 'PLATFORM',
-          severity: 'LOW',
-          headline: 'Custodial & Reserve Risk',
-          description: 'Stablecoin reserves are held by licensed financial institutions.'
+          category: 'COUNTERPARTY',
+          severity: 'MEDIUM',
+          headline: 'Counterparty & Custodian Risk',
+          description: 'Reserves rely on licensed partner institutions; insolvency can delay or reduce redemptions.'
         },
         {
-          category: 'REGULATORY',
+          category: 'LIQUIDITY',
           severity: 'LOW',
-          headline: 'Foreign Exchange Rates',
-          description: 'Local fiat currency exchange rates fluctuate continuously.'
+          headline: 'De-peg & Liquidity Risk',
+          description: 'Stablecoins may temporarily deviate from $1.00 under extreme market or banking stress.'
         }
       ];
     }

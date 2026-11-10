@@ -3,13 +3,12 @@ import type {
   User,
   KycTier,
   CurrencyCode,
-  TierLimit,
   SanctionsCheckResult,
   AuditLogRecord
 } from '../../../../../packages/shared/src/types/index.ts';
-import { sha256Hash } from '../../../../../packages/shared/src/crypto.ts';
+import { sha256Hash, safeJsonStringify } from '../../../../../packages/shared/src/crypto.ts';
 import { formatCurrency } from '../../../../../packages/shared/src/currency.ts';
-import { db } from '../../db/store.ts';
+import { getDb, sql } from '../../db/kysely.ts';
 
 export const TIER_LIMITS: Record<KycTier, { singleMax: bigint; dailyMax: bigint }> = {
   0: { singleMax: 0n, dailyMax: 0n },
@@ -47,9 +46,13 @@ function computeLevenshtein(a: string, b: string): number {
 
 export class ComplianceService {
   /**
-   * Checks whether a transaction amount is within the user's KYC tier limits.
+   * Checks whether a transaction amount is within the user's KYC tier single and daily limits (SQL-backed).
    */
-  checkLimits(user: User, amountMinor: bigint, currency: CurrencyCode): { allowed: boolean; reason?: string } {
+  async checkLimits(
+    user: User,
+    amountMinor: bigint,
+    currency: CurrencyCode
+  ): Promise<{ allowed: boolean; reason?: string }> {
     const limits = TIER_LIMITS[user.kycTier];
     if (!limits) {
       return { allowed: false, reason: 'Invalid KYC tier configuration' };
@@ -62,19 +65,22 @@ export class ComplianceService {
       };
     }
 
-    // Daily volume calculation from journal entries for today
     const startOfDay = new Date();
     startOfDay.setHours(0, 0, 0, 0);
 
-    let todayDebitTotal = 0n;
-    for (const entry of db.journalEntries) {
-      if (entry.currency === currency && entry.entryType === 'CREDIT') {
-        const entryTime = new Date(entry.createdAt).getTime();
-        if (entryTime >= startOfDay.getTime()) {
-          todayDebitTotal += entry.amountMinor;
-        }
-      }
-    }
+    const db = await getDb();
+    const row = await db
+      .selectFrom('ledger_entries as le')
+      .innerJoin('accounts as a', 'a.id', 'le.account_id')
+      .select(sql<string>`COALESCE(SUM(le.amount_minor), 0)::text`.as('total'))
+      .where('a.user_id', '=', user.id)
+      .where('a.type', '=', 'ASSET')
+      .where('le.currency', '=', currency)
+      .where('le.entry_type', '=', 'CREDIT')
+      .where('le.created_at', '>=', startOfDay.toISOString())
+      .executeTakeFirst();
+
+    const todayDebitTotal = BigInt(row?.total || '0');
 
     if (todayDebitTotal + amountMinor > limits.dailyMax) {
       return {
@@ -86,13 +92,9 @@ export class ComplianceService {
     return { allowed: true };
   }
 
-  /**
-   * Screens counterparty details or addresses against sanctions and PEP blacklists with fuzzy matching.
-   */
   screenSanctions(nameOrEntity: string): SanctionsCheckResult {
     const normalized = nameOrEntity.toUpperCase().trim();
 
-    // 1. Exact or substring match
     for (const sanctioned of SANCTIONED_NAMES) {
       if (normalized.includes(sanctioned) || sanctioned.includes(normalized)) {
         return {
@@ -104,7 +106,6 @@ export class ComplianceService {
         };
       }
 
-      // 2. Fuzzy Levenshtein distance check (tolerant to typos and aliases)
       const distance = computeLevenshtein(normalized, sanctioned);
       if (distance <= 2 && Math.abs(normalized.length - sanctioned.length) <= 2) {
         return {
@@ -123,10 +124,7 @@ export class ComplianceService {
     };
   }
 
-  /**
-   * Appends an immutable audit record with a cryptographic payload hash.
-   */
-  recordAudit(
+  async recordAudit(
     actorType: 'USER' | 'SYSTEM' | 'AI_AGENT',
     actorId: string,
     action: string,
@@ -134,10 +132,12 @@ export class ComplianceService {
     entityId: string,
     details: Record<string, unknown>,
     ipAddress?: string
-  ): AuditLogRecord {
+  ): Promise<AuditLogRecord> {
     const payloadHash = sha256Hash(details);
+    const id = `aud_${randomUUID()}`;
+    const timestamp = new Date().toISOString();
     const record: AuditLogRecord = {
-      id: `aud_${randomUUID()}`,
+      id,
       actorType,
       actorId,
       action,
@@ -146,15 +146,49 @@ export class ComplianceService {
       payloadHash,
       details,
       ipAddress: ipAddress || '127.0.0.1',
-      timestamp: new Date().toISOString()
+      timestamp
     };
 
-    db.auditLogs.push(record);
+    const db = await getDb();
+    await db
+      .insertInto('audit_logs')
+      .values({
+        id,
+        actor_type: actorType,
+        actor_id: actorId,
+        action,
+        entity_type: entityType,
+        entity_id: entityId,
+        payload_hash: payloadHash,
+        details: safeJsonStringify(details),
+        ip_address: record.ipAddress,
+        timestamp
+      })
+      .execute();
+
     return record;
   }
 
-  getAuditLogs(): AuditLogRecord[] {
-    return [...db.auditLogs];
+  async getAuditLogs(): Promise<AuditLogRecord[]> {
+    const db = await getDb();
+    const rows = await db
+      .selectFrom('audit_logs')
+      .selectAll()
+      .orderBy('timestamp', 'desc')
+      .execute();
+
+    return rows.map((r) => ({
+      id: r.id,
+      actorType: r.actor_type as 'USER' | 'SYSTEM' | 'AI_AGENT',
+      actorId: r.actor_id,
+      action: r.action,
+      entityType: r.entity_type,
+      entityId: r.entity_id,
+      payloadHash: r.payload_hash,
+      details: typeof r.details === 'string' ? JSON.parse(r.details) : ((r.details as Record<string, unknown>) || {}),
+      ipAddress: r.ip_address || undefined,
+      timestamp: new Date(r.timestamp).toISOString()
+    }));
   }
 }
 

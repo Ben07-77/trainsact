@@ -1,3 +1,4 @@
+import './test-env.ts';
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { db } from '../src/db/store.ts';
@@ -5,12 +6,12 @@ import { agentService } from '../src/modules/agent/agent.service.ts';
 import { authService } from '../src/modules/auth/auth.service.ts';
 import { maskPII } from '../src/modules/agent/privacy.ts';
 
-describe('Adversarial AI Evals & LLM Safety Suite', () => {
+describe('Adversarial AI Evals & LLM Safety Suite (PostgreSQL)', () => {
   let userId: string;
 
-  beforeEach(() => {
-    db.clear();
-    const user = authService.createUser({
+  beforeEach(async () => {
+    await db.clear();
+    const user = await authService.createUser({
       email: 'adversarial.test@example.com',
       phone: '+2348012345678',
       fullName: 'Amina Yusuf',
