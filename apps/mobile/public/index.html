@@ -388,32 +388,66 @@
       animation: vaultGoldenGlow 4s ease-in-out infinite;
     }
 
-    /* Light / Paper Mode: Banknote ATM Card look */
+    /* Light / Paper Mode: Authentic Engraved Banknote Money Card look */
     html[data-theme="paper"] .vault-atm-card {
       background:
-        repeating-linear-gradient(45deg, rgba(35, 115, 58, 0.03) 0, rgba(35, 115, 58, 0.03) 2px, transparent 0, transparent 9px),
-        repeating-linear-gradient(-45deg, rgba(212, 158, 36, 0.03) 0, rgba(212, 158, 36, 0.03) 2px, transparent 0, transparent 9px),
-        linear-gradient(135deg, #F7FBF7 0%, #E8F3EB 48%, #F4F9F5 100%);
-      border: 2px solid #23733A;
-      color: #12381E;
+        radial-gradient(ellipse at center, rgba(255, 253, 244, 0.72) 0%, rgba(220, 234, 214, 0.55) 75%, rgba(196, 220, 190, 0.65) 100%),
+        repeating-linear-gradient(30deg, rgba(28, 79, 44, 0.045) 0, rgba(28, 79, 44, 0.045) 1.5px, transparent 0, transparent 7px),
+        repeating-linear-gradient(-30deg, rgba(28, 79, 44, 0.045) 0, rgba(28, 79, 44, 0.045) 1.5px, transparent 0, transparent 7px),
+        linear-gradient(135deg, #F3F6EC 0%, #E3EDE0 52%, #F1F5EA 100%);
+      border: 2px solid #1C4F2C;
+      color: #10321B;
     }
-    html[data-theme="paper"] .vault-card-title { color: #166534; }
+    html[data-theme="paper"] .vault-card-title { color: #14532D; }
     html[data-theme="paper"] .vault-card-pan {
-      color: #102D19;
-      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.95), 0 -1px 0 rgba(16, 45, 25, 0.25);
+      color: #0D2916;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.98), 0 -1px 0 rgba(13, 41, 22, 0.35);
     }
-    html[data-theme="paper"] .vault-card-label { color: #527960; }
-    html[data-theme="paper"] .vault-card-value { color: #12381E; }
-    html[data-theme="paper"] .vault-card-accent { color: #B45309; }
-    html[data-theme="paper"] .vault-card-divider { border-color: rgba(35, 115, 58, 0.24); }
+    html[data-theme="paper"] .vault-card-label { color: #3E664B; }
+    html[data-theme="paper"] .vault-card-value { color: #10321B; }
+    html[data-theme="paper"] .vault-card-accent { color: #9A6700; }
+    html[data-theme="paper"] .vault-card-divider { border-color: rgba(28, 79, 44, 0.3); }
     html[data-theme="paper"] .vault-card-badge {
-      background: rgba(212, 158, 36, 0.14);
-      color: #92400E;
-      border: 1px solid rgba(212, 158, 36, 0.5);
+      background: #EAF4EC;
+      color: #14532D;
+      border: 1px solid #1C4F2C;
     }
     html[data-theme="paper"] .vault-portrait-watermark {
-      opacity: 0.15;
-      color: #1E5631;
+      opacity: 0.22;
+      color: #1A4728;
+    }
+    html[data-theme="obsidian"] .vault-money-only {
+      display: none !important;
+    }
+    .vault-money-thread {
+      position: absolute;
+      right: 14px;
+      top: 0;
+      bottom: 0;
+      width: 6px;
+      background: repeating-linear-gradient(
+        180deg,
+        rgba(28, 120, 72, 0.45) 0px,
+        rgba(212, 158, 36, 0.55) 10px,
+        rgba(37, 99, 235, 0.45) 20px,
+        rgba(28, 120, 72, 0.45) 30px
+      );
+      border-left: 1px dashed rgba(28, 79, 44, 0.55);
+      border-right: 1px dashed rgba(28, 79, 44, 0.55);
+      pointer-events: none;
+      z-index: 12;
+    }
+    .vault-treasury-seal {
+      border: 1.5px dashed #1C4F2C;
+      background: radial-gradient(circle, rgba(28, 79, 44, 0.14) 0%, rgba(212, 158, 36, 0.14) 100%);
+      color: #14532D;
+    }
+    .vault-letterpress-serial {
+      color: #B91C1C;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-shadow: 0 0 1px rgba(185, 28, 28, 0.25);
     }
 
     /* Dark Obsidian Mode: Brushed Metallic Carbon Card */
@@ -447,16 +481,16 @@
     /* Tactile 3D Embossed Card Dot Bumps */
     .vault-dot-bumps {
       display: grid;
-      grid-template-columns: repeat(4, 4px);
+      grid-template-columns: repeat(4, 5px);
       gap: 4px;
       pointer-events: none;
     }
     .vault-dot-bump {
-      width: 4px;
-      height: 4px;
+      width: 5px;
+      height: 5px;
       border-radius: 9999px;
-      background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.95) 0%, rgba(180, 190, 180, 0.6) 60%, rgba(30, 50, 35, 0.35) 100%);
-      box-shadow: 1px 1px 1.5px rgba(0, 0, 0, 0.28), inset 0.5px 0.5px 0.5px rgba(255, 255, 255, 0.9);
+      background: radial-gradient(circle at 30% 30%, #FFFFFF 0%, #D9E5DA 55%, #7EA088 100%);
+      box-shadow: 1px 1.5px 2px rgba(13, 41, 22, 0.45), inset 0.5px 0.5px 0.5px rgba(255, 255, 255, 0.95);
     }
     html[data-theme="obsidian"] .vault-dot-bump {
       background: radial-gradient(circle at 30% 30%, rgba(255, 240, 200, 0.75) 0%, rgba(160, 130, 60, 0.45) 60%, rgba(10, 12, 18, 0.8) 100%);
@@ -1030,26 +1064,42 @@
           </button>
         </div>
 
-        <!-- Vault Card: Light Mode Engraved Banknote w/ Portrait Watermark & Dot Bumps | Dark Mode Metallic Obsidian w/ Golden Glow -->
-        <div id="vault-atm-card" class="vault-atm-card rounded-2xl p-5 space-y-4">
-          <!-- Faint Engraved Banknote Portrait Silhouette Watermark -->
-          <svg class="vault-portrait-watermark absolute right-5 top-1/2 -translate-y-1/2 w-28 h-32 pointer-events-none select-none z-0" viewBox="0 0 120 140" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <ellipse cx="60" cy="70" rx="52" ry="62" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3 2"/>
-            <ellipse cx="60" cy="70" rx="46" ry="56" stroke="currentColor" stroke-width="0.7"/>
-            <path d="M22 48 H98 M18 60 H102 M16 72 H104 M18 84 H102 M24 96 H96" stroke="currentColor" stroke-width="0.45" opacity="0.45"/>
-            <!-- Classical engraved portrait head & bust -->
-            <path d="M60 28 C48 28 42 37 42 49 C42 56 44 62 48 66 C49 71 49 75 46 78 C36 82 26 93 24 114 C34 121 47 125 60 125 C73 125 86 121 96 114 C94 93 84 82 74 78 C71 75 71 71 72 66 C76 62 78 56 78 49 C78 37 72 28 60 28 Z" fill="currentColor" fill-opacity="0.32" stroke="currentColor" stroke-width="1.1"/>
-            <path d="M46 42 C49 33 56 31 63 32 C70 33 75 39 75 47" stroke="currentColor" stroke-width="0.9" opacity="0.7"/>
-            <path d="M51 50 C53 49 55 49 56 50 M64 50 C66 49 68 49 70 50" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>
-            <path d="M56 60 C58.5 62 61.5 62 64 60" stroke="currentColor" stroke-width="0.9" stroke-linecap="round"/>
-            <path d="M42 84 L55 96 L60 88 L65 96 L78 84" stroke="currentColor" stroke-width="0.9" opacity="0.75"/>
+        <!-- Vault Card: Light Mode Full Money Banknote Card | Dark Mode Titanium Obsidian w/ Golden Glow -->
+        <div id="vault-atm-card" class="vault-atm-card rounded-2xl p-5 space-y-3.5">
+          <!-- Light Mode Banknote Security Strip, Engraved Frame, Corner Guilloche Rosettes & Microprint -->
+          <div class="vault-money-only vault-money-thread" aria-hidden="true"></div>
+          <div class="vault-money-only absolute inset-1.5 rounded-xl border border-[#1C4F2C]/40 pointer-events-none z-0" aria-hidden="true"></div>
+          <div class="vault-money-only microprint-border -mt-2 pb-0.5 text-[6px] pr-6 relative z-10">
+            ★ TRAINSACT TREASURY VAULT NOTE ★ SERIES 2026 ★ TEST MODE ★ ENGRAVED INTAGLIO ★
+          </div>
+
+          <!-- Corner Engraved Guilloche Shields (Light Banknote Mode Only) -->
+          <svg class="vault-money-only absolute -left-3 -bottom-3 w-16 h-16 text-[#1C4F2C]/15 pointer-events-none z-0" viewBox="0 0 80 80" fill="none">
+            <circle cx="40" cy="40" r="34" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 2"/>
+            <circle cx="40" cy="40" r="24" stroke="currentColor" stroke-width="1"/>
+            <circle cx="40" cy="40" r="14" stroke="currentColor" stroke-width="0.8"/>
           </svg>
 
-          <!-- Top Header + Tactile Dot Bumps -->
-          <div class="flex justify-between items-center relative z-10">
-            <div class="flex items-center space-x-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-[#D49E24] shadow-[0_0_8px_#F5CE62]"></span>
-              <span class="vault-card-title font-serif italic font-bold text-sm tracking-wide">trAInsact VAULT CARD</span>
+          <!-- Faint Engraved Banknote Portrait Silhouette Watermark -->
+          <svg class="vault-portrait-watermark absolute right-8 top-1/2 -translate-y-1/2 w-32 h-36 pointer-events-none select-none z-0" viewBox="0 0 120 140" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <ellipse cx="60" cy="70" rx="53" ry="63" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2.5 1.8"/>
+            <ellipse cx="60" cy="70" rx="46" ry="56" stroke="currentColor" stroke-width="0.8"/>
+            <path d="M18 46 H102 M14 58 H106 M12 70 H108 M14 82 H106 M18 94 H102" stroke="currentColor" stroke-width="0.45" opacity="0.55"/>
+            <path d="M60 27 C47 27 41 37 41 49 C41 56 43 62 47 67 C48 72 48 76 45 79 C35 83 25 94 23 115 C33 122 46 126 60 126 C74 126 87 122 97 115 C95 94 85 83 75 79 C72 76 72 72 73 67 C77 62 79 56 79 49 C79 37 73 27 60 27 Z" fill="currentColor" fill-opacity="0.35" stroke="currentColor" stroke-width="1.2"/>
+            <path d="M45 42 C48 32 56 30 63 31 C70 32 76 38 76 47" stroke="currentColor" stroke-width="1" opacity="0.8"/>
+            <path d="M51 50 C53 49 55 49 56 50 M64 50 C66 49 68 49 70 50" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+            <path d="M55 60 C58 62.5 62 62.5 65 60" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>
+            <path d="M40 84 L55 97 L60 88 L65 97 L80 84" stroke="currentColor" stroke-width="1" opacity="0.85"/>
+          </svg>
+
+          <!-- Top Header + Treasury Serial + Tactile Dot Bumps -->
+          <div class="flex justify-between items-center relative z-10 pr-2">
+            <div>
+              <div class="flex items-center space-x-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#D49E24] shadow-[0_0_8px_#F5CE62]"></span>
+                <span class="vault-card-title font-serif italic font-bold text-sm tracking-wide">trAInsact VAULT NOTE</span>
+              </div>
+              <span class="vault-money-only vault-letterpress-serial text-[9px] mt-0.5 block">№ TR 5399-8841-NG</span>
             </div>
             <div class="flex items-center space-x-2">
               <div class="vault-dot-bumps" title="Tactile Security Embossed Dots" aria-hidden="true">
@@ -1058,13 +1108,13 @@
                 <span class="vault-dot-bump"></span><span class="vault-dot-bump"></span><span class="vault-dot-bump"></span><span class="vault-dot-bump"></span>
               </div>
               <span id="vault-card-mode-badge" class="vault-card-badge text-[9px] px-2.5 py-0.5 rounded-full font-mono font-bold">
-                SIMULATED PREVIEW
+                SIMULATED
               </span>
             </div>
           </div>
 
-          <!-- Chip + Contactless + Engraving Tag -->
-          <div class="flex items-center justify-between py-1 relative z-10">
+          <!-- Chip + Contactless + Engraved Seal -->
+          <div class="flex items-center justify-between py-0.5 relative z-10 pr-3">
             <div class="flex items-center space-x-3">
               <div class="emv-chip">
                 <div class="emv-chip-center-pin"></div>
@@ -1076,22 +1126,25 @@
                 <path d="M15.5 20a12 12 0 0 0 0-16"></path>
               </svg>
             </div>
-            <span class="vault-card-label font-mono text-[10px] tracking-[0.2em]">ENGRAVED SERIES 2026</span>
+            <div class="flex items-center space-x-2">
+              <span class="vault-money-only vault-treasury-seal w-8 h-8 rounded-full flex items-center justify-center font-serif font-black text-xs" title="Treasury Vault Seal">★§★</span>
+              <span class="vault-card-label font-mono text-[10px] tracking-[0.18em]">SERIES 2026</span>
+            </div>
           </div>
 
           <!-- Card PAN + Corner Tactile Dot Bumps -->
-          <div class="flex items-center justify-between relative z-10">
+          <div class="flex items-center justify-between relative z-10 pr-3">
             <div class="vault-card-pan font-mono text-lg font-bold tracking-[0.2em]">
               5399 &bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull; 8841
             </div>
-            <div class="vault-dot-bumps opacity-85" aria-hidden="true">
+            <div class="vault-dot-bumps opacity-95" aria-hidden="true">
               <span class="vault-dot-bump"></span><span class="vault-dot-bump"></span><span class="vault-dot-bump"></span><span class="vault-dot-bump"></span>
               <span class="vault-dot-bump"></span><span class="vault-dot-bump"></span><span class="vault-dot-bump"></span><span class="vault-dot-bump"></span>
             </div>
           </div>
 
           <!-- Card Metadata Footer -->
-          <div class="vault-card-divider grid grid-cols-3 gap-2 pt-3 border-t font-mono text-[10px] relative z-10">
+          <div class="vault-card-divider grid grid-cols-3 gap-2 pt-3 border-t font-mono text-[10px] relative z-10 pr-3">
             <div>
               <span class="vault-card-label text-[8px] block">PROTECTION</span>
               <span class="vault-card-accent font-bold">P-256 Passkey</span>
@@ -1104,6 +1157,10 @@
               <span class="vault-card-label text-[8px] block">CARD RAIL</span>
               <span class="vault-card-value font-bold">Test Mode Only</span>
             </div>
+          </div>
+
+          <div class="vault-money-only microprint-border -mb-2 pt-0.5 text-[6px] pr-6 relative z-10">
+            ★ DOUBLE-ENTRY PROTECTED ★ ZERO SEED PHRASES ★ PASSKEY AUTHORIZED ONLY ★
           </div>
         </div>
 
