@@ -211,22 +211,44 @@
         var(--card-frame);
       border-radius: 20px;
       overflow: hidden;
-      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease;
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease, border-color 0.3s ease;
     }
 
-    /* Security Thread Ribbon anchored safely in right gutter behind card content (never crosses balance numbers) */
+    /* Security Thread Ribbon woven ON TOP of the banknote surface inside the right margin */
     .security-thread {
       position: absolute;
-      right: 24px;
+      right: 18px;
       top: 0;
       bottom: 0;
-      width: 6px;
-      background: var(--card-thread-bg);
-      border-left: 1px dashed var(--card-thread-border);
-      border-right: 1px dashed var(--card-thread-border);
+      width: 7px;
+      background: linear-gradient(
+        180deg,
+        rgba(30, 215, 96, 0.28) 0%,
+        rgba(37, 99, 235, 0.42) 25%,
+        rgba(16, 185, 129, 0.48) 50%,
+        rgba(37, 99, 235, 0.42) 75%,
+        rgba(30, 215, 96, 0.28) 100%
+      );
+      border-left: 1px dashed rgba(29, 78, 216, 0.55);
+      border-right: 1px dashed rgba(21, 128, 61, 0.55);
+      box-shadow: 0 0 8px rgba(37, 99, 235, 0.18), inset 0 0 3px rgba(255, 255, 255, 0.45);
+      backdrop-filter: blur(1px);
       pointer-events: none;
-      z-index: 1;
-      opacity: 0.7;
+      z-index: 18;
+      opacity: 0.92;
+    }
+
+    html[data-theme="obsidian"] .security-thread {
+      background: linear-gradient(
+        180deg,
+        rgba(255, 107, 0, 0.35) 0%,
+        rgba(251, 146, 60, 0.55) 35%,
+        rgba(255, 215, 130, 0.5) 55%,
+        rgba(255, 107, 0, 0.35) 100%
+      );
+      border-left: 1px dashed rgba(251, 146, 60, 0.7);
+      border-right: 1px dashed rgba(255, 107, 0, 0.7);
+      box-shadow: 0 0 10px rgba(255, 107, 0, 0.28), inset 0 0 3px rgba(255, 255, 255, 0.35);
     }
 
     .banknote-card::before {
@@ -240,20 +262,30 @@
         75deg,
         transparent 34%,
         rgba(255, 255, 255, 0) 42%,
-        rgba(255, 255, 255, 0.38) 50%,
-        rgba(255, 255, 255, 0.1) 56%,
+        rgba(255, 255, 255, 0.48) 50%,
+        rgba(255, 255, 255, 0.14) 56%,
         transparent 65%
       );
       transform: rotate(20deg) translateX(-100%);
       transition: transform 0.85s cubic-bezier(0.25, 1, 0.5, 1);
       pointer-events: none;
-      z-index: 20;
+      z-index: 25;
     }
     .banknote-card:hover::before {
       transform: rotate(20deg) translateX(100%);
     }
     .banknote-card:hover {
-      transform: translateY(-2px);
+      transform: translateY(-3px) scale(1.008);
+      box-shadow:
+        0 20px 42px -8px rgba(22, 163, 74, 0.28),
+        0 0 22px rgba(30, 215, 96, 0.14),
+        var(--card-frame);
+    }
+    html[data-theme="obsidian"] .banknote-card:hover {
+      box-shadow:
+        0 20px 44px -8px rgba(255, 107, 0, 0.32),
+        0 0 24px rgba(251, 146, 60, 0.16),
+        var(--card-frame);
     }
 
     .guilloche-bg {
@@ -376,17 +408,111 @@
     .btn-glass-primary:hover { transform: translateY(-1.5px); filter: brightness(1.08); }
     .btn-glass-primary:active { transform: translateY(1px); }
 
-    /* Permanent Dark Obsidian Vault Styling (Always Dark & Ember Orange inside Vault) */
+    /* Permanent Dark Obsidian Vault Styling + Hover Glass Glow */
     .vault-surface {
-      background: linear-gradient(145deg, #090C12 0%, #121722 60%, #1A120D 100%);
-      border: 1px solid rgba(255, 107, 0, 0.35);
+      position: relative;
+      background:
+        radial-gradient(circle at 88% 12%, rgba(255, 107, 0, 0.14) 0%, transparent 52%),
+        linear-gradient(145deg, #090C12 0%, #111622 58%, #19120D 100%);
+      border: 1px solid rgba(255, 107, 0, 0.32);
       color: #F8FAFC;
-      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      box-shadow:
+        0 14px 34px rgba(0, 0, 0, 0.52),
+        inset 0 1px 1px rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.32s ease, border-color 0.25s ease;
     }
+    .vault-surface::before {
+      content: '';
+      position: absolute;
+      top: -65%;
+      left: -85%;
+      width: 240%;
+      height: 230%;
+      background: linear-gradient(
+        75deg,
+        transparent 35%,
+        rgba(255, 255, 255, 0) 43%,
+        rgba(255, 255, 255, 0.22) 50%,
+        rgba(251, 146, 60, 0.12) 55%,
+        transparent 64%
+      );
+      transform: rotate(22deg) translateX(-100%);
+      transition: transform 0.8s cubic-bezier(0.2, 1, 0.3, 1);
+      pointer-events: none;
+      z-index: 15;
+    }
+    .vault-surface:hover::before {
+      transform: rotate(22deg) translateX(100%);
+    }
+    .vault-surface:hover {
+      transform: translateY(-2.5px);
+      border-color: rgba(255, 107, 0, 0.68);
+      box-shadow:
+        0 20px 44px -8px rgba(255, 107, 0, 0.32),
+        0 0 22px rgba(255, 255, 255, 0.08),
+        inset 0 1px 1.5px rgba(255, 255, 255, 0.26);
+    }
+
+    /* Flagship Vault Virtual Card (Brushed Obsidian Titanium weave + Glass Halo) */
+    .vault-hero-card {
+      position: relative;
+      background:
+        radial-gradient(circle at 82% 18%, rgba(255, 107, 0, 0.28) 0%, transparent 50%),
+        radial-gradient(circle at 15% 88%, rgba(255, 255, 255, 0.06) 0%, transparent 45%),
+        repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.015) 0px, rgba(255, 255, 255, 0.015) 1px, transparent 1px, transparent 6px),
+        linear-gradient(135deg, #07090E 0%, #141925 52%, #22150D 100%);
+      border: 1.5px solid rgba(255, 107, 0, 0.45);
+      color: #F8FAFC;
+      box-shadow:
+        0 18px 42px rgba(0, 0, 0, 0.62),
+        inset 0 1px 1px rgba(255, 255, 255, 0.2),
+        inset 0 -1px 1px rgba(255, 107, 0, 0.18);
+      overflow: hidden;
+      transition: transform 0.36s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.36s ease, border-color 0.3s ease;
+    }
+    .vault-hero-card::before {
+      content: '';
+      position: absolute;
+      top: -65%;
+      left: -85%;
+      width: 250%;
+      height: 230%;
+      background: linear-gradient(
+        75deg,
+        transparent 34%,
+        rgba(255, 255, 255, 0) 42%,
+        rgba(255, 255, 255, 0.34) 50%,
+        rgba(251, 146, 60, 0.2) 56%,
+        transparent 65%
+      );
+      transform: rotate(22deg) translateX(-100%);
+      transition: transform 0.85s cubic-bezier(0.2, 1, 0.3, 1);
+      pointer-events: none;
+      z-index: 20;
+    }
+    .vault-hero-card:hover::before {
+      transform: rotate(22deg) translateX(100%);
+    }
+    .vault-hero-card:hover {
+      transform: translateY(-4px) scale(1.012);
+      border-color: rgba(255, 107, 0, 0.85);
+      box-shadow:
+        0 24px 52px -8px rgba(255, 107, 0, 0.42),
+        0 0 28px rgba(255, 255, 255, 0.12),
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.34);
+    }
+
     .vault-tile {
-      background: rgba(15, 20, 29, 0.9);
+      background: rgba(15, 20, 29, 0.92);
       border: 1px solid #283346;
       color: #E2E8F0;
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    .vault-tile:hover {
+      transform: translateY(-1.5px);
+      border-color: rgba(255, 107, 0, 0.55);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4), 0 0 12px rgba(255, 107, 0, 0.14);
     }
     .vault-orange-pill {
       background: rgba(255, 107, 0, 0.16);
@@ -432,7 +558,7 @@
             tr<span class="theme-text-accent italic">AI</span>nsact
           </h1>
           <p class="text-[9px] font-mono uppercase tracking-wider theme-text-muted mt-0.5 truncate">
-            Multi-Currency Wallet &bull; AI Guide
+            Multi-Currency Wallet
           </p>
         </div>
       </div>
@@ -499,14 +625,15 @@
       <div id="page-home" class="app-page space-y-4">
 
         <!-- Signature Balance Card -->
-        <div class="banknote-card p-4 guilloche-bg">
-          <div class="security-thread"></div>
+        <div class="space-y-3">
+          <div class="banknote-card p-4 guilloche-bg">
+            <div class="security-thread"></div>
 
-          <div class="microprint-border pb-1.5 pr-4">
-            ★ TRAINSACT WALLET ★ PROTECTED DOUBLE-ENTRY ★ GLOBAL PAYMENTS ★ ZERO SEED PHRASES ★
-          </div>
+            <div class="microprint-border pb-1.5 pr-7">
+              ★ TRAINSACT WALLET ★ PROTECTED DOUBLE-ENTRY ★ GLOBAL PAYMENTS ★ ZERO SEED PHRASES ★
+            </div>
 
-          <div style="background: var(--card-inner-bg); border-color: var(--card-box-border);" class="p-3.5 rounded-xl border relative z-10 backdrop-blur-xs">
+            <div style="background: var(--card-inner-bg); border-color: var(--card-box-border);" class="p-3.5 pr-6 rounded-xl border relative z-10 backdrop-blur-xs">
             <!-- Top Row -->
             <div style="border-color: var(--card-box-border);" class="flex justify-between items-center pb-2 border-b text-[10px] font-mono">
               <div class="flex items-center space-x-2">
@@ -587,15 +714,16 @@
               </div>
             </div>
 
-            <!-- Card Footer -->
-            <div class="flex justify-between items-center pt-2 mt-1 text-[8px] font-mono theme-text-muted uppercase tracking-wider">
-              <span id="note-endorsement">Owner: <em>F. Adeyemi</em></span>
-              <span class="font-bold theme-text-accent" id="note-serial-bottom">PASSKEY PROTECTED</span>
+              <!-- Card Footer -->
+              <div class="flex justify-between items-center pt-2 mt-1 text-[8px] font-mono theme-text-muted uppercase tracking-wider">
+                <span id="note-endorsement">Owner: <em>F. Adeyemi</em></span>
+                <span class="font-bold theme-text-accent" id="note-serial-bottom">PASSKEY PROTECTED</span>
+              </div>
             </div>
           </div>
 
           <!-- Quick Action Buttons -->
-          <div class="grid grid-cols-4 gap-2 mt-3 relative z-10">
+          <div class="grid grid-cols-4 gap-2">
             <button id="btn-quick-deposit" class="btn-glass-primary py-2 text-[11px] font-mono">+ Deposit</button>
             <button id="btn-quick-send" class="btn-glass py-2 text-[11px] font-mono">&rarr; Send</button>
             <button id="btn-open-market-panel" class="btn-glass py-2 text-[11px] font-mono">📈 Invest</button>
@@ -910,40 +1038,48 @@
           </button>
         </div>
 
-        <!-- Dark Obsidian Virtual Vault Card Visual (Simulated) -->
-        <div class="vault-surface rounded-2xl p-5 space-y-4 relative overflow-hidden">
-          <div class="flex justify-between items-center">
+        <!-- Dark Obsidian Virtual Vault Card Visual (Premium Metallic Hover Glow + Glass Sweep) -->
+        <div class="vault-hero-card rounded-2xl p-5 space-y-4 cursor-pointer">
+          <div class="flex justify-between items-center relative z-10">
             <div class="flex items-center space-x-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-[#FF6B00] animate-pulse"></span>
-              <span class="font-serif italic font-bold text-sm text-orange-400">trAInsact VAULT CARD</span>
+              <span class="w-2.5 h-2.5 rounded-full bg-[#FF6B00] shadow-[0_0_8px_#FF6B00] animate-pulse"></span>
+              <span class="font-serif italic font-bold text-sm text-orange-400 tracking-wide">trAInsact VAULT</span>
             </div>
             <span id="vault-card-mode-badge" class="text-[9px] vault-orange-pill px-2.5 py-0.5 rounded-full font-mono font-bold">
               SIMULATED PREVIEW
             </span>
           </div>
 
-          <div class="flex items-center justify-between py-1">
-            <div class="emv-chip">
-              <div class="emv-chip-center-pin"></div>
+          <div class="flex items-center justify-between py-1 relative z-10">
+            <div class="flex items-center space-x-3">
+              <div class="emv-chip">
+                <div class="emv-chip-center-pin"></div>
+              </div>
+              <!-- Contactless NFC Waves -->
+              <svg class="w-5 h-5 text-orange-400/75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M8.5 14.5A4 4 0 0 1 8.5 9.5"/>
+                <path d="M12 17a7.5 7.5 0 0 0 0-10"/>
+                <path d="M15.5 19.5a11 11 0 0 0 0-15"/>
+              </svg>
             </div>
-            <span class="font-mono text-xs text-slate-400 tracking-widest">ENC-256 HARDWARE BOUND</span>
+            <span class="font-mono text-[10px] text-slate-400 tracking-[0.2em]">HARDWARE BOUND</span>
           </div>
 
-          <div class="font-mono text-lg font-bold tracking-[0.22em] text-slate-100">
+          <div class="font-mono text-lg font-bold tracking-[0.24em] text-slate-100 relative z-10">
             5399 &bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull; 8841
           </div>
 
-          <div class="grid grid-cols-3 gap-2 pt-3 border-t border-slate-800 font-mono text-[10px]">
+          <div class="grid grid-cols-3 gap-2 pt-3 border-t border-white/10 font-mono text-[10px] relative z-10">
             <div>
-              <span class="text-[8px] text-slate-500 block">PROTECTION</span>
+              <span class="text-[8px] text-slate-400 block">PROTECTION</span>
               <span class="text-orange-400 font-bold">P-256 Passkey</span>
             </div>
             <div>
-              <span class="text-[8px] text-slate-500 block">STEP-UP RULE</span>
-              <span class="text-slate-200 font-bold">&ge; ₦500k / $350</span>
+              <span class="text-[8px] text-slate-400 block">STEP-UP RULE</span>
+              <span class="text-slate-100 font-bold">&ge; ₦500k / $350</span>
             </div>
             <div class="text-right">
-              <span class="text-[8px] text-slate-500 block">CARD RAIL</span>
+              <span class="text-[8px] text-slate-400 block">CARD RAIL</span>
               <span class="text-slate-300 font-bold">Test Mode Only</span>
             </div>
           </div>
