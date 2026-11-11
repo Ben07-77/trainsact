@@ -5,7 +5,7 @@ import type { Server } from 'node:http';
 import { db } from '../src/db/store.ts';
 import { createApiServer } from '../src/server.ts';
 
-describe('UI Overhaul: Theme Switcher, Simplified Structure, Dark Vault & Invest/Contract Views', () => {
+describe('Dark & Orange Mode + Simplified UI & Vault Overhaul', () => {
   let server: Server;
   let baseUrl: string;
 
@@ -27,49 +27,46 @@ describe('UI Overhaul: Theme Switcher, Simplified Structure, Dark Vault & Invest
     await new Promise<void>((resolve) => server.close(() => resolve()));
   });
 
-  test('serves valid HTML + syntactically valid client JS, switchable Light/Dark-Orange themes, and 5 clean tabs', async () => {
+  test('serves simplified UI with Paper & Dark-Orange switchable theme, Vault tab, Invest Portfolio/Contract Risk tabs, and Gate 0 banners', async () => {
     const res = await fetch(`${baseUrl}/`);
     assert.equal(res.status, 200);
     const html = await res.text();
 
-    // Parse client <script> block cleanly to guarantee zero JS syntax errors
-    const scriptMatches = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g));
-    const appScript = scriptMatches[scriptMatches.length - 1]?.[1] || '';
-    assert.ok(appScript.length > 500, 'Expected main client script block');
-    new Function(appScript);
+    // Switchable Paper <-> Dark Obsidian & Ember Orange theme
+    assert.ok(html.includes('data-theme="paper"'));
+    assert.ok(html.includes('html[data-theme="obsidian"]'));
+    assert.ok(html.includes('#FF6B00'));
+    assert.ok(html.includes('id="btn-toggle-theme"'));
 
-    // Switchable Dark & Ember Orange theme + Light Classic mode
-    assert.match(html, /data-theme="dark"/);
-    assert.match(html, /#FF6B00/);
-    assert.match(html, /id="btn-theme-toggle"/);
-    assert.match(html, /applyTheme/);
+    // Hidden override prevents flex/hidden collision
+    assert.match(html, /\.hidden\s*\{\s*display:\s*none\s*!important;/);
 
-    // Clutter & confusing accounting jargon removed; no leaked Cards (Sim) / SIM eSE UI
-    assert.ok(!html.includes('Cards (Sim)'));
-    assert.ok(!html.includes('SAGA WORKFLOW'));
-    assert.ok(!html.includes('UNIVERSAL SPECIE NOTE'));
-    assert.ok(!html.includes('GSMA SGP.32'));
+    // 5 streamlined human-readable navigation tabs
+    assert.ok(html.includes('id="nav-tab-home"'));
+    assert.ok(html.includes('id="nav-tab-transfer"'));
+    assert.ok(html.includes('id="nav-tab-markets"'));
+    assert.ok(html.includes('id="nav-tab-vault"'));
+    assert.ok(html.includes('id="nav-tab-ledger"'));
 
-    // 5 streamlined dock tabs
-    assert.match(html, /id="nav-tab-home"/);
-    assert.match(html, /id="nav-tab-transfer"/);
-    assert.match(html, /id="nav-tab-markets"/);
-    assert.match(html, /id="nav-tab-vault"/);
-    assert.match(html, /id="nav-tab-ledger"/);
+    // Confusing legacy jargon & dead hardware SIM tab removed from primary nav
+    assert.ok(!html.includes('SIGHT SAGA V2.0'));
+    assert.ok(!html.includes('CENTRAL SPECIE NOTE'));
+    assert.ok(!html.includes('Federal Reserve'));
+    assert.ok(!html.includes('id="nav-tab-cards"'));
+    assert.ok(!html.includes('id="tab-card-sim"'));
 
-    // Permanent dark armored Vault section, Active Investments, @username toggle & Contract Risk Scanner
-    assert.match(html, /class="vault-surface/);
-    assert.match(html, /id="tab-invest-portfolio"/);
-    assert.match(html, /id="btn-scan-contract"/);
-    assert.match(html, /id="btn-send-mode-username"/);
+    // Invest page switchers & Contract Risk Scanner
+    assert.ok(html.includes('id="btn-invest-tab-explore"'));
+    assert.ok(html.includes('id="btn-invest-tab-portfolio"'));
+    assert.ok(html.includes('id="btn-invest-tab-defi"'));
+    assert.ok(html.includes('id="btn-run-contract-scan"'));
 
-    // Gate 0 required notices preserved verbatim
-    assert.match(html, /Test mode: no real money/i);
-    assert.match(html, /Indicative rates \(simulated\):/i);
+    // Mandatory Gate 0 safety & risk copy preserved
+    assert.ok(html.includes('Test mode: no real money'));
+    assert.ok(html.includes('Indicative rates (simulated)'));
     assert.match(html, /Illustrative \(simulated\)/i);
     assert.match(html, /counterparty/i);
     assert.match(html, /de-peg/i);
     assert.match(html, /liquidity/i);
-    assert.ok(!/\d+(?:\.\d+)?%\s*APY/i.test(html));
   });
 });

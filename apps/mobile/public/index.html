@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="paper">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>trAInsact — Smart Global Money App</title>
+  <title>trAInsact — Multi-Currency Wallet & AI Money Guide</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,7 +27,18 @@
               inkMuted: '#5E6B7E',
               bankGreen: '#16A34A',
               lime: '#1ED760',
-              royalBlue: '#2563EB'
+              royalBlue: '#2563EB',
+              noteBg: '#F3F9F4',
+              noteBorder: '#23733A'
+            },
+            ember: {
+              bg: '#080A0F',
+              shell: '#0F131B',
+              surface: '#161C27',
+              raised: '#1E2534',
+              border: '#2B3548',
+              orange: '#FF6B00',
+              amber: '#FB923C'
             }
           }
         }
@@ -35,172 +46,205 @@
     }
   </script>
   <style>
-    :root {
+    :root,
+    html[data-theme="paper"] {
       --bg-outer: #E8E1D3;
-      --bg-dot: #D6CBBA;
-      --bg-shell: #FBF8F1;
-      --bg-header: #F5EFE3;
-      --bg-surface: #FFFFFF;
-      --bg-surface-alt: #FAF6EE;
-      --bg-dock: #EFE8DC;
-      --border-main: #D8CEBE;
-      --text-primary: #121926;
+      --bg-outer-grad: radial-gradient(#D6CBBA 1px, transparent 1px), linear-gradient(to bottom, rgba(232, 225, 211, 0.96), rgba(220, 212, 196, 0.99));
+      --shell-bg: #FBF8F1;
+      --shell-border: #D8CEBE;
+      --shell-shadow: 0 25px 60px rgba(75, 65, 50, 0.24);
+      --header-bg: #F5EFE3;
+      --surface-bg: #FFFFFF;
+      --surface-soft: #FAF8F1;
+      --surface-tint: #F3ECE0;
+      --surface-border: #D8CEBE;
+      --text-main: #121926;
       --text-muted: #5E6B7E;
       --accent: #16A34A;
-      --accent-strong: #114220;
+      --accent-deep: #114220;
       --accent-soft: #EAF5ED;
-      --accent-border: rgba(22, 163, 74, 0.35);
-      --note-bg-1: #F5FAF6;
-      --note-bg-2: #EBF5EE;
-      --note-border: #23733A;
-      --note-shadow: rgba(35, 115, 58, 0.16);
+      --accent-border: rgba(35, 115, 58, 0.35);
+      --dock-bg: #EFE8DC;
       --ticker-bg: #121926;
-      --ticker-accent: #1ED760;
-      --chat-grid: rgba(216, 206, 190, 0.22);
-      --user-bubble-bg: #1D4ED8;
-      --user-bubble-border: #1E40AF;
+      --scroll-thumb: #C4B7A2;
+      --chat-grid: linear-gradient(to right, rgba(216, 206, 190, 0.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(216, 206, 190, 0.28) 1px, transparent 1px);
+      --card-bg: linear-gradient(135deg, #F5FAF6 0%, #EBF5EE 50%, #F5FAF6 100%);
+      --card-border: #23733A;
+      --card-frame: inset 0 0 0 3px #F5FAF6, inset 0 0 0 5px rgba(35, 115, 58, 0.34);
+      --card-inner-bg: rgba(255, 255, 255, 0.88);
+      --card-text: #12381E;
+      --card-box-bg: rgba(255, 255, 255, 0.92);
+      --card-box-border: rgba(35, 115, 58, 0.28);
+      --card-thread-border: rgba(35, 115, 58, 0.35);
+      --card-thread-bg: linear-gradient(180deg, rgba(30, 215, 96, 0.16) 0%, rgba(37, 99, 235, 0.18) 50%, rgba(30, 215, 96, 0.16) 100%);
+      --btn-glass-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(246, 250, 248, 0.85) 100%);
+      --btn-glass-text: #12381E;
+      --btn-glass-border: rgba(35, 115, 58, 0.28);
+      --btn-primary-bg: linear-gradient(180deg, #1E6633 0%, #114220 100%);
+      --btn-primary-border: #0D3519;
+      --btn-primary-shadow: 0 3px 10px rgba(17, 66, 32, 0.25);
+      --warning-bg: rgba(245, 158, 11, 0.14);
+      --warning-border: rgba(217, 119, 6, 0.32);
+      --warning-text: #78350F;
     }
 
-    html[data-theme="dark"] {
-      --bg-outer: #050608;
-      --bg-dot: #171B24;
-      --bg-shell: #0B0D12;
-      --bg-header: #10141C;
-      --bg-surface: #151A24;
-      --bg-surface-alt: #1A212E;
-      --bg-dock: #0E1219;
-      --border-main: #273142;
-      --text-primary: #F8FAFC;
-      --text-muted: #94A3B8;
+    html[data-theme="obsidian"] {
+      --bg-outer: #07090D;
+      --bg-outer-grad: radial-gradient(rgba(255, 107, 0, 0.08) 1px, transparent 1px), linear-gradient(180deg, #07090D 0%, #0C1018 100%);
+      --shell-bg: #0E121A;
+      --shell-border: #252E3F;
+      --shell-shadow: 0 28px 70px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 107, 0, 0.12);
+      --header-bg: #121722;
+      --surface-bg: #151B26;
+      --surface-soft: #1B2230;
+      --surface-tint: #10141D;
+      --surface-border: #283346;
+      --text-main: #F4F6FA;
+      --text-muted: #9AA6BA;
       --accent: #FF6B00;
-      --accent-strong: #EA580C;
+      --accent-deep: #C2410C;
       --accent-soft: rgba(255, 107, 0, 0.14);
-      --accent-border: rgba(255, 107, 0, 0.45);
-      --note-bg-1: #121620;
-      --note-bg-2: #1A120D;
-      --note-border: #FF6B00;
-      --note-shadow: rgba(255, 107, 0, 0.18);
+      --accent-border: rgba(255, 107, 0, 0.42);
+      --dock-bg: #10151F;
       --ticker-bg: #07090D;
-      --ticker-accent: #FB923C;
-      --chat-grid: rgba(255, 107, 0, 0.06);
-      --user-bubble-bg: #EA580C;
-      --user-bubble-border: #C2410C;
+      --scroll-thumb: #334155;
+      --chat-grid: linear-gradient(to right, rgba(255, 107, 0, 0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 107, 0, 0.04) 1px, transparent 1px);
+      --card-bg: linear-gradient(135deg, #131822 0%, #1C1612 52%, #11151E 100%);
+      --card-border: #FF6B00;
+      --card-frame: inset 0 0 0 2px rgba(255, 107, 0, 0.22), inset 0 0 0 4px rgba(255, 255, 255, 0.04);
+      --card-inner-bg: rgba(17, 22, 31, 0.92);
+      --card-text: #FFF7ED;
+      --card-box-bg: rgba(26, 33, 46, 0.9);
+      --card-box-border: rgba(255, 107, 0, 0.28);
+      --card-thread-border: rgba(255, 107, 0, 0.38);
+      --card-thread-bg: linear-gradient(180deg, rgba(255, 107, 0, 0.25) 0%, rgba(251, 146, 60, 0.35) 50%, rgba(255, 107, 0, 0.2) 100%);
+      --btn-glass-bg: linear-gradient(180deg, rgba(31, 39, 54, 0.96) 0%, rgba(20, 26, 37, 0.98) 100%);
+      --btn-glass-text: #F8FAFC;
+      --btn-glass-border: rgba(255, 255, 255, 0.14);
+      --btn-primary-bg: linear-gradient(180deg, #FF7A1A 0%, #EA580C 100%);
+      --btn-primary-border: #C2410C;
+      --btn-primary-shadow: 0 6px 18px rgba(255, 107, 0, 0.32);
+      --warning-bg: rgba(255, 107, 0, 0.14);
+      --warning-border: rgba(251, 146, 60, 0.35);
+      --warning-text: #FED7AA;
+    }
+
+    /* Guarantee .hidden always wins over display utilities like flex/grid */
+    .hidden {
+      display: none !important;
     }
 
     body {
       background-color: var(--bg-outer);
-      background-image: radial-gradient(var(--bg-dot) 1px, transparent 1px);
-      background-size: 22px 22px;
-      color: var(--text-primary);
+      background-image: var(--bg-outer-grad);
+      background-size: 24px 24px, 100% 100%;
+      color: var(--text-main);
       -webkit-font-smoothing: antialiased;
-      transition: background-color 0.25s ease, color 0.25s ease;
+      transition: background 0.28s ease, color 0.2s ease;
     }
 
     .app-shell {
-      background-color: var(--bg-shell);
-      border-color: var(--border-main);
-      color: var(--text-primary);
-      transition: background-color 0.25s ease, border-color 0.25s ease;
+      background-color: var(--shell-bg);
+      border-color: var(--shell-border);
+      box-shadow: var(--shell-shadow);
     }
 
     .theme-header {
-      background-color: var(--bg-header);
-      border-color: var(--border-main);
-    }
-
-    .theme-dock {
-      background-color: var(--bg-dock);
-      border-color: var(--border-main);
+      background-color: var(--header-bg);
+      border-color: var(--shell-border);
     }
 
     .theme-card {
-      background-color: var(--bg-surface);
-      border-color: var(--border-main);
-      color: var(--text-primary);
+      background-color: var(--surface-bg);
+      border-color: var(--surface-border);
+      color: var(--text-main);
     }
 
-    .theme-card-alt {
-      background-color: var(--bg-surface-alt);
-      border-color: var(--border-main);
-      color: var(--text-primary);
+    .theme-soft {
+      background-color: var(--surface-soft);
+      border-color: var(--surface-border);
+      color: var(--text-main);
     }
 
-    .theme-input {
-      background-color: var(--bg-surface-alt);
-      border-color: var(--border-main);
-      color: var(--text-primary);
-    }
-    .theme-input::placeholder {
-      color: var(--text-muted);
+    .theme-tint {
+      background-color: var(--surface-tint);
+      border-color: var(--surface-border);
     }
 
-    .theme-muted {
-      color: var(--text-muted);
-    }
-
-    .theme-accent {
-      color: var(--accent);
-    }
-
-    .theme-accent-badge {
+    .theme-text-main { color: var(--text-main); }
+    .theme-text-muted { color: var(--text-muted); }
+    .theme-text-accent { color: var(--accent); }
+    .theme-badge-accent {
       background-color: var(--accent-soft);
       color: var(--accent);
-      border: 1px solid var(--accent-border);
+      border-color: var(--accent-border);
     }
-
-    html[data-theme="dark"] .text-paper-inkDark {
-      color: #F8FAFC !important;
+    .theme-dock {
+      background-color: var(--dock-bg);
+      border-color: var(--shell-border);
     }
-    html[data-theme="dark"] .text-paper-inkMuted {
-      color: #94A3B8 !important;
+    .theme-input {
+      background-color: var(--surface-soft);
+      border-color: var(--surface-border);
+      color: var(--text-main);
     }
-    html[data-theme="dark"] .text-paper-bankGreen {
-      color: #FB923C !important;
-    }
-    html[data-theme="dark"] .border-paper-border {
-      border-color: #273142 !important;
-    }
-    html[data-theme="dark"] .bg-white {
-      background-color: #151A24 !important;
-    }
-    html[data-theme="dark"] .bg-\[\#FAF8F1\],
-    html[data-theme="dark"] .bg-\[\#FAF6EE\],
-    html[data-theme="dark"] .bg-\[\#F6F1E5\],
-    html[data-theme="dark"] .bg-\[\#F5EFE3\] {
-      background-color: #1A212E !important;
-    }
-    html[data-theme="dark"] .bg-\[\#EAF5ED\] {
-      background-color: rgba(255, 107, 0, 0.14) !important;
-    }
-    html[data-theme="dark"] .border-paper-bankGreen,
-    html[data-theme="dark"] .border-paper-bankGreen\/40 {
-      border-color: rgba(255, 107, 0, 0.55) !important;
+    .theme-input:focus {
+      outline: none;
+      border-color: var(--accent);
     }
 
     .custom-scroll::-webkit-scrollbar { width: 4px; }
-    .custom-scroll::-webkit-scrollbar-thumb { background: var(--border-main); border-radius: 4px; }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: var(--scroll-thumb);
+      border-radius: 4px;
+    }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-    /* Balance Hero Note Card — stripe strictly behind inner panel (never crosses numbers) */
+    /* Signature Banknote Card (Adapts gracefully between Classic Paper and Dark Obsidian & Ember) */
     .banknote-card {
       position: relative;
-      background: linear-gradient(135deg, var(--note-bg-1) 0%, var(--note-bg-2) 55%, var(--note-bg-1) 100%);
-      border: 2px solid var(--note-border);
-      box-shadow: 0 14px 30px -6px var(--note-shadow), 0 4px 12px rgba(0, 0, 0, 0.08);
+      background: var(--card-bg);
+      border: 2px solid var(--card-border);
+      box-shadow:
+        0 14px 32px -6px rgba(0, 0, 0, 0.16),
+        var(--card-frame);
       border-radius: 20px;
       overflow: hidden;
-      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease;
     }
+
+    /* Security Thread Ribbon anchored safely in right margin behind card content (never crosses balance numbers) */
+    .security-thread {
+      position: absolute;
+      right: 10px;
+      top: 0;
+      bottom: 0;
+      width: 6px;
+      background: var(--card-thread-bg);
+      border-left: 1px dashed var(--card-thread-border);
+      border-right: 1px dashed var(--card-thread-border);
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.7;
+    }
+
     .banknote-card::before {
       content: '';
       position: absolute;
       top: -60%;
       left: -80%;
-      width: 240%;
+      width: 250%;
       height: 220%;
-      background: linear-gradient(75deg, transparent 35%, rgba(255,255,255,0.28) 50%, transparent 65%);
-      transform: rotate(20deg) translateX(-110%);
+      background: linear-gradient(
+        75deg,
+        transparent 34%,
+        rgba(255, 255, 255, 0) 42%,
+        rgba(255, 255, 255, 0.38) 50%,
+        rgba(255, 255, 255, 0.1) 56%,
+        transparent 65%
+      );
+      transform: rotate(20deg) translateX(-100%);
       transition: transform 0.85s cubic-bezier(0.25, 1, 0.5, 1);
       pointer-events: none;
       z-index: 20;
@@ -212,66 +256,65 @@
       transform: translateY(-2px);
     }
 
-    /* Security foil accent strictly along outer right border */
-    .security-thread-edge {
-      position: absolute;
-      right: 0;
-      top: 0;
-      bottom: 0;
-      width: 6px;
-      background: linear-gradient(180deg, rgba(22,163,74,0.35), rgba(37,99,235,0.35), rgba(22,163,74,0.35));
-      pointer-events: none;
-      z-index: 1;
-    }
-    html[data-theme="dark"] .security-thread-edge {
-      background: linear-gradient(180deg, rgba(255,107,0,0.75), rgba(251,146,60,0.4), rgba(255,107,0,0.75));
-    }
-
-    .banknote-inner {
-      position: relative;
-      z-index: 10;
-      background: rgba(255, 255, 255, 0.84);
-      backdrop-filter: blur(8px);
-      border: 1.5px solid var(--accent-border);
-      border-radius: 14px;
-    }
-    html[data-theme="dark"] .banknote-inner {
-      background: rgba(16, 20, 28, 0.88);
-    }
-
-    .chat-grid-bg {
+    .guilloche-bg {
       background-image:
-        linear-gradient(to right, var(--chat-grid) 1px, transparent 1px),
-        linear-gradient(to bottom, var(--chat-grid) 1px, transparent 1px);
-      background-size: 20px 20px;
+        radial-gradient(circle at 50% 50%, rgba(255, 107, 0, 0.05) 1.5px, transparent 1.5px),
+        repeating-linear-gradient(45deg, rgba(120, 120, 120, 0.03) 0, rgba(120, 120, 120, 0.03) 2px, transparent 0, transparent 10px);
+      background-size: 18px 18px, 12px 12px;
     }
 
-    /* EMV Contact Chip & Seal */
+    .microprint-border {
+      font-size: 7px;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--accent);
+      opacity: 0.72;
+      user-select: none;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
     .emv-chip {
-      width: 40px;
-      height: 30px;
-      background: linear-gradient(135deg, #FFE885 0%, #D89F2A 55%, #FFF2A8 100%);
+      width: 42px;
+      height: 32px;
+      background: linear-gradient(135deg, #FFE885 0%, #D89F2A 50%, #FFF2A8 100%);
       border: 1px solid #9C6F12;
       border-radius: 6px;
       position: relative;
-      box-shadow: inset 0 1px 2px rgba(255,255,255,0.8), 0 2px 5px rgba(0,0,0,0.18);
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.8), 0 2px 6px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
       flex-shrink: 0;
     }
+    .emv-chip::before {
+      content: ''; position: absolute; top: 10px; left: 0; right: 0; height: 1px; background: rgba(140, 95, 8, 0.65);
+    }
+    .emv-chip::after {
+      content: ''; position: absolute; top: 21px; left: 0; right: 0; height: 1px; background: rgba(140, 95, 8, 0.65);
+    }
+    .emv-chip-center-pin {
+      position: absolute; top: 0; bottom: 0; left: 20px; width: 1px; background: rgba(140, 95, 8, 0.65);
+    }
+
     .gold-foil-seal {
       background: linear-gradient(135deg, #FDF0A6 0%, #E5A93C 50%, #C98818 100%);
       border: 2px solid #9C6F12;
-      box-shadow: 0 2px 6px rgba(156, 111, 18, 0.35);
+      box-shadow: 0 2px 6px rgba(156, 111, 18, 0.35), inset 0 0 6px rgba(255, 255, 255, 0.7);
     }
 
-    /* 3D Gold Gloss Button (reserved selectively for featured hero CTA) */
+    .accounting-double-line {
+      border-bottom: 3px double var(--accent);
+    }
+
+    /* 3D Gold Holographic Hover Button (Reserved for primary showcase highlight CTAs) */
     .btn-3d-gold {
       position: relative;
-      background: linear-gradient(180deg, #FFF8DF 0%, #F5CE62 25%, #D49E24 55%, #9E6B04 100%);
+      background: linear-gradient(180deg, #FFF8DF 0%, #F5CE62 28%, #D49E24 58%, #9E6B04 100%);
       border: 1px solid #784E03;
       border-radius: 9999px;
       color: #261600 !important;
       font-weight: 800;
-      box-shadow: 0 4px 0 #5E3901, 0 6px 14px rgba(0, 0, 0, 0.22), inset 0 1px 2px rgba(255, 255, 255, 0.95);
+      box-shadow: 0 4px 0 #5E3901, 0 6px 14px rgba(0, 0, 0, 0.24), inset 0 1px 2px rgba(255, 255, 255, 0.95);
       overflow: hidden;
       transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
       cursor: pointer;
@@ -282,85 +325,78 @@
     .btn-3d-gold::before {
       content: '';
       position: absolute;
-      top: -60%;
-      left: -80%;
-      width: 250%;
-      height: 220%;
-      background: linear-gradient(75deg, transparent 35%, rgba(255, 255, 255, 0.9) 50%, transparent 65%);
+      top: -60%; left: -80%; width: 250%; height: 220%;
+      background: linear-gradient(75deg, transparent 34%, rgba(255, 255, 255, 0.92) 50%, transparent 64%);
       transform: rotate(25deg) translateX(-100%);
       transition: transform 0.75s cubic-bezier(0.2, 1, 0.3, 1);
       pointer-events: none;
     }
     .btn-3d-gold:hover::before { transform: rotate(25deg) translateX(100%); }
     .btn-3d-gold:hover { transform: translateY(-1.5px); filter: brightness(1.06); }
+    .btn-3d-gold:active { transform: translateY(2px); }
 
-    /* Regular Glass Button */
+    /* Frosted Glass Secondary Button */
     .btn-glass {
       position: relative;
-      background: rgba(255, 255, 255, 0.92);
-      border: 1px solid var(--border-main);
+      background: var(--btn-glass-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--btn-glass-border);
       border-radius: 9999px;
-      color: var(--text-primary);
+      color: var(--btn-glass-text) !important;
       font-weight: 700;
-      transition: all 0.2s ease;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      overflow: hidden;
     }
     .btn-glass:hover {
       border-color: var(--accent);
       transform: translateY(-1px);
     }
-    html[data-theme="dark"] .btn-glass {
-      background: rgba(26, 33, 46, 0.92);
-      color: #F8FAFC;
-      border-color: #2E3A4E;
-    }
-    html[data-theme="dark"] .btn-glass:hover {
-      border-color: #FF6B00;
-      background: rgba(34, 42, 58, 0.98);
-    }
 
-    /* Primary Button (Emerald in Classic Light, Ember Orange in Dark Mode) */
+    /* Primary Theme CTA Button (Emerald in Paper Mode, Ember Orange in Obsidian Dark Mode) */
     .btn-glass-primary {
       position: relative;
-      background: linear-gradient(180deg, #1E6633 0%, #114220 100%);
-      border: 1px solid #0D3519;
+      background: var(--btn-primary-bg);
+      border: 1px solid var(--btn-primary-border);
       border-radius: 9999px;
       color: #FFFFFF !important;
       font-weight: 700;
-      box-shadow: 0 4px 12px rgba(17, 66, 32, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.35);
-      overflow: hidden;
-      transition: all 0.2s ease;
+      box-shadow: var(--btn-primary-shadow);
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      overflow: hidden;
     }
-    .btn-glass-primary:hover { transform: translateY(-1px); filter: brightness(1.08); }
-    html[data-theme="dark"] .btn-glass-primary {
-      background: linear-gradient(180deg, #FF7A1A 0%, #EA580C 100%);
-      border-color: #C2410C;
-      color: #090B0E !important;
-      font-weight: 800;
-      box-shadow: 0 4px 18px rgba(255, 107, 0, 0.34), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+    .btn-glass-primary:hover { transform: translateY(-1.5px); filter: brightness(1.08); }
+    .btn-glass-primary:active { transform: translateY(1px); }
+
+    /* Permanent Dark Obsidian Vault Styling (Always Dark & Ember Orange inside Vault) */
+    .vault-surface {
+      background: linear-gradient(145deg, #090C12 0%, #121722 60%, #1A120D 100%);
+      border: 1px solid rgba(255, 107, 0, 0.35);
+      color: #F8FAFC;
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .vault-tile {
+      background: rgba(15, 20, 29, 0.9);
+      border: 1px solid #283346;
+      color: #E2E8F0;
+    }
+    .vault-orange-pill {
+      background: rgba(255, 107, 0, 0.16);
+      color: #FB923C;
+      border: 1px solid rgba(255, 107, 0, 0.45);
     }
 
-    /* Permanent Dark Obsidian Vault Styling (Always Dark Secure Vault look!) */
-    .vault-surface {
-      background: radial-gradient(circle at top right, rgba(255, 107, 0, 0.14), transparent 55%),
-                  linear-gradient(160deg, #090B10 0%, #121722 60%, #0D1017 100%);
-      border: 1.5px solid #2A3242;
-      color: #F8FAFC;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
-    }
-    .vault-card-metal {
-      background: radial-gradient(circle at 85% 15%, rgba(255, 107, 0, 0.28) 0%, transparent 45%),
-                  linear-gradient(135deg, #10141D 0%, #1C2331 50%, #0A0D13 100%);
-      border: 1.5px solid rgba(255, 107, 0, 0.45);
-      color: #F8FAFC;
-      box-shadow: 0 16px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    .futuristic-ledger-grid {
+      background-image: var(--chat-grid);
+      background-size: 20px 20px;
     }
 
     .app-page { animation: pageIn 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
@@ -383,67 +419,65 @@
 <body class="flex justify-center min-h-screen font-sans p-0 sm:p-5">
 
   <!-- Mobile App Shell -->
-  <div class="app-shell w-full max-w-md sm:rounded-[30px] border-2 shadow-2xl flex flex-col h-screen sm:h-[900px] overflow-hidden relative">
+  <div class="app-shell w-full max-w-md sm:rounded-[32px] border-2 flex flex-col h-screen sm:h-[915px] overflow-hidden relative transition-colors">
 
-    <!-- 1. Clean App Header -->
+    <!-- ================= 1. HEADER & THEME SWITCHER ================= -->
     <header class="theme-header px-4 py-3 border-b-2 flex justify-between items-center z-20 gap-2">
       <div class="flex items-center space-x-2 min-w-0">
-        <div class="w-8 h-8 rounded-full theme-accent-badge flex items-center justify-center flex-shrink-0 font-serif font-black text-sm">
-          §
+        <div class="w-8 h-8 rounded-full border-2 theme-badge-accent flex items-center justify-center shadow-sm flex-shrink-0">
+          <span class="font-serif font-black text-sm tracking-tighter">§</span>
         </div>
         <div class="min-w-0">
-          <h1 class="font-serif font-bold text-base tracking-tight leading-none">
-            tr<span class="theme-accent italic">AI</span>nsact
+          <h1 class="font-serif font-bold text-base tracking-tight leading-none theme-text-main truncate">
+            tr<span class="theme-text-accent italic">AI</span>nsact
           </h1>
-          <p class="text-[9px] font-mono theme-muted truncate mt-0.5">
-            Global Smart Wallet
+          <p class="text-[9px] font-mono uppercase tracking-wider theme-text-muted mt-0.5 truncate">
+            Multi-Currency Wallet &bull; AI Guide
           </p>
         </div>
       </div>
 
       <div class="flex items-center space-x-1.5 flex-shrink-0">
-        <!-- Theme Switcher Button -->
-        <button id="btn-theme-toggle" class="btn-glass px-2.5 py-1 text-[10px] font-mono" title="Switch Light / Dark Orange Theme">
+        <!-- Theme Toggle Button (Classic Banknote Paper <-> Obsidian Dark & Orange) -->
+        <button id="btn-toggle-theme" title="Switch Theme (Paper / Dark & Orange)" class="text-[10px] font-mono theme-card border px-2 py-1 rounded-full font-bold hover:opacity-90 transition">
           🌙 Dark
         </button>
 
-        <select id="select-mock-user" title="Switch Mock Profile" class="theme-input text-[10px] font-mono border px-2 py-1 rounded-full font-bold cursor-pointer">
-          <option value="folake" selected>Folake (₦500k)</option>
-          <option value="amaka">Amaka ($250)</option>
-          <option value="kwame">Kwame (GH₵5k)</option>
-          <option value="tobi">Tobi (₦0)</option>
+        <select id="select-mock-user" title="Switch Mock Profile" class="text-[10px] font-mono theme-card border px-2 py-1 rounded-full font-bold cursor-pointer max-w-[115px] truncate">
+          <option value="folake" selected>👤 Folake</option>
+          <option value="amaka">👤 Amaka</option>
+          <option value="kwame">👤 Kwame</option>
+          <option value="tobi">👤 Tobi (L1)</option>
         </select>
 
-        <select id="select-country-corridor" title="Display Currency" class="theme-input text-[10px] font-mono border px-2 py-1 rounded-full font-bold cursor-pointer">
-          <option value="NGN" selected>NGN ₦</option>
-          <option value="USD">USD $</option>
-          <option value="EUR">EUR €</option>
-          <option value="GBP">GBP £</option>
-          <option value="GHS">GHS GH₵</option>
-          <option value="KES">KES KSh</option>
-          <option value="ZAR">ZAR R</option>
+        <select id="select-country-corridor" title="Display Currency" class="text-[10px] font-mono theme-card border px-2 py-1 rounded-full font-bold theme-text-accent cursor-pointer">
+          <option value="NGN" selected>NGN</option>
+          <option value="USD">USD</option>
+          <option value="EUR">EUR</option>
+          <option value="GBP">GBP</option>
+          <option value="GHS">GHS</option>
+          <option value="KES">KES</option>
+          <option value="ZAR">ZAR</option>
         </select>
       </div>
     </header>
 
     <!-- Test Mode Banner -->
-    <div class="bg-amber-500/15 border-b border-amber-500/30 px-3 py-1 flex items-center justify-between text-[9px] font-mono font-bold tracking-wider uppercase">
-      <div class="flex items-center space-x-1.5 text-amber-500">
+    <div style="background: var(--warning-bg); border-color: var(--warning-border); color: var(--warning-text);" class="border-b px-3 py-1 flex items-center justify-between text-[9px] font-mono font-bold tracking-wider uppercase">
+      <span class="flex items-center gap-1.5">
         <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
         <span>Test mode: no real money</span>
-      </div>
-      <button id="btn-open-learn" class="underline theme-muted hover:opacity-80 normal-case">
-        Basics Guide →
-      </button>
+      </span>
+      <button id="btn-open-ai-settings" class="hover:underline lowercase font-normal opacity-80">ai mode</button>
     </div>
 
-    <!-- Indicative Rates Ticker -->
-    <div style="background-color: var(--ticker-bg)" class="text-white py-1 px-3 overflow-hidden border-b border-black/20 text-[9px] font-mono whitespace-nowrap flex items-center">
-      <div class="flex items-center space-x-1 flex-shrink-0 mr-3 font-bold" style="color: var(--ticker-accent)">
-        <span class="w-1.5 h-1.5 rounded-full animate-ping" style="background-color: var(--ticker-accent)"></span>
+    <!-- Simulated Rate Ticker -->
+    <div style="background: var(--ticker-bg);" class="text-white py-1 px-3 overflow-hidden border-b border-slate-800 text-[9px] font-mono whitespace-nowrap flex items-center">
+      <div class="flex items-center space-x-1 flex-shrink-0 mr-3 text-amber-400 font-bold">
+        <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span>
         <span>Indicative rates (simulated):</span>
       </div>
-      <div class="overflow-hidden flex-1">
+      <div class="overflow-hidden flex-1 relative">
         <div class="animate-ticker space-x-6 text-slate-300">
           <span>1 USD = ₦1,520.00 NGN</span>
           <span>1 USD = €0.925 EUR</span>
@@ -452,660 +486,643 @@
           <span>1 USD = KSh 130.00 KES</span>
           <span>1 USD = ₦1,520.00 NGN</span>
           <span>1 USD = €0.925 EUR</span>
-          <span>1 USD = £0.781 GBP</span>
         </div>
       </div>
     </div>
 
-    <!-- Main Scrollable Pages -->
-    <main class="flex-1 overflow-y-auto custom-scroll p-4 pb-24">
+    <!-- ================= 2. MAIN PAGE VIEWPORT ================= -->
+    <main class="flex-1 overflow-y-auto custom-scroll p-4 pb-24 space-y-4">
 
-      <!-- =================================================================== -->
-      <!-- PAGE 1: HOME (Balance Card + AI Money Guide)                        -->
-      <!-- =================================================================== -->
+      <!-- ========================================================================= -->
+      <!-- PAGE 1: HOME (Balance Card + Quick Actions + AI Money Guide)             -->
+      <!-- ========================================================================= -->
       <div id="page-home" class="app-page space-y-4">
 
-        <!-- Hero Balance Card (No overlapping vertical strip!) -->
-        <div class="banknote-card p-4">
-          <div class="security-thread-edge"></div>
+        <!-- Signature Balance Card -->
+        <div class="banknote-card p-4 guilloche-bg">
+          <div class="security-thread"></div>
 
-          <div class="banknote-inner p-3.5 space-y-3">
-            <div class="flex justify-between items-center pb-2 border-b" style="border-color: var(--border-main)">
-              <div class="flex items-center space-x-2 min-w-0">
-                <span class="text-sm" id="note-country-flag">🇳🇬</span>
-                <span class="text-[10px] font-mono font-bold truncate theme-muted" id="note-serial-no">TR-2026-NGN</span>
-                <span class="text-[8px] font-mono font-bold px-1.5 py-0.5 rounded theme-accent-badge">ACTIVE</span>
+          <div class="microprint-border pb-1.5 pr-4">
+            ★ TRAINSACT WALLET ★ PROTECTED DOUBLE-ENTRY ★ GLOBAL PAYMENTS ★ ZERO SEED PHRASES ★
+          </div>
+
+          <div style="background: var(--card-inner-bg); border-color: var(--card-box-border);" class="p-3.5 rounded-xl border relative z-10 backdrop-blur-xs">
+            <!-- Top Row -->
+            <div style="border-color: var(--card-box-border);" class="flex justify-between items-center pb-2 border-b text-[10px] font-mono">
+              <div class="flex items-center space-x-2">
+                <span id="note-country-flag" class="text-sm">🇳🇬</span>
+                <span class="font-bold theme-text-accent text-[10px]" id="note-account-owner">Folake Adeyemi</span>
+                <span id="note-serial-no" class="hidden sm:inline theme-text-muted text-[9px]">@folake</span>
               </div>
-              <button id="btn-toggle-currency" class="theme-accent hover:underline font-bold text-[11px] font-mono flex-shrink-0">
-                <span id="toggle-currency-label">View in USD →</span>
+              <button id="btn-toggle-currency" class="theme-text-accent hover:underline font-bold text-[11px] flex items-center gap-1">
+                <span id="toggle-currency-label">View in USD</span>
+                <span>&rarr;</span>
               </button>
             </div>
 
-            <div class="flex items-center justify-between gap-2">
-              <div id="btn-chip-click" class="emv-chip cursor-pointer hover:scale-105 transition" title="Open Security Vault"></div>
+            <!-- Main Balance Row -->
+            <div class="flex items-center justify-between my-3 gap-2">
+              <div id="btn-chip-click" class="emv-chip cursor-pointer hover:scale-105 transition" title="Open Secure Vault">
+                <div class="emv-chip-center-pin"></div>
+              </div>
 
               <div class="text-center flex-1 min-w-0">
-                <span class="text-[10px] font-mono theme-muted block truncate" id="note-account-owner">
-                  Account: Folake Adeyemi
-                </span>
-                <h2 id="total-balance-display" class="font-serif font-black text-2xl sm:text-3xl tracking-tight tabular-nums truncate mt-0.5">
-                  ₦500,000.00
-                </h2>
-                <p id="secondary-balance-display" class="text-[10px] font-mono theme-muted truncate mt-0.5">
-                  ≈ $328.94 USD equivalent
+                <span class="text-[9px] font-mono uppercase tracking-widest theme-text-muted block mb-0.5">Available Balance</span>
+                <div class="inline-block pb-1 accounting-double-line max-w-full">
+                  <h2 id="total-balance-display" style="color: var(--card-text);" class="font-serif font-black text-2xl sm:text-3xl tracking-tight truncate">
+                    ₦500,000.00
+                  </h2>
+                </div>
+                <p id="secondary-balance-display" class="text-[10px] font-mono theme-text-muted mt-1 truncate">
+                  Approx. $328.95 USD equivalent
                 </p>
               </div>
 
-              <div class="w-9 h-9 rounded-full gold-foil-seal flex items-center justify-center text-[#5C3D00] font-serif font-black text-xs flex-shrink-0">
+              <div class="w-9 h-9 rounded-full gold-foil-seal flex items-center justify-center text-[#5C3D00] font-serif font-black text-xs shadow-sm flex-shrink-0" title="Verified Wallet Seal">
                 §
               </div>
             </div>
 
-            <!-- Symmetric 4-Currency Conversion Strip -->
-            <div class="theme-card-alt rounded-xl p-2 border">
-              <div class="flex justify-between items-center text-[9px] font-mono font-bold theme-muted mb-1.5 px-1">
-                <span>INSTANT CONVERSION PREVIEW</span>
-                <span class="theme-accent">SIMULATED</span>
+            <!-- Multi-Currency Equivalent Strip (Clean 4 Columns) -->
+            <div style="background: var(--card-box-bg); border-color: var(--card-box-border);" class="rounded-xl p-2 border mt-2">
+              <div class="flex justify-between items-center text-[9px] font-mono font-bold theme-text-muted pb-1 mb-1 border-b border-current/10">
+                <span>INSTANT VALUE CONVERTER</span>
+                <span class="theme-text-accent">SIMULATED</span>
               </div>
               <div class="grid grid-cols-4 gap-1.5 text-center font-mono text-[10px]">
-                <div class="theme-card p-1.5 rounded-lg border">
-                  <span class="text-[8px] theme-muted block">USD</span>
-                  <span class="font-bold tabular-nums truncate block" id="conv-usd">$328.94</span>
+                <div class="min-w-0 p-1 rounded theme-soft border">
+                  <span class="text-[8px] theme-text-muted block">USD</span>
+                  <span class="font-bold theme-text-main block truncate" id="conv-usd">$328.95</span>
                 </div>
-                <div class="theme-card p-1.5 rounded-lg border">
-                  <span class="text-[8px] theme-muted block">EUR</span>
-                  <span class="font-bold tabular-nums truncate block" id="conv-eur">€304.27</span>
+                <div class="min-w-0 p-1 rounded theme-soft border">
+                  <span class="text-[8px] theme-text-muted block">EUR</span>
+                  <span class="font-bold theme-text-main block truncate" id="conv-eur">€304.28</span>
                 </div>
-                <div class="theme-card p-1.5 rounded-lg border">
-                  <span class="text-[8px] theme-muted block">GBP</span>
-                  <span class="font-bold tabular-nums truncate block" id="conv-gbp">£257.06</span>
+                <div class="min-w-0 p-1 rounded theme-soft border">
+                  <span class="text-[8px] theme-text-muted block">GBP</span>
+                  <span class="font-bold theme-text-main block truncate" id="conv-gbp">£256.91</span>
                 </div>
-                <div class="theme-card p-1.5 rounded-lg border">
-                  <span class="text-[8px] theme-muted block">GHS</span>
-                  <span class="font-bold tabular-nums truncate block" id="conv-ghs">GH₵5,197</span>
+                <div class="min-w-0 p-1 rounded theme-soft border">
+                  <span class="text-[8px] theme-text-muted block">GHS</span>
+                  <span class="font-bold theme-text-accent block truncate" id="conv-ghs">GH₵5,197</span>
                 </div>
               </div>
             </div>
 
-            <!-- 3 Clean Wallet Buckets (Zero border overflow!) -->
-            <div class="grid grid-cols-3 gap-2 font-mono">
-              <div class="theme-card rounded-xl p-2 border min-w-0">
-                <span class="text-[8px] theme-muted block font-bold truncate" id="label-sub-currency">LOCAL NGN</span>
-                <span id="sub-balance-ngn" class="text-[11px] font-bold block truncate tabular-nums mt-0.5">₦500,000.00</span>
+            <!-- Sub-Wallets Breakdown (Fixed min-w-0 so BTC/USDC never overflow!) -->
+            <div class="grid grid-cols-3 gap-2 mt-2.5 text-left font-mono">
+              <div style="background: var(--card-box-bg); border-color: var(--card-box-border);" class="min-w-0 rounded-lg p-2 border">
+                <span class="text-[8px] theme-text-muted block font-bold truncate" id="label-sub-currency">LOCAL NGN</span>
+                <span id="sub-balance-ngn" class="text-[11px] font-bold theme-text-main block truncate mt-0.5">₦500,000.00</span>
               </div>
-              <div class="theme-card rounded-xl p-2 border min-w-0">
-                <span class="text-[8px] theme-accent block font-bold truncate">USD RESERVE</span>
-                <span id="sub-balance-usdc" class="text-[11px] font-bold theme-accent block truncate tabular-nums mt-0.5">USDC 0.00</span>
+
+              <div style="background: var(--card-box-bg); border-color: var(--card-box-border);" class="min-w-0 rounded-lg p-2 border">
+                <span class="text-[8px] theme-text-accent block font-bold truncate">DIGITAL USD</span>
+                <span id="sub-balance-usdc" class="text-[11px] font-bold theme-text-accent block truncate mt-0.5">USDC 0.00</span>
               </div>
-              <div class="theme-card rounded-xl p-2 border min-w-0">
-                <span class="text-[8px] text-blue-500 block font-bold truncate">BITCOIN</span>
-                <span id="sub-balance-btc" class="text-[11px] font-bold block truncate tabular-nums mt-0.5">₿0.00000000</span>
+
+              <div style="background: var(--card-box-bg); border-color: var(--card-box-border);" class="min-w-0 rounded-lg p-2 border">
+                <span class="text-[8px] text-amber-500 block font-bold truncate">BITCOIN</span>
+                <span id="sub-balance-btc" class="text-[11px] font-bold theme-text-main block truncate mt-0.5">₿0.000000</span>
               </div>
+            </div>
+
+            <!-- Card Footer -->
+            <div class="flex justify-between items-center pt-2 mt-1 text-[8px] font-mono theme-text-muted uppercase tracking-wider">
+              <span id="note-endorsement">Owner: <em>F. Adeyemi</em></span>
+              <span class="font-bold theme-text-accent" id="note-serial-bottom">PASSKEY PROTECTED</span>
             </div>
           </div>
 
-          <!-- Clean 3 Quick Actions + History Shortcut -->
+          <!-- Quick Action Buttons -->
           <div class="grid grid-cols-4 gap-2 mt-3 relative z-10">
-            <button id="btn-quick-deposit" class="btn-glass-primary py-2 text-[11px] font-mono">
-              + Deposit
-            </button>
-            <button id="btn-quick-send" class="btn-glass py-2 text-[11px] font-mono">
-              Send →
-            </button>
-            <button id="btn-open-market-panel" class="btn-glass py-2 text-[11px] font-mono">
-              Invest
-            </button>
-            <button id="btn-view-history" class="btn-glass py-2 text-[11px] font-mono">
-              Activity
-            </button>
+            <button id="btn-quick-deposit" class="btn-glass-primary py-2 text-[11px] font-mono">+ Deposit</button>
+            <button id="btn-quick-send" class="btn-glass py-2 text-[11px] font-mono">&rarr; Send</button>
+            <button id="btn-open-market-panel" class="btn-glass py-2 text-[11px] font-mono">📈 Invest</button>
+            <button id="btn-open-vault-shortcut" class="btn-glass py-2 text-[11px] font-mono">🔒 Vault</button>
           </div>
         </div>
 
-        <!-- AI Money Guide Box (Plain English, Zero Jargon) -->
-        <div class="theme-card rounded-2xl border-2 flex flex-col overflow-hidden shadow-md">
-          <div class="theme-card-alt px-4 py-2.5 border-b flex items-center justify-between">
+        <!-- Plain-English AI Money Guide -->
+        <div class="theme-card rounded-2xl border-2 flex flex-col overflow-hidden shadow-sm">
+          <div class="theme-tint px-4 py-2.5 border-b flex items-center justify-between">
             <div class="flex items-center space-x-2">
-              <span class="w-2.5 h-2.5 rounded-full animate-pulse" style="background-color: var(--accent)"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
               <div>
-                <span class="text-xs font-serif font-bold block leading-none">AI Money Guide</span>
-                <span class="text-[9px] font-mono theme-muted">Explains options &amp; drafts plans</span>
+                <span class="text-xs font-serif font-bold theme-text-main block leading-none">AI Money Guide</span>
+                <span class="text-[9px] font-mono theme-text-muted">Ask anything or build a transfer plan</span>
               </div>
             </div>
-            <span class="text-[9px] font-mono px-2 py-0.5 rounded-full font-bold theme-accent-badge">
-              You always confirm
+            <span class="text-[9px] font-mono theme-badge-accent border px-2 py-0.5 rounded-full font-bold">
+              AI Proposes &bull; You Confirm
             </span>
           </div>
 
-          <div id="chat-messages" class="p-4 space-y-3 min-h-[220px] max-h-[340px] overflow-y-auto custom-scroll text-xs chat-grid-bg">
-            <div class="flex items-start space-x-2.5">
-              <div class="w-7 h-7 rounded-full theme-accent-badge flex items-center justify-center font-serif font-black text-xs flex-shrink-0 mt-0.5">
+          <div id="chat-messages" class="p-3.5 space-y-3 min-h-[220px] max-h-[340px] overflow-y-auto custom-scroll text-xs futuristic-ledger-grid">
+            <div class="flex items-start space-x-2">
+              <div class="w-7 h-7 rounded-full border theme-badge-accent flex items-center justify-center font-serif font-black text-xs flex-shrink-0 mt-0.5">
                 §
               </div>
-              <div class="theme-card-alt p-3 rounded-2xl rounded-tl-sm leading-relaxed max-w-[88%] text-[12px] border">
-                <span class="font-bold block mb-1">How can I help today?</span>
-                Tell me what you want to do in plain words — save against inflation, send money abroad, or ask beginner questions. I will draft a transparent preview; nothing moves without your PIN &amp; device approval.
+              <div class="theme-soft p-3 rounded-2xl rounded-tl-sm leading-relaxed max-w-[88%] text-xs border">
+                <strong class="block mb-1 theme-text-main">Welcome to trAInsact!</strong>
+                <span class="theme-text-muted">Tell me what you want to do in plain English — save in Digital Dollars (USDC), send money overseas, or ask beginner questions. Nothing moves until you confirm with your PIN &amp; passkey.</span>
               </div>
             </div>
           </div>
 
-          <!-- Quick Prompt Chips -->
-          <div class="theme-card-alt px-3 py-2 border-t flex gap-2 overflow-x-auto no-scrollbar">
-            <button class="chip-prompt btn-glass px-3 py-1 text-[11px] font-mono whitespace-nowrap flex-shrink-0" data-prompt="I want to invest in crypto but I'm new. Where do I start?">
+          <!-- Prompt Suggestion Pills -->
+          <div class="theme-tint px-3 py-2 border-t flex gap-2 overflow-x-auto no-scrollbar">
+            <button class="chip-prompt btn-glass whitespace-nowrap text-[11px] font-mono px-3 py-1 flex-shrink-0" data-prompt="I want to invest in crypto but I'm new. Where do I start?">
               New to investing?
             </button>
-            <button class="chip-prompt btn-glass px-3 py-1 text-[11px] font-mono whitespace-nowrap flex-shrink-0" data-prompt="Protect my savings from inflation with 200,000 NGN in USDC">
-              Save ₦200k in USDC
+            <button class="chip-prompt btn-glass whitespace-nowrap text-[11px] font-mono px-3 py-1 flex-shrink-0" data-prompt="Protect my savings from inflation with 200,000 NGN in USDC">
+              Save ₦200k in USD
             </button>
-            <button class="chip-prompt btn-glass px-3 py-1 text-[11px] font-mono whitespace-nowrap flex-shrink-0" data-prompt="Pay my supplier in China $500">
-              Pay $500 Overseas
+            <button class="chip-prompt btn-3d-gold whitespace-nowrap text-[11px] font-mono px-3.5 py-1 flex-shrink-0" data-prompt="Pay my supplier in China $500">
+              ★ Try International Transfer ($500)
             </button>
           </div>
 
-          <!-- Chat Input -->
-          <div class="theme-header p-3 border-t flex items-center space-x-2">
-            <input id="chat-input" type="text" placeholder="Type a goal or transfer (e.g. Convert $500 to USDC)..." class="theme-input flex-1 text-xs px-3.5 py-2.5 rounded-full border focus:outline-none font-mono">
-            <button id="btn-send-chat" class="btn-glass-primary w-10 h-10 flex-shrink-0">
+          <!-- Input Bar -->
+          <div class="theme-tint p-2.5 border-t flex items-center space-x-2">
+            <input id="chat-input" type="text" placeholder="Type e.g. 'Convert 50,000 NGN to USDC'..." class="theme-input flex-1 text-xs px-3.5 py-2 rounded-full border font-mono">
+            <button id="btn-send-chat" class="btn-glass-primary w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0">
               <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
             </button>
           </div>
         </div>
       </div>
 
-      <!-- =================================================================== -->
-      <!-- PAGE 2: SEND MONEY (Global Rails & @username Transfer Switcher)     -->
-      <!-- =================================================================== -->
+      <!-- ========================================================================= -->
+      <!-- PAGE 2: SEND MONEY (Global Rails + @Username Preview)                    -->
+      <!-- ========================================================================= -->
       <div id="page-transfer" class="app-page space-y-4 hidden">
-        <div class="theme-card border-2 rounded-2xl p-4 shadow-sm flex justify-between items-center">
+        <div class="theme-card border-2 rounded-2xl p-4 flex justify-between items-center">
           <div>
-            <span class="text-[9px] font-mono theme-accent uppercase tracking-widest font-bold block">FAST TRANSFERS &bull; CLEAR FEES</span>
-            <h2 class="font-serif font-bold text-base">Send Money</h2>
-            <p class="text-[10px] theme-muted font-mono">International bank/mobile rails or app @username</p>
+            <span class="text-[9px] font-mono theme-text-accent uppercase tracking-widest font-bold block">FAST TRANSFERS</span>
+            <h2 class="font-serif font-bold text-base theme-text-main">Send Money</h2>
+            <p class="text-[10px] theme-text-muted font-mono">Bank rails, mobile money &amp; in-app users</p>
           </div>
-          <button class="btn-back-home btn-glass px-3 py-1.5 text-xs font-mono">← Home</button>
+          <button class="btn-back-home btn-glass text-[11px] font-mono px-3 py-1">&larr; Home</button>
         </div>
 
-        <!-- Mode Switch: Global Rail vs @username -->
-        <div class="theme-card-alt flex p-1 rounded-full border text-xs font-mono">
-          <button id="btn-send-mode-global" class="flex-1 py-1.5 rounded-full font-bold transition theme-card shadow-xs">
-            Global Bank / Momo
-          </button>
-          <button id="btn-send-mode-username" class="flex-1 py-1.5 rounded-full font-bold theme-muted transition">
-            @username (App)
-          </button>
+        <!-- Mode Toggle: Bank/Mobile vs @Username -->
+        <div class="theme-tint p-1 rounded-full border flex text-xs font-mono">
+          <button id="btn-send-mode-rail" class="flex-1 py-1.5 rounded-full theme-card font-bold theme-text-accent shadow-xs">🌍 Bank &amp; Mobile</button>
+          <button id="btn-send-mode-username" class="flex-1 py-1.5 rounded-full theme-text-muted font-bold">@Username (Preview)</button>
         </div>
 
-        <!-- Global Corridor Panel -->
-        <div id="panel-send-global" class="space-y-4">
+        <!-- Bank / Mobile Transfer View -->
+        <div id="section-send-rail" class="space-y-3">
           <div class="theme-card border-2 rounded-2xl p-4 space-y-3">
-            <label class="text-[10px] font-mono font-bold block">1. Destination Rail</label>
+            <label class="text-[10px] font-mono font-bold theme-text-main block">1. Pick Destination</label>
             <div class="grid grid-cols-3 gap-2 text-center text-[10px] font-mono">
-              <button class="btn-corridor-pick p-2.5 rounded-xl border-2 font-bold flex flex-col items-center theme-card" style="border-color: var(--accent)" data-curr="GBP" data-flag="🇬🇧" data-name="UK Bank" data-rate="0.000514">
+              <button class="btn-corridor-pick p-2.5 rounded-xl theme-card border-2 border-[#FF6B00] font-bold flex flex-col items-center" data-curr="GBP" data-flag="🇬🇧" data-name="UK Bank" data-rate="0.000514">
                 <span class="text-xl">🇬🇧</span>
-                <span class="mt-1">UK Bank</span>
-                <span class="text-[8px] theme-muted">GBP (£)</span>
+                <span class="font-bold theme-text-main mt-1">UK Bank</span>
+                <span class="text-[8px] theme-text-muted">GBP (£)</span>
               </button>
-              <button class="btn-corridor-pick p-2.5 rounded-xl border flex flex-col items-center theme-card-alt" data-curr="USD" data-flag="🇺🇸" data-name="US Wire" data-rate="0.000658">
+              <button class="btn-corridor-pick p-2.5 rounded-xl theme-soft border flex flex-col items-center" data-curr="USD" data-flag="🇺🇸" data-name="US Wire" data-rate="0.000658">
                 <span class="text-xl">🇺🇸</span>
-                <span class="mt-1">US Bank</span>
-                <span class="text-[8px] theme-muted">USD ($)</span>
+                <span class="font-bold theme-text-main mt-1">US Bank</span>
+                <span class="text-[8px] theme-text-muted">USD ($)</span>
               </button>
-              <button class="btn-corridor-pick p-2.5 rounded-xl border flex flex-col items-center theme-card-alt" data-curr="GHS" data-flag="🇬🇭" data-name="Ghana Momo" data-rate="0.01039">
+              <button class="btn-corridor-pick p-2.5 rounded-xl theme-soft border flex flex-col items-center" data-curr="GHS" data-flag="🇬🇭" data-name="Ghana Momo" data-rate="0.01039">
                 <span class="text-xl">🇬🇭</span>
-                <span class="mt-1">Ghana</span>
-                <span class="text-[8px] theme-muted">Momo (GH₵)</span>
+                <span class="font-bold theme-text-main mt-1">Ghana</span>
+                <span class="text-[8px] theme-text-muted">MoMo (GH₵)</span>
               </button>
-              <button class="btn-corridor-pick p-2.5 rounded-xl border flex flex-col items-center theme-card-alt" data-curr="KES" data-flag="🇰🇪" data-name="Kenya M-Pesa" data-rate="0.0855">
+              <button class="btn-corridor-pick p-2.5 rounded-xl theme-soft border flex flex-col items-center" data-curr="KES" data-flag="🇰🇪" data-name="Kenya M-Pesa" data-rate="0.0855">
                 <span class="text-xl">🇰🇪</span>
-                <span class="mt-1">Kenya</span>
-                <span class="text-[8px] theme-muted">M-Pesa</span>
+                <span class="font-bold theme-text-main mt-1">Kenya</span>
+                <span class="text-[8px] theme-text-muted">M-Pesa</span>
               </button>
-              <button class="btn-corridor-pick p-2.5 rounded-xl border flex flex-col items-center theme-card-alt" data-curr="USD" data-flag="🇨🇳" data-name="China Supplier" data-rate="0.000658">
+              <button class="btn-corridor-pick p-2.5 rounded-xl theme-soft border flex flex-col items-center" data-curr="USD" data-flag="🇨🇳" data-name="China Supplier" data-rate="0.000658">
                 <span class="text-xl">🇨🇳</span>
-                <span class="mt-1">China</span>
-                <span class="text-[8px] theme-muted">Supplier USD</span>
+                <span class="font-bold theme-text-main mt-1">China</span>
+                <span class="text-[8px] theme-text-muted">Supplier</span>
               </button>
-              <button class="btn-corridor-pick p-2.5 rounded-xl border flex flex-col items-center theme-card-alt" data-curr="USDC" data-flag="💵" data-name="USD Reserve" data-rate="0.000658">
+              <button class="btn-corridor-pick p-2.5 rounded-xl theme-soft border flex flex-col items-center" data-curr="USDC" data-flag="💵" data-name="Digital USD" data-rate="0.000658">
                 <span class="text-xl">💵</span>
-                <span class="mt-1">USDC</span>
-                <span class="text-[8px] theme-muted">Digital USD</span>
+                <span class="font-bold theme-text-accent mt-1">USDC</span>
+                <span class="text-[8px] theme-text-muted">Digital Dollar</span>
               </button>
             </div>
           </div>
 
           <div class="theme-card border-2 rounded-2xl p-4 space-y-3 font-mono text-xs">
             <div>
-              <label class="text-[10px] font-bold block mb-1">2. Amount You Send (NGN)</label>
+              <label class="text-[10px] font-bold theme-text-main block mb-1">2. Amount to Send (NGN)</label>
               <div class="relative">
-                <span class="absolute left-3.5 top-2.5 theme-muted font-bold text-sm">₦</span>
+                <span class="absolute left-3.5 top-2.5 theme-text-muted font-bold text-sm">₦</span>
                 <input id="input-transfer-amount" type="number" value="50000" class="theme-input w-full p-2.5 pl-8 rounded-xl border font-bold text-sm">
               </div>
             </div>
 
-            <div class="theme-accent-badge p-3 rounded-xl flex justify-between items-center text-xs">
-              <span class="font-bold">Estimated Recipient Gets:</span>
-              <span class="font-bold text-base tabular-nums" id="transfer-calc-result">£25.70 GBP</span>
+            <div class="theme-soft p-3 rounded-xl border flex justify-between items-center">
+              <span class="theme-text-muted font-bold">Estimated Recipient Gets:</span>
+              <span class="font-bold theme-text-accent text-base" id="transfer-calc-result">£25.70 GBP</span>
             </div>
 
             <div>
-              <label class="text-[10px] font-bold block mb-1">3. Recipient Name &amp; Account / Phone</label>
-              <input id="input-transfer-recipient" type="text" placeholder="e.g. Adebayo Bankole • Barclays 04-00-04" class="theme-input w-full p-2.5 rounded-xl border text-xs">
+              <label class="text-[10px] font-bold theme-text-main block mb-1">3. Recipient Name &amp; Account</label>
+              <input id="input-transfer-recipient" type="text" placeholder="e.g. Adebayo Bankole • Barclays" class="theme-input w-full p-2.5 rounded-xl border text-xs">
             </div>
-
-            <button id="btn-submit-transfer-page" class="btn-glass-primary w-full py-3.5 text-xs uppercase tracking-wider">
-              Preview Transfer Plan →
-            </button>
           </div>
+
+          <button id="btn-submit-transfer-page" class="btn-glass-primary w-full py-3.5 text-xs font-mono uppercase tracking-wider">
+            Preview Transfer Plan
+          </button>
         </div>
 
-        <!-- @username Panel (Clean Ready UI Preview) -->
-        <div id="panel-send-username" class="theme-card border-2 rounded-2xl p-4 space-y-3 font-mono text-xs hidden">
+        <!-- @Username Transfer View (Preview ahead of backend handle migration) -->
+        <div id="section-send-username" class="theme-card border-2 rounded-2xl p-4 space-y-3 font-mono text-xs hidden">
           <div class="flex justify-between items-center">
-            <span class="font-bold text-sm">Send by @username</span>
-            <span class="text-[9px] px-2 py-0.5 rounded-full theme-accent-badge font-bold">QUEUED NEXT COMMIT</span>
+            <span class="font-serif font-bold text-sm theme-text-main">Send by @Username</span>
+            <span class="text-[9px] vault-orange-pill px-2 py-0.5 rounded-full font-bold">NEXT UP</span>
           </div>
-          <p class="text-[11px] theme-muted font-sans leading-relaxed">
-            Direct instant app-to-app transfers to <code class="font-mono">@folake</code>, <code class="font-mono">@amaka</code>, <code class="font-mono">@kwame</code>, and <code class="font-mono">@tobi</code> are designed and ready to wire once Task 3 AI finishes.
+          <p class="text-[11px] theme-text-muted font-sans leading-relaxed">
+            Instant zero-fee transfers between trAInsact users (`@folake` &rarr; `@amaka`, `@kwame`, or `@tobi`). Full database handle registry lands right after Task 3.
           </p>
-          <div>
-            <label class="text-[10px] font-bold block mb-1">Recipient @handle</label>
-            <input id="input-username-handle" type="text" value="@amaka" placeholder="@amaka" class="theme-input w-full p-2.5 rounded-xl border text-xs">
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" class="btn-glass py-2 text-[10px] btn-pick-handle" data-handle="@amaka">@amaka</button>
+            <button type="button" class="btn-glass py-2 text-[10px] btn-pick-handle" data-handle="@kwame">@kwame</button>
+            <button type="button" class="btn-glass py-2 text-[10px] btn-pick-handle" data-handle="@tobi">@tobi</button>
           </div>
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" class="btn-pick-handle btn-glass px-2.5 py-1 text-[10px]" data-handle="@amaka">@amaka</button>
-            <button type="button" class="btn-pick-handle btn-glass px-2.5 py-1 text-[10px]" data-handle="@kwame">@kwame</button>
-            <button type="button" class="btn-pick-handle btn-glass px-2.5 py-1 text-[10px]" data-handle="@folake">@folake</button>
-            <button type="button" class="btn-pick-handle btn-glass px-2.5 py-1 text-[10px]" data-handle="@tobi">@tobi</button>
-          </div>
-          <div id="username-preview-notice" class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[10px] text-amber-500">
-            Internal `@username` ledger routing activates alongside Task 7 (Spending Tickets). Use Global Rail above to test live transfers today.
-          </div>
+          <input id="input-username-recipient" type="text" placeholder="@username (e.g. @amaka)" class="theme-input w-full p-2.5 rounded-xl border text-xs">
+          <div id="username-preview-msg" class="text-[10px] theme-text-accent hidden"></div>
         </div>
       </div>
 
-      <!-- =================================================================== -->
-      <!-- PAGE 3: INVEST (Explore | My Investments | DeFi & Contract Risks)   -->
-      <!-- =================================================================== -->
+      <!-- ========================================================================= -->
+      <!-- PAGE 3: INVEST (Explore | My Investments | DeFi & Contract Risk)         -->
+      <!-- ========================================================================= -->
       <div id="page-markets" class="app-page space-y-4 hidden">
-        <div class="theme-card border-2 rounded-2xl p-4 shadow-sm flex justify-between items-center">
+        <div class="theme-card border-2 rounded-2xl p-4 flex justify-between items-center">
           <div>
-            <span class="text-[9px] font-mono theme-accent uppercase tracking-widest font-bold block">ILLUSTRATIVE (SIMULATED) &bull; RISK-FIRST</span>
-            <h2 class="font-serif font-bold text-base">Invest &amp; Contract Guard</h2>
-            <p class="text-[10px] theme-muted font-mono">Baskets &bull; Active Positions &bull; Protocol Risk Scanner</p>
+            <span class="text-[9px] font-mono theme-text-accent uppercase tracking-widest font-bold block">ILLUSTRATIVE (SIMULATED)</span>
+            <h2 class="font-serif font-bold text-base theme-text-main">Invest &amp; Contract Check</h2>
+            <p class="text-[10px] theme-text-muted font-mono">Baskets, active holdings &amp; smart contract safety</p>
           </div>
-          <button class="btn-back-home btn-glass px-3 py-1.5 text-xs font-mono">← Home</button>
+          <button class="btn-back-home btn-glass text-[11px] font-mono px-3 py-1">&larr; Home</button>
         </div>
 
-        <!-- 3-Way Invest Mode Switcher -->
-        <div class="theme-card-alt flex p-1 rounded-xl border text-[11px] font-mono gap-1">
-          <button id="tab-invest-explore" class="tab-invest-btn flex-1 py-1.5 rounded-lg font-bold theme-card shadow-xs" data-tab="explore">Explore</button>
-          <button id="tab-invest-portfolio" class="tab-invest-btn flex-1 py-1.5 rounded-lg font-bold theme-muted" data-tab="portfolio">My Investments</button>
-          <button id="tab-invest-defi" class="tab-invest-btn flex-1 py-1.5 rounded-lg font-bold theme-muted" data-tab="defi">DeFi &amp; Audit</button>
+        <!-- Top 3-Way Switcher (+ optional Labs Pro Terminal button) -->
+        <div id="markets-mode-bar" class="theme-tint flex p-1 rounded-full border text-[10px] font-mono gap-1">
+          <button id="btn-invest-tab-explore" class="flex-1 py-1.5 rounded-full theme-card theme-text-accent font-bold transition text-center">Explore</button>
+          <button id="btn-invest-tab-portfolio" class="flex-1 py-1.5 rounded-full theme-text-muted font-bold transition text-center">My Investments</button>
+          <button id="btn-invest-tab-defi" class="flex-1 py-1.5 rounded-full theme-text-muted font-bold transition text-center">Contract Risk</button>
+          <button id="btn-mode-pro" class="hidden labs-only flex-1 py-1.5 rounded-full theme-text-muted font-bold transition text-center">🧪 Pro</button>
         </div>
 
-        <!-- Sub-view A: Explore Simulated Baskets -->
-        <div id="invest-view-explore" class="space-y-3">
-          <div class="theme-card rounded-2xl border-2 p-4 space-y-3">
-            <div class="flex justify-between items-center border-b pb-2" style="border-color: var(--border-main)">
-              <span class="font-serif font-bold text-sm">Curated Options (Simulated)</span>
-              <span class="text-[9px] px-2 py-0.5 rounded-full font-mono font-bold theme-accent-badge">No guaranteed rates</span>
+        <!-- TAB 1: EXPLORE SIMULATED BASKETS -->
+        <div id="section-simple-baskets" class="theme-card rounded-2xl border-2 p-4 space-y-3">
+          <div class="flex justify-between items-center border-b border-current/10 pb-2">
+            <div>
+              <h3 class="font-serif font-bold text-sm theme-text-main">Curated Portfolio Baskets</h3>
+              <p class="text-[10px] theme-text-muted font-mono">Simulated examples &bull; Variable, not guaranteed</p>
+            </div>
+            <span class="text-[9px] vault-orange-pill px-2 py-0.5 rounded-full font-bold font-mono">SIMULATED</span>
+          </div>
+
+          <div class="space-y-2.5">
+            <div class="p-3.5 theme-soft border rounded-xl space-y-2 hover:border-[#FF6B00] transition cursor-pointer btn-invest-basket" data-basket="tech">
+              <div class="flex justify-between items-center">
+                <span class="font-bold theme-text-main text-xs">US Tech Index Basket</span>
+                <span class="text-[8px] vault-orange-pill px-1.5 py-0.5 rounded font-bold">Simulated</span>
+              </div>
+              <p class="text-[11px] theme-text-muted leading-snug">Illustrative (simulated): Fractional Apple, NVIDIA, Microsoft. Volatility, counterparty &amp; liquidity risks apply.</p>
+              <button class="btn-glass w-full py-1.5 text-[11px] font-mono">Preview Investment Plan &rarr;</button>
             </div>
 
-            <div class="grid grid-cols-1 gap-3">
-              <div class="theme-card-alt p-3.5 border rounded-xl space-y-2 btn-invest-basket cursor-pointer" data-basket="inflation">
-                <div class="flex justify-between items-center">
-                  <span class="font-bold text-xs">Digital USD Reserve (USDC)</span>
-                  <span class="text-[9px] bg-amber-500/15 text-amber-500 border border-amber-500/30 px-2 py-0.5 rounded font-mono font-bold">Illustrative (simulated)</span>
-                </div>
-                <p class="text-[11px] theme-muted leading-snug">
-                  Illustrative (simulated): Digital dollar exposure. Carries <strong>counterparty</strong>, <strong>de-peg</strong>, and <strong>liquidity</strong> risks. Returns are variable and never guaranteed.
-                </p>
-                <button class="btn-glass-primary w-full py-2 text-[11px] font-mono">Prepare Reserve Plan →</button>
+            <div class="p-3.5 theme-soft border rounded-xl space-y-2 hover:border-[#FF6B00] transition cursor-pointer btn-invest-basket" data-basket="inflation">
+              <div class="flex justify-between items-center">
+                <span class="font-bold theme-text-main text-xs">Digital USD Reserve (USDC)</span>
+                <span class="text-[8px] vault-orange-pill px-1.5 py-0.5 rounded font-bold">Illustrative</span>
               </div>
+              <p class="text-[11px] theme-text-muted leading-snug">Illustrative (simulated): USDC reserve. Variable rate, never guaranteed. Carries counterparty, de-peg &amp; liquidity risks.</p>
+              <button class="btn-glass w-full py-1.5 text-[11px] font-mono">Save in Digital USD &rarr;</button>
+            </div>
 
-              <div class="theme-card-alt p-3.5 border rounded-xl space-y-2 btn-invest-basket cursor-pointer" data-basket="tech">
-                <div class="flex justify-between items-center">
-                  <span class="font-bold text-xs">US Tech Index Basket</span>
-                  <span class="text-[9px] bg-amber-500/15 text-amber-500 border border-amber-500/30 px-2 py-0.5 rounded font-mono font-bold">Simulated</span>
-                </div>
-                <p class="text-[11px] theme-muted leading-snug">
-                  Illustrative (simulated): Fractional Apple, NVIDIA, Microsoft preview. Carries market volatility, counterparty, and liquidity risks.
-                </p>
-                <button class="btn-glass w-full py-2 text-[11px] font-mono">Explore US Tech →</button>
+            <div class="p-3.5 theme-soft border rounded-xl space-y-2 hover:border-[#FF6B00] transition cursor-pointer btn-invest-basket" data-basket="crypto">
+              <div class="flex justify-between items-center">
+                <span class="font-bold theme-text-main text-xs">Core Crypto DCA (BTC / ETH)</span>
+                <span class="text-[8px] vault-orange-pill px-1.5 py-0.5 rounded font-bold">Simulated</span>
               </div>
-
-              <div class="theme-card-alt p-3.5 border rounded-xl space-y-2 btn-invest-basket cursor-pointer" data-basket="crypto">
-                <div class="flex justify-between items-center">
-                  <span class="font-bold text-xs">Core Bitcoin &amp; Ether DCA</span>
-                  <span class="text-[9px] bg-amber-500/15 text-amber-500 border border-amber-500/30 px-2 py-0.5 rounded font-mono font-bold">High Risk &bull; Simulated</span>
-                </div>
-                <p class="text-[11px] theme-muted leading-snug">
-                  Illustrative (simulated): High price swings. Carries counterparty, custody, de-peg, and liquidity risks.
-                </p>
-                <button class="btn-glass w-full py-2 text-[11px] font-mono">Preview Risks &amp; Plan →</button>
-              </div>
+              <p class="text-[11px] theme-text-muted leading-snug">Illustrative (simulated): Periodic Bitcoin &amp; Ethereum allocation. High volatility; counterparty &amp; liquidity risks.</p>
+              <button class="btn-glass w-full py-1.5 text-[11px] font-mono">Check Risks &amp; Plan &rarr;</button>
             </div>
           </div>
 
-          <div class="theme-card-alt border rounded-xl p-3 text-[10px] theme-muted leading-relaxed">
-            ⚠️ <strong>Mandatory Risk Notice:</strong> Values and rates are <strong>illustrative (simulated)</strong> with zero promised returns. Digital assets and baskets carry <strong>counterparty risk</strong>, <strong>de-peg risk</strong>, and <strong>liquidity risk</strong>.
-          </div>
-        </div>
-
-        <!-- Sub-view B: My Active Investments (Dynamic Live Positions + Invest More / Liquidate) -->
-        <div id="invest-view-portfolio" class="space-y-3 hidden">
-          <div class="theme-card border-2 rounded-2xl p-4 space-y-3">
-            <div class="flex justify-between items-center border-b pb-2" style="border-color: var(--border-main)">
-              <div>
-                <h3 class="font-serif font-bold text-sm">Active Positions (Test Mode)</h3>
-                <p class="text-[10px] theme-muted font-mono">Synced from your Postgres wallet balances</p>
-              </div>
-              <span class="text-[9px] font-mono px-2 py-0.5 rounded theme-accent-badge font-bold">LIVE WALLET</span>
-            </div>
-
-            <div id="portfolio-positions-list" class="space-y-2.5 font-mono text-xs">
-              <!-- Populated live from /api/balances -->
-            </div>
-          </div>
-        </div>
-
-        <!-- Sub-view C: DeFi Protocol Connect & Smart Contract Risk Scanner -->
-        <div id="invest-view-defi" class="space-y-3 hidden">
-          <div class="theme-card border-2 rounded-2xl p-4 space-y-3">
-            <div class="flex justify-between items-center">
-              <div>
-                <span class="text-[9px] font-mono theme-accent font-bold uppercase block">SANDBOX READ-ONLY PROTOCOL BRIDGE</span>
-                <h3 class="font-serif font-bold text-sm">DeFi Protocols (Simulated)</h3>
-              </div>
-              <span class="text-[9px] bg-amber-500/15 text-amber-500 border border-amber-500/30 px-2 py-0.5 rounded font-mono font-bold">NO MAINNET TX</span>
-            </div>
-            <p class="text-[11px] theme-muted leading-relaxed">
-              Preview external yield/liquidity protocols safely in Test Mode before real wallet/RPC connectors go live.
+          <div class="theme-soft border rounded-xl p-3 text-[10px] space-y-1">
+            <strong class="theme-text-accent font-mono block">⚠️ Mandatory Risk Disclosures</strong>
+            <p class="theme-text-muted leading-relaxed">
+              Figures shown are <strong>illustrative (simulated)</strong> with no guaranteed returns. All digital and market assets carry <strong>counterparty risk</strong>, <strong>de-peg risk</strong>, <strong>liquidity risk</strong>, and price volatility.
             </p>
-            <div class="space-y-2 text-xs font-mono">
-              <div class="theme-card-alt p-3 rounded-xl border flex justify-between items-center">
-                <div>
-                  <div class="font-bold">Aave V3 USDC Pool (Base)</div>
-                  <div class="text-[10px] theme-muted">Variable simulated lending &bull; Audited multi-sig</div>
-                </div>
-                <button class="btn-load-contract btn-glass px-2.5 py-1 text-[10px]" data-preset="safe">Scan Risks</button>
-              </div>
-              <div class="theme-card-alt p-3 rounded-xl border flex justify-between items-center">
-                <div>
-                  <div class="font-bold">Sample Unverified Token Contract</div>
-                  <div class="text-[10px] theme-muted">Test high-risk flags (honeypot / mint / fee trap)</div>
-                </div>
-                <button class="btn-load-contract btn-glass px-2.5 py-1 text-[10px]" data-preset="risky">Scan Risks</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Smart Contract Risk Analyzer -->
-          <div class="theme-card border-2 rounded-2xl p-4 space-y-3 font-mono text-xs">
-            <div>
-              <h3 class="font-serif font-bold text-sm">Smart Contract Risk Reader</h3>
-              <p class="text-[10px] theme-muted">Deterministic static checks (proxy admin, mint/pause/blacklist, sell lock, timelock)</p>
-            </div>
-            <div class="flex gap-2">
-              <select id="scanner-chain" class="theme-input p-2 rounded-xl border text-[11px] font-bold">
-                <option value="Ethereum">Ethereum</option>
-                <option value="Base">Base</option>
-                <option value="Arbitrum">Arbitrum</option>
-              </select>
-              <input id="scanner-address" type="text" placeholder="0x... contract address (optional)" class="theme-input flex-1 p-2 rounded-xl border text-[11px]">
-            </div>
-            <textarea id="scanner-source" rows="4" placeholder="Paste Solidity source or ABI JSON (e.g. onlyOwner, mint, pause, delegatecall, setFeePercent)..." class="theme-input w-full p-2.5 rounded-xl border text-[11px]"></textarea>
-            <div class="flex gap-2">
-              <button id="btn-scan-contract" class="btn-glass-primary flex-1 py-2.5 text-xs">
-                Scan Contract Risks
-              </button>
-              <button type="button" class="btn-load-contract btn-glass px-3 py-2 text-[11px]" data-preset="risky">
-                Load Risk Sample
-              </button>
-            </div>
-            <div id="scanner-results" class="hidden space-y-2 pt-2 border-t" style="border-color: var(--border-main)"></div>
           </div>
         </div>
-      </div>
 
-      <!-- =================================================================== -->
-      <!-- PAGE 4: SECURE VAULT (Permanent Dark Obsidian + Ember Orange Look!) -->
-      <!-- =================================================================== -->
-      <div id="page-vault" class="app-page space-y-4 hidden">
-        <div class="vault-surface rounded-2xl p-4 space-y-4">
-          <div class="flex justify-between items-center">
+        <!-- TAB 2: MY ACTIVE INVESTMENTS (Holdings + Invest More / Liquidate) -->
+        <div id="section-active-portfolio" class="theme-card rounded-2xl border-2 p-4 space-y-3 hidden">
+          <div class="flex justify-between items-center border-b border-current/10 pb-2">
             <div>
-              <span class="text-[9px] font-mono text-orange-400 uppercase tracking-widest font-bold block">HARDWARE ENCLAVE &bull; VAULT</span>
-              <h2 class="font-serif font-bold text-base text-white">Secure Vault &amp; Cards</h2>
-              <p class="text-[10px] text-slate-400 font-mono">Device Keys &bull; Limits &bull; Simulated Burner Card</p>
+              <h3 class="font-serif font-bold text-sm theme-text-main">My Active Investments</h3>
+              <p class="text-[10px] theme-text-muted font-mono">Live ledger balances &bull; Simulated market values</p>
             </div>
-            <button class="btn-back-home px-3 py-1.5 rounded-full text-xs font-mono border border-slate-700 bg-slate-900/90 text-slate-200 hover:border-orange-500 transition">
-              ← Home
+            <button id="btn-refresh-portfolio" class="btn-glass px-2.5 py-1 text-[10px] font-mono">↻ Refresh</button>
+          </div>
+
+          <div id="active-portfolio-list" class="space-y-2.5 font-mono text-xs">
+            <!-- Populated from live /api/balances -->
+          </div>
+        </div>
+
+        <!-- TAB 3: DEFI CONNECTOR & SMART CONTRACT RISK ANALYZER -->
+        <div id="section-defi-scanner" class="vault-surface rounded-2xl p-4 space-y-3.5 hidden font-mono text-xs">
+          <div class="flex justify-between items-center border-b border-slate-800 pb-2.5">
+            <div>
+              <span class="text-[9px] text-orange-400 uppercase tracking-widest font-bold block">READ-ONLY SECURITY AUDIT</span>
+              <h3 class="font-serif font-bold text-base text-white">DeFi &amp; Contract Risk Scanner</h3>
+            </div>
+            <span class="text-[9px] vault-orange-pill px-2 py-0.5 rounded-full font-bold">PREVIEW</span>
+          </div>
+
+          <p class="text-[11px] text-slate-300 font-sans leading-relaxed">
+            Inspect any protocol contract before connecting a wallet. Checks proxy upgradeability, owner mint/pause/blacklist permissions, hidden transfer taxes, and missing timelocks. <em>(Zero mainnet funds move in Test Mode.)</em>
+          </p>
+
+          <div class="space-y-2">
+            <div class="grid grid-cols-3 gap-2">
+              <select id="defi-chain-select" class="bg-[#0F141D] border border-slate-700 text-slate-200 rounded-xl p-2 text-[11px]">
+                <option value="ethereum">Ethereum</option>
+                <option value="base">Base</option>
+                <option value="arbitrum">Arbitrum</option>
+                <option value="polygon">Polygon</option>
+              </select>
+              <input id="defi-contract-input" type="text" placeholder="0x... contract address" value="0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2" class="col-span-2 bg-[#0F141D] border border-slate-700 text-slate-100 rounded-xl p-2 text-[11px]">
+            </div>
+
+            <div class="flex gap-1.5 text-[10px]">
+              <button type="button" class="btn-contract-preset vault-tile px-2.5 py-1 rounded-full hover:border-[#FF6B00]" data-preset="aave">Sample: Audited Lending Pool</button>
+              <button type="button" class="btn-contract-preset vault-tile px-2.5 py-1 rounded-full hover:border-[#FF6B00]" data-preset="risky">Sample: Risky Proxy Token</button>
+            </div>
+
+            <button id="btn-run-contract-scan" class="w-full bg-[#FF6B00] hover:bg-[#EA580C] text-white font-bold py-2.5 rounded-full transition text-xs">
+              🛡️ Analyze Contract Risks (Simulated)
             </button>
           </div>
 
-          <!-- Dark Metallic Vault Card Graphic (NO SIM tab anywhere) -->
-          <div class="vault-card-metal rounded-2xl p-5 space-y-4 relative overflow-hidden">
-            <div class="flex justify-between items-center">
-              <span class="font-serif italic font-bold text-sm text-orange-400">trAInsact VAULT</span>
-              <span id="vault-card-badge" class="text-[9px] font-mono px-2.5 py-0.5 rounded-full bg-orange-500/15 text-orange-400 border border-orange-500/40 font-bold">
-                SIMULATED &bull; TEST MODE
-              </span>
-            </div>
-
-            <div class="flex items-center space-x-3">
-              <div class="emv-chip"></div>
-              <div class="text-[10px] font-mono text-slate-300">
-                <div id="vault-key-label" class="text-orange-400 font-bold">Passkey Armed (ECDSA P-256)</div>
-                <div class="text-slate-400">Protected by 5-attempt lockout</div>
-              </div>
-            </div>
-
-            <div id="vault-card-pan" class="font-mono text-base font-bold tracking-widest text-slate-100">
-              5399 •••• •••• 0421
-            </div>
-
-            <div class="flex justify-between text-[10px] font-mono text-slate-300 pt-2 border-t border-slate-700/70">
-              <div><span class="text-[8px] text-slate-500 block">CARD TYPE</span><span id="vault-card-type">1-Time Burner</span></div>
-              <div><span class="text-[8px] text-slate-500 block">STATUS</span><span id="vault-card-status" class="text-orange-400 font-bold">VAULT LOCKED</span></div>
-              <div class="text-right"><span class="text-[8px] text-slate-500 block">STEP-UP GUARD</span><span>₦500k / $350</span></div>
-            </div>
-          </div>
-
-          <!-- Live Cards Sandbox Controls (graceful when ENABLE_LABS=false) -->
-          <div id="vault-cards-controls" class="space-y-2.5 font-mono text-xs">
-            <!-- Populated dynamically based on /api/config/features -->
+          <div id="contract-scan-output" class="vault-tile rounded-xl p-3 space-y-2 hidden">
+            <!-- Scan results rendered cleanly -->
           </div>
         </div>
 
-        <!-- Enclave Device Keys & Protection Summary inside Vault -->
-        <div class="vault-surface rounded-2xl p-4 space-y-2.5 font-mono text-xs">
+        <!-- LABS ONLY PRO TERMINAL (Strict Gate 0 default OFF) -->
+        <div id="section-pro-terminal" class="labs-only rounded-2xl bg-[#0F172A] text-white border border-slate-700 p-4 space-y-3 hidden font-mono">
           <div class="flex justify-between items-center border-b border-slate-800 pb-2">
-            <span class="font-serif font-bold text-sm text-white">Security &amp; Allowance Controls</span>
-            <span class="text-[9px] text-orange-400 font-bold">POSTGRES VERIFIED</span>
+            <span class="font-bold text-xs text-white">Simulated Labs Terminal</span>
+            <span class="text-[9px] vault-orange-pill px-2 py-0.5 rounded-full">ENABLE_LABS=true</span>
           </div>
-          <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex justify-between items-center">
-            <div>
-              <div class="font-bold text-slate-100">Device-Bound Key Signing</div>
-              <div id="vault-device-id" class="text-[10px] text-slate-400">Syncing WebCrypto key...</div>
-            </div>
-            <span class="text-[9px] px-2 py-0.5 rounded bg-orange-500/20 text-orange-400 font-bold">ACTIVE</span>
-          </div>
-          <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex justify-between items-center">
-            <div>
-              <div class="font-bold text-slate-100">Spending Tickets (Delegated Spend)</div>
-              <div class="text-[10px] text-slate-400">Pooled escrow allowance vouchers</div>
-            </div>
-            <span class="text-[9px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 font-bold">TASK 7</span>
+          <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800 flex gap-2 items-center text-[10px]">
+            <select id="pro-trade-symbol" class="bg-slate-800 text-white p-1.5 rounded border border-slate-700">
+              <option value="AAPL">AAPL ($228.50)</option>
+              <option value="NVDA">NVDA ($142.20)</option>
+              <option value="SPY">SPY ($585.00)</option>
+            </select>
+            <input id="pro-trade-qty" type="number" value="1" min="0.1" step="0.1" class="w-16 bg-slate-800 text-white p-1.5 rounded border border-slate-700">
+            <button id="btn-submit-pro-trade" class="btn-glass-primary flex-1 py-1.5 text-xs">Execute Order</button>
           </div>
         </div>
       </div>
 
-      <!-- =================================================================== -->
-      <!-- PAGE 5: ACTIVITY (History, Trusted Payees, Keys, Audit Proof)       -->
-      <!-- =================================================================== -->
-      <div id="page-ledger" class="app-page space-y-4 hidden">
-        <div class="theme-card border-2 rounded-2xl p-4 shadow-sm flex justify-between items-center">
+      <!-- ========================================================================= -->
+      <!-- PAGE 4: SECURE VAULT (Always Dark Obsidian & Ember Orange Theme)         -->
+      <!-- ========================================================================= -->
+      <div id="page-vault" class="app-page space-y-4 hidden">
+        <div class="vault-surface rounded-2xl p-4 flex justify-between items-center">
           <div>
-            <span class="text-[9px] font-mono theme-accent uppercase tracking-widest font-bold block">HISTORY &bull; PAYEES &bull; AUDIT</span>
-            <h2 class="font-serif font-bold text-base">Activity &amp; Trust Center</h2>
-            <p class="text-[10px] theme-muted font-mono">Transactions, cooling-off payees, and ledger verification</p>
+            <span class="text-[9px] font-mono text-orange-400 uppercase tracking-widest font-bold block">ARMORED SECURITY &bull; TEST MODE</span>
+            <h2 class="font-serif font-bold text-lg text-white">trAInsact Secure Vault</h2>
+            <p class="text-[10px] text-slate-400 font-mono">Passkeys, Limits, Virtual Cards &amp; Allowances</p>
           </div>
-          <button class="btn-back-home btn-glass px-3 py-1.5 text-xs font-mono">← Home</button>
+          <button class="btn-back-home text-[11px] font-mono px-3 py-1 rounded-full bg-slate-900 border border-slate-700 text-orange-400 hover:border-orange-500">
+            &larr; Home
+          </button>
         </div>
 
-        <div class="theme-card-alt flex border rounded-xl p-1 gap-1 text-[10px] font-mono overflow-x-auto no-scrollbar">
-          <button id="tab-ledger-journal" class="tab-ledger-btn flex-1 py-1.5 rounded-lg theme-card font-bold whitespace-nowrap" data-tab="journal">History</button>
-          <button id="tab-ledger-pay" class="tab-ledger-btn flex-1 py-1.5 rounded-lg theme-muted font-bold whitespace-nowrap" data-tab="pay">Payees</button>
-          <button id="tab-ledger-sec" class="tab-ledger-btn flex-1 py-1.5 rounded-lg theme-muted font-bold whitespace-nowrap" data-tab="sec">Security</button>
-          <button id="tab-ledger-recon" class="tab-ledger-btn flex-1 py-1.5 rounded-lg theme-muted font-bold whitespace-nowrap" data-tab="recon">Audit Proof</button>
+        <!-- Dark Obsidian Virtual Vault Card Visual (Simulated) -->
+        <div class="vault-surface rounded-2xl p-5 space-y-4 relative overflow-hidden">
+          <div class="flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#FF6B00] animate-pulse"></span>
+              <span class="font-serif italic font-bold text-sm text-orange-400">trAInsact VAULT CARD</span>
+            </div>
+            <span id="vault-card-mode-badge" class="text-[9px] vault-orange-pill px-2.5 py-0.5 rounded-full font-mono font-bold">
+              SIMULATED PREVIEW
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between py-1">
+            <div class="emv-chip">
+              <div class="emv-chip-center-pin"></div>
+            </div>
+            <span class="font-mono text-xs text-slate-400 tracking-widest">ENC-256 HARDWARE BOUND</span>
+          </div>
+
+          <div class="font-mono text-lg font-bold tracking-[0.22em] text-slate-100">
+            5399 &bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull; 8841
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 pt-3 border-t border-slate-800 font-mono text-[10px]">
+            <div>
+              <span class="text-[8px] text-slate-500 block">PROTECTION</span>
+              <span class="text-orange-400 font-bold">P-256 Passkey</span>
+            </div>
+            <div>
+              <span class="text-[8px] text-slate-500 block">STEP-UP RULE</span>
+              <span class="text-slate-200 font-bold">&ge; ₦500k / $350</span>
+            </div>
+            <div class="text-right">
+              <span class="text-[8px] text-slate-500 block">CARD RAIL</span>
+              <span class="text-slate-300 font-bold">Test Mode Only</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Vault Security Status Tiles -->
+        <div id="vault-security-panel" class="vault-surface rounded-2xl p-4 space-y-2.5 font-mono text-xs">
+          <!-- Populated dynamically with deviceKeyStore & user lockout info -->
+        </div>
+
+        <!-- Simulated Burner / Multi-Use Cards (Active when ENABLE_LABS=true, cleanly previewed when OFF) -->
+        <div id="vault-cards-area" class="vault-surface rounded-2xl p-4 space-y-3 font-mono text-xs">
+          <!-- Populated cleanly based on appFeatureFlags.enableLabs -->
+        </div>
+      </div>
+
+      <!-- ========================================================================= -->
+      <!-- PAGE 5: ACTIVITY & TRUST (History, Payees, Ledger Audit)                 -->
+      <!-- ========================================================================= -->
+      <div id="page-ledger" class="app-page space-y-4 hidden">
+        <div class="theme-card border-2 rounded-2xl p-4 flex justify-between items-center">
+          <div>
+            <span class="text-[9px] font-mono theme-text-accent uppercase tracking-widest font-bold block">HISTORY &amp; SAFETY</span>
+            <h2 class="font-serif font-bold text-base theme-text-main">Activity &amp; Trust Center</h2>
+            <p class="text-[10px] theme-text-muted font-mono">Every payment is balanced and recorded</p>
+          </div>
+          <button class="btn-back-home btn-glass text-[11px] font-mono px-3 py-1">&larr; Home</button>
+        </div>
+
+        <div class="theme-tint flex rounded-xl p-1 gap-1 border text-[10px] font-mono overflow-x-auto no-scrollbar">
+          <button id="tab-ledger-journal" class="tab-ledger-btn flex-1 py-1.5 rounded-lg theme-card border font-bold theme-text-accent whitespace-nowrap" data-tab="journal">📜 History</button>
+          <button id="tab-ledger-pay" class="tab-ledger-btn flex-1 py-1.5 rounded-lg theme-text-muted font-bold whitespace-nowrap" data-tab="pay">👥 Payees</button>
+          <button id="tab-ledger-recon" class="tab-ledger-btn flex-1 py-1.5 rounded-lg theme-text-muted font-bold whitespace-nowrap" data-tab="recon">📊 Audit</button>
+          <button id="tab-ledger-learn" class="tab-ledger-btn flex-1 py-1.5 rounded-lg theme-text-muted font-bold whitespace-nowrap" data-tab="learn">🎓 Learn</button>
+          <button id="tab-ledger-tax" class="labs-only hidden tab-ledger-btn flex-1 py-1.5 rounded-lg theme-text-muted font-bold whitespace-nowrap" data-tab="tax">🧪 Tax</button>
         </div>
 
         <div id="ledger-content-area" class="font-mono text-xs space-y-3"></div>
       </div>
 
-      <!-- =================================================================== -->
-      <!-- PAGE 6: LEARN BASICS (Accessible via Header Link)                   -->
-      <!-- =================================================================== -->
-      <div id="page-learn" class="app-page space-y-4 hidden">
-        <div class="theme-card border-2 rounded-2xl p-4 shadow-sm flex justify-between items-center">
-          <div>
-            <span class="text-[9px] font-mono theme-accent uppercase tracking-widest font-bold block">BEGINNER GUIDE</span>
-            <h2 class="font-serif font-bold text-base">Simple Money Lessons</h2>
-            <p class="text-[10px] theme-muted font-mono">Plain English &bull; Zero Crypto Jargon</p>
-          </div>
-          <button class="btn-back-home btn-glass px-3 py-1.5 text-xs font-mono">← Home</button>
-        </div>
-
-        <div class="space-y-3">
-          <div class="theme-card border-2 rounded-2xl p-4 space-y-2.5">
-            <span class="font-serif font-bold text-sm block">1. How Global Transfers Skip 3-Day Bank Delays</span>
-            <p class="text-xs theme-muted leading-relaxed">
-              Instead of slow correspondent banks, trAInsact prices a conversion into digital dollars and settles locally to your recipient in seconds.
-            </p>
-            <button class="btn-learn-action btn-3d-gold w-full py-2.5 text-xs font-mono" data-action="transfer">
-              Try an International Transfer →
-            </button>
-          </div>
-
-          <div class="theme-card border-2 rounded-2xl p-4 space-y-2.5">
-            <span class="font-serif font-bold text-sm block">2. Protecting Savings with Digital Dollars (USDC)</span>
-            <p class="text-xs theme-muted leading-relaxed">
-              Holding USDC tracks $1 USD and helps shield purchasing power from local inflation, while carrying counterparty and de-peg risks.
-            </p>
-            <button class="btn-learn-action btn-glass w-full py-2.5 text-xs font-mono" data-action="dollar">
-              Preview a USDC Plan →
-            </button>
-          </div>
-
-          <div class="theme-card border-2 rounded-2xl p-4 space-y-2.5">
-            <span class="font-serif font-bold text-sm block">3. Fractional Baskets &amp; Contract Safety Checks</span>
-            <p class="text-xs theme-muted leading-relaxed">
-              Inspect simulated asset baskets, view your active holdings, and run risk scans on smart contracts before connecting any external protocol.
-            </p>
-            <button class="btn-learn-action btn-glass w-full py-2.5 text-xs font-mono" data-action="stocks">
-              Open Invest &amp; Risk Reader →
-            </button>
-          </div>
-        </div>
-      </div>
     </main>
 
-    <!-- Crisp 5-Tab Bottom Navigation Dock -->
+    <!-- ================= 3. CLEAN 5-TAB BOTTOM NAVIGATION ================= -->
     <div class="theme-dock absolute bottom-0 left-0 right-0 border-t-2 z-20 shadow-lg">
+      <div class="px-4 py-0.5 border-b border-current/10 text-[8px] font-mono theme-text-muted flex justify-between uppercase tracking-widest">
+        <span>PostgreSQL Ledger: Protected</span>
+        <span class="theme-text-accent font-bold">Passkey &amp; PIN Required</span>
+      </div>
+
       <nav class="h-14 flex justify-around items-center px-1 font-mono">
-        <button id="nav-tab-home" class="nav-tab-btn flex flex-col items-center space-y-0.5 theme-accent font-bold text-[10px]" data-page="home">
+        <button id="nav-tab-home" class="nav-tab-btn flex flex-col items-center space-y-0.5 theme-text-accent font-bold text-[10px] transition" data-page="home">
           <span class="text-base leading-none">🏠</span>
           <span>Home</span>
         </button>
-        <button id="nav-tab-transfer" class="nav-tab-btn flex flex-col items-center space-y-0.5 theme-muted text-[10px]" data-page="transfer">
-          <span class="text-base leading-none">🌍</span>
+
+        <button id="nav-tab-transfer" class="nav-tab-btn flex flex-col items-center space-y-0.5 theme-text-muted text-[10px] transition" data-page="transfer">
+          <span class="text-base leading-none">↗️</span>
           <span>Send</span>
         </button>
-        <button id="nav-tab-markets" class="nav-tab-btn flex flex-col items-center space-y-0.5 theme-muted text-[10px]" data-page="markets">
+
+        <button id="nav-tab-markets" class="nav-tab-btn flex flex-col items-center space-y-0.5 theme-text-muted text-[10px] transition" data-page="markets">
           <span class="text-base leading-none">📈</span>
           <span>Invest</span>
         </button>
-        <button id="nav-tab-vault" class="nav-tab-btn flex flex-col items-center space-y-0.5 theme-muted text-[10px]" data-page="vault">
-          <span class="text-base leading-none">🔐</span>
+
+        <button id="nav-tab-vault" class="nav-tab-btn flex flex-col items-center space-y-0.5 theme-text-muted text-[10px] transition" data-page="vault">
+          <span class="text-base leading-none">🔒</span>
           <span>Vault</span>
         </button>
-        <button id="nav-tab-ledger" class="nav-tab-btn flex flex-col items-center space-y-0.5 theme-muted text-[10px]" data-page="ledger">
+
+        <button id="nav-tab-ledger" class="nav-tab-btn flex flex-col items-center space-y-0.5 theme-text-muted text-[10px] transition" data-page="ledger">
           <span class="text-base leading-none">📜</span>
           <span>Activity</span>
         </button>
       </nav>
     </div>
 
-    <!-- PIN + Passkey Confirmation Modal -->
-    <div id="modal-pin" class="fixed inset-0 bg-black/65 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+    <!-- ================= MODALS ================= -->
+    <!-- PIN + Device Passkey Confirmation Modal -->
+    <div id="modal-pin" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
       <div class="theme-card border-2 rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-2xl">
-        <div class="text-center border-b pb-3" style="border-color: var(--border-main)">
-          <div class="w-11 h-11 rounded-full theme-accent-badge flex items-center justify-center mx-auto mb-2 font-serif font-black text-lg">
-            §
+        <div class="text-center border-b border-current/10 pb-3">
+          <div class="w-11 h-11 rounded-full border-2 theme-badge-accent flex items-center justify-center mx-auto mb-2 font-serif font-black text-lg">
+            🔒
           </div>
-          <h3 class="font-serif font-bold text-base">Confirm With Your PIN</h3>
-          <p class="text-[11px] theme-muted mt-0.5 font-mono">
-            Unlocks your device key &amp; signs this plan. Mock PIN: <strong>1234</strong>
-          </p>
+          <h3 class="font-serif font-bold text-lg theme-text-main">Confirm With Your PIN</h3>
+          <p class="text-xs theme-text-muted font-mono mt-0.5">Unlocks your browser security key to sign &amp; execute.</p>
         </div>
 
-        <div class="flex justify-center space-x-2.5 py-2">
-          <input type="password" maxlength="1" class="pin-digit theme-input w-12 h-14 text-center text-2xl font-mono font-bold border-2 rounded-xl focus:outline-none">
-          <input type="password" maxlength="1" class="pin-digit theme-input w-12 h-14 text-center text-2xl font-mono font-bold border-2 rounded-xl focus:outline-none">
-          <input type="password" maxlength="1" class="pin-digit theme-input w-12 h-14 text-center text-2xl font-mono font-bold border-2 rounded-xl focus:outline-none">
-          <input type="password" maxlength="1" class="pin-digit theme-input w-12 h-14 text-center text-2xl font-mono font-bold border-2 rounded-xl focus:outline-none">
+        <div class="flex justify-center space-x-3 my-2">
+          <input type="password" maxlength="1" class="pin-digit theme-input w-12 h-14 text-center text-2xl font-mono font-bold border-2 rounded-xl" autofocus>
+          <input type="password" maxlength="1" class="pin-digit theme-input w-12 h-14 text-center text-2xl font-mono font-bold border-2 rounded-xl">
+          <input type="password" maxlength="1" class="pin-digit theme-input w-12 h-14 text-center text-2xl font-mono font-bold border-2 rounded-xl">
+          <input type="password" maxlength="1" class="pin-digit theme-input w-12 h-14 text-center text-2xl font-mono font-bold border-2 rounded-xl">
         </div>
 
-        <div id="pin-error" class="hidden text-xs text-rose-500 font-mono text-center bg-rose-500/10 border border-rose-500/30 p-2 rounded-lg"></div>
-        <div id="pin-progress" class="hidden text-center text-xs theme-accent font-mono py-1">
-          Signing with device key &amp; updating ledger...
+        <div id="pin-progress" class="hidden text-center py-2 space-y-1.5 font-mono">
+          <div class="inline-block animate-spin w-5 h-5 border-2 border-[#FF6B00] border-t-transparent rounded-full"></div>
+          <p class="text-xs theme-text-accent font-bold">Signing plan and updating ledger...</p>
         </div>
 
-        <div class="flex space-x-2.5 pt-2 font-mono">
-          <button id="btn-cancel-pin" class="btn-glass flex-1 py-3 text-xs">Cancel</button>
-          <button id="btn-submit-pin" class="btn-glass-primary flex-1 py-3 text-xs">Confirm &amp; Pay</button>
+        <div id="pin-error" class="text-xs text-rose-500 font-mono text-center hidden"></div>
+
+        <div class="flex gap-2.5 pt-2 font-mono">
+          <button id="btn-cancel-pin" class="btn-glass flex-1 text-xs py-3">Cancel</button>
+          <button id="btn-submit-pin" class="btn-glass-primary flex-1 py-3 text-xs">Confirm &amp; Execute</button>
         </div>
       </div>
     </div>
 
-    <!-- Deposit Modal -->
-    <div id="modal-deposit" class="fixed inset-0 bg-black/65 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+    <!-- Mock Deposit Modal -->
+    <div id="modal-deposit" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
       <div class="theme-card border-2 rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-2xl">
-        <div class="border-b pb-2.5 flex justify-between items-center" style="border-color: var(--border-main)">
+        <div class="border-b border-current/10 pb-2.5 flex justify-between items-center">
           <div>
-            <h3 class="font-serif font-bold text-base">Add Test Funds</h3>
-            <p class="text-[11px] theme-muted font-mono">Credits your Postgres test balance instantly.</p>
+            <h3 class="font-serif font-bold text-base theme-text-main">Add Mock Funds</h3>
+            <p class="text-[11px] theme-text-muted font-mono">Simulated deposit (Test Mode)</p>
           </div>
-          <button id="btn-close-deposit" class="btn-glass px-2.5 py-1 text-xs font-mono">✕</button>
+          <button id="btn-close-deposit" class="btn-glass text-xs font-mono px-2.5 py-1">✕</button>
         </div>
 
-        <div class="space-y-2 font-mono">
-          <button class="btn-deposit-preset theme-card-alt w-full text-left p-3 rounded-xl border flex justify-between items-center hover:opacity-90 transition" data-amount="5000000" data-curr="NGN">
+        <div class="space-y-2 pt-1 font-mono">
+          <button class="btn-deposit-preset w-full text-left p-3 rounded-xl theme-soft border hover:border-[#FF6B00] flex justify-between items-center transition" data-amount="5000000" data-curr="NGN">
             <div>
-              <span class="text-xs font-bold block">₦50,000.00 (NGN)</span>
-              <span class="text-[9px] theme-muted">Nigeria Local Rail</span>
+              <span class="text-xs font-bold theme-text-main block">₦50,000.00 (NGN)</span>
+              <span class="text-[9px] theme-text-muted">Simulated Local Bank Deposit</span>
             </div>
-            <span class="theme-accent font-bold">→</span>
+            <span class="theme-text-accent font-bold">&rarr;</span>
           </button>
-          <button class="btn-deposit-preset theme-card-alt w-full text-left p-3 rounded-xl border flex justify-between items-center hover:opacity-90 transition" data-amount="50000" data-curr="USD">
+
+          <button class="btn-deposit-preset w-full text-left p-3 rounded-xl theme-soft border hover:border-[#FF6B00] flex justify-between items-center transition" data-amount="50000" data-curr="USD">
             <div>
-              <span class="text-xs font-bold block">$500.00 (USD)</span>
-              <span class="text-[9px] theme-accent font-bold">US Mock ACH / Wire</span>
+              <span class="text-xs font-bold theme-text-main block">$500.00 (USD)</span>
+              <span class="text-[9px] theme-text-muted">Simulated USD Deposit</span>
             </div>
-            <span class="theme-accent font-bold">→</span>
+            <span class="theme-text-accent font-bold">&rarr;</span>
           </button>
-          <button class="btn-deposit-preset theme-card-alt w-full text-left p-3 rounded-xl border flex justify-between items-center hover:opacity-90 transition" data-amount="50000" data-curr="EUR">
+
+          <button class="btn-deposit-preset w-full text-left p-3 rounded-xl theme-soft border hover:border-[#FF6B00] flex justify-between items-center transition" data-amount="50000" data-curr="EUR">
             <div>
-              <span class="text-xs font-bold block">€500.00 (EUR)</span>
-              <span class="text-[9px] text-blue-500 font-bold">European SEPA Mock</span>
+              <span class="text-xs font-bold theme-text-main block">€500.00 (EUR)</span>
+              <span class="text-[9px] theme-text-muted">Simulated SEPA Deposit</span>
             </div>
-            <span class="theme-accent font-bold">→</span>
+            <span class="theme-text-accent font-bold">&rarr;</span>
           </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI Gateway Info Drawer -->
+    <div id="drawer-ai-settings" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-end justify-center p-0 hidden">
+      <div class="theme-card border-t-2 rounded-t-3xl w-full max-w-md max-h-[80vh] p-6 flex flex-col shadow-2xl space-y-3">
+        <div class="flex justify-between items-center pb-3 border-b border-current/10">
+          <div>
+            <h3 class="font-serif font-bold text-base theme-text-main">AI Privacy &amp; Guardrails</h3>
+            <p class="text-[10px] theme-text-accent font-mono uppercase font-bold" id="ai-mode-status">Server-Isolated Mode &bull; Zero Execution Authority</p>
+          </div>
+          <button id="btn-close-ai-settings" class="btn-glass text-xs font-mono px-3 py-1">Done</button>
+        </div>
+
+        <div class="text-xs space-y-3 font-mono">
+          <div class="theme-soft border rounded-xl p-3 space-y-1.5">
+            <strong class="theme-text-main block">🔒 How Your Data Is Protected</strong>
+            <p class="text-[11px] theme-text-muted font-sans leading-relaxed">
+              Personal details (name, email, phone, BVN/NIN, PIN, account numbers) are redacted before AI prompts run. External BYOK user keys are disabled by default (`ENABLE_BYOK_AI=false`).
+            </p>
+          </div>
+          <div class="theme-soft border rounded-xl p-3 space-y-1.5">
+            <strong class="theme-text-main block">🛡️ No Autonomous Spending</strong>
+            <p class="text-[11px] theme-text-muted font-sans leading-relaxed">
+              The AI can only read quotes and propose a payment preview. Every execution requires your browser passkey signature and PIN.
+            </p>
+          </div>
         </div>
       </div>
     </div>
   </div>
 
+  <!-- Application Script -->
   <script>
     const API_URL = window.location.hostname === 'localhost' && window.location.port !== '3001'
       ? 'http://localhost:3001/api'
@@ -1115,56 +1132,115 @@
     let pendingPlanToConfirm = null;
     let selectedCorridor = 'NGN';
     let baseRawNgnBalance = 500000;
-    let latestBalances = [];
+    let cachedBalances = [];
     let appFeatureFlags = { enableLabs: false, enableByokAi: false };
-    let currentPage = 'home';
-    let activeLedgerTab = 'journal';
-    let activeInvestTab = 'explore';
-    const deviceKeyStore = new Map();
 
-    const LIVE_RATES = { USD: 1.00, NGN: 1520.00, EUR: 0.925, GBP: 0.781, GHS: 15.80, KES: 130.00, ZAR: 18.20 };
-    const CURRENCY_SYMBOLS = { NGN: '₦', USD: '$', EUR: '€', GBP: '£', GHS: 'GH₵', KES: 'KSh ', ZAR: 'R ' };
-    const CURRENCY_FLAGS = { NGN: '🇳🇬', USD: '🇺🇸', EUR: '🇪🇺', GBP: '🇬🇧', GHS: '🇬🇭', KES: '🇰🇪', ZAR: '🇿🇦' };
-
-    const MOCK_PROFILES = {
-      folake: { email: 'folake@trainsact.com', phone: '+2348031234567', fullName: 'Folake Adeyemi', pin: '1234', tier: 2, initialDeposit: { amountMinor: '50000000', currency: 'NGN' } },
-      amaka: { email: 'amaka@trainsact.com', phone: '+2348029876543', fullName: 'Amaka Okafor', pin: '1234', tier: 2, initialDeposit: { amountMinor: '25000', currency: 'USDC' } },
-      kwame: { email: 'kwame@trainsact.com', phone: '+233241234567', fullName: 'Kwame Mensah', pin: '1234', tier: 2, initialDeposit: { amountMinor: '500000', currency: 'GHS' } },
-      tobi: { email: 'tobi@trainsact.com', phone: '+2348011223344', fullName: 'Tobi Adewale', pin: '1234', tier: 1, initialDeposit: null }
+    const LIVE_RATES = {
+      USD: 1.00,
+      NGN: 1520.00,
+      EUR: 0.925,
+      GBP: 0.781,
+      GHS: 15.80,
+      KES: 130.00,
+      ZAR: 18.20
     };
 
-    // Theme Mode Switcher (Classic Paper <-> Obsidian Dark + Ember Orange)
-    function applyTheme(mode) {
-      const theme = mode === 'dark' ? 'dark' : 'light';
-      document.documentElement.setAttribute('data-theme', theme);
-      localStorage.setItem('trainsact_theme', theme);
-      const toggleBtn = document.getElementById('btn-theme-toggle');
-      if (toggleBtn) {
-        toggleBtn.innerText = theme === 'dark' ? '☀️ Light' : '🌙 Dark';
+    const CURRENCY_SYMBOLS = {
+      NGN: '₦', USD: '$', EUR: '€', GBP: '£', GHS: 'GH₵', KES: 'KSh ', ZAR: 'R '
+    };
+
+    const CURRENCY_FLAGS = {
+      NGN: '🇳🇬', USD: '🇺🇸', EUR: '🇪🇺', GBP: '🇬🇧', GHS: '🇬🇭', KES: '🇰🇪', ZAR: '🇿🇦'
+    };
+
+    const MOCK_PROFILES = {
+      folake: {
+        handle: '@folake',
+        email: 'folake@trainsact.com',
+        phone: '+2348031234567',
+        fullName: 'Folake Adeyemi',
+        pin: '1234',
+        tier: 2,
+        initialDeposit: { amountMinor: '50000000', currency: 'NGN' }
+      },
+      amaka: {
+        handle: '@amaka',
+        email: 'amaka@trainsact.com',
+        phone: '+2348029876543',
+        fullName: 'Amaka Okafor',
+        pin: '1234',
+        tier: 2,
+        initialDeposit: { amountMinor: '25000', currency: 'USDC' }
+      },
+      kwame: {
+        handle: '@kwame',
+        email: 'kwame@trainsact.com',
+        phone: '+233241234567',
+        fullName: 'Kwame Mensah',
+        pin: '1234',
+        tier: 2,
+        initialDeposit: { amountMinor: '500000', currency: 'GHS' }
+      },
+      tobi: {
+        handle: '@tobi',
+        email: 'tobi@trainsact.com',
+        phone: '+2348011223344',
+        fullName: 'Tobi Adewale',
+        pin: '1234',
+        tier: 1,
+        initialDeposit: null
+      }
+    };
+
+    // =========================================================================
+    // THEME ENGINE (Classic Paper <-> Obsidian Dark & Ember Orange)
+    // =========================================================================
+    const btnToggleTheme = document.getElementById('btn-toggle-theme');
+    function applyTheme(themeName) {
+      const normalized = themeName === 'obsidian' ? 'obsidian' : 'paper';
+      document.documentElement.setAttribute('data-theme', normalized);
+      localStorage.setItem('trainsact_theme', normalized);
+      if (btnToggleTheme) {
+        btnToggleTheme.innerText = normalized === 'obsidian' ? '📜 Paper' : '🌙 Dark';
       }
     }
+    if (btnToggleTheme) {
+      btnToggleTheme.addEventListener('click', () => {
+        const current = document.documentElement.getAttribute('data-theme') || 'paper';
+        applyTheme(current === 'paper' ? 'obsidian' : 'paper');
+      });
+    }
+    applyTheme(localStorage.getItem('trainsact_theme') || 'paper');
 
-    document.getElementById('btn-theme-toggle').addEventListener('click', () => {
-      const cur = document.documentElement.getAttribute('data-theme') || 'light';
-      applyTheme(cur === 'dark' ? 'light' : 'dark');
-    });
+    // =========================================================================
+    // WEBCYPTO PASSKEY ENCLAVE (ECDSA P-256)
+    // =========================================================================
+    const deviceKeyStore = new Map();
 
     async function ensureBrowserDeviceKey(user) {
       if (!user || !window.crypto?.subtle) return null;
       if (deviceKeyStore.has(user.id)) return deviceKeyStore.get(user.id);
 
-      const keyPair = await window.crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);
+      const keyPair = await window.crypto.subtle.generateKey(
+        { name: 'ECDSA', namedCurve: 'P-256' },
+        false,
+        ['sign', 'verify']
+      );
       const jwk = await window.crypto.subtle.exportKey('jwk', keyPair.publicKey);
-      const res = await fetch(`${API_URL}/auth/device-keys`, {
+      const regKeyRes = await fetch(`${API_URL}/auth/device-keys`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: user.id, publicKey: JSON.stringify(jwk), algorithm: 'ECDSA_P256', deviceName: 'Browser WebCrypto P-256 Key' })
+        body: JSON.stringify({
+          userId: user.id,
+          publicKey: JSON.stringify(jwk),
+          algorithm: 'ECDSA_P256',
+          deviceName: 'Browser WebCrypto P-256 Passkey'
+        })
       });
-      const data = await res.json();
-      if (res.ok && data.deviceKey) {
-        const entry = { deviceKeyId: data.deviceKey.id, keyPair };
+      const regKeyData = await regKeyRes.json();
+      if (regKeyRes.ok && regKeyData.deviceKey) {
+        const entry = { deviceKeyId: regKeyData.deviceKey.id, keyPair };
         deviceKeyStore.set(user.id, entry);
-        updateVaultSecurityInfo();
         return entry;
       }
       return null;
@@ -1174,25 +1250,36 @@
       const entry = deviceKeyStore.get(userId);
       if (!entry) return null;
       const encoded = new TextEncoder().encode(planHash);
-      const sigBuffer = await window.crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, entry.keyPair.privateKey, encoded);
-      const hex = Array.from(new Uint8Array(sigBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
-      return { planId: pendingPlanToConfirm.planId, planHash, deviceKeyId: entry.deviceKeyId, clientSignature: hex };
+      const sigBuffer = await window.crypto.subtle.sign(
+        { name: 'ECDSA', hash: 'SHA-256' },
+        entry.keyPair.privateKey,
+        encoded
+      );
+      const bytes = new Uint8Array(sigBuffer);
+      const hex = Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+      return {
+        planId: pendingPlanToConfirm.planId,
+        planHash,
+        deviceKeyId: entry.deviceKeyId,
+        clientSignature: hex
+      };
     }
 
-    async function loadFeatureFlags() {
-      try {
-        const res = await fetch(`${API_URL}/config/features`);
-        if (res.ok) appFeatureFlags = await res.json();
-      } catch {}
-    }
-
+    // =========================================================================
+    // AUTH & USER PROFILE SWITCHER
+    // =========================================================================
     async function loadMockUser(profileKey = 'folake') {
       const profile = MOCK_PROFILES[profileKey] || MOCK_PROFILES.folake;
       try {
         const regRes = await fetch(`${API_URL}/auth/register`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: profile.email, phone: profile.phone, fullName: profile.fullName, pin: profile.pin })
+          body: JSON.stringify({
+            email: profile.email,
+            phone: profile.phone,
+            fullName: profile.fullName,
+            pin: profile.pin
+          })
         });
         const regData = await regRes.json();
         if (regRes.ok) {
@@ -1201,14 +1288,22 @@
             await fetch(`${API_URL}/user/kyc/verify`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ userId: currentUser.id, documentType: 'BVN', documentNumber: '22334455667' })
+              body: JSON.stringify({
+                userId: currentUser.id,
+                documentType: 'BVN',
+                documentNumber: '22334455667'
+              })
             });
           }
           if (profile.initialDeposit) {
             await fetch(`${API_URL}/deposit/mock`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ userId: currentUser.id, amountMinor: profile.initialDeposit.amountMinor, currency: profile.initialDeposit.currency })
+              body: JSON.stringify({
+                userId: currentUser.id,
+                amountMinor: profile.initialDeposit.amountMinor,
+                currency: profile.initialDeposit.currency
+              })
             });
           }
         } else {
@@ -1221,13 +1316,41 @@
           currentUser = loginData.user;
         }
 
-        if (currentUser) await ensureBrowserDeviceKey(currentUser);
-        const ownerElem = document.getElementById('note-account-owner');
-        if (ownerElem && currentUser) ownerElem.innerText = `Account: ${currentUser.fullName}`;
+        if (currentUser) {
+          await ensureBrowserDeviceKey(currentUser);
+          const ownerElem = document.getElementById('note-account-owner');
+          const serialElem = document.getElementById('note-serial-no');
+          const endorseElem = document.getElementById('note-endorsement');
+          if (ownerElem) ownerElem.innerText = currentUser.fullName;
+          if (serialElem) serialElem.innerText = profile.handle;
+          if (endorseElem) endorseElem.innerHTML = `Owner: <em>${escapeHtml(currentUser.fullName)}</em>`;
+        }
+
         await refreshBalances();
+        if (currentPage === 'vault') renderVaultPage();
+        if (currentPage === 'markets') renderActivePortfolio();
+        if (currentPage === 'ledger') renderLedgerOrTrustTab(activeLedgerTab);
       } catch (err) {
-        console.error('Profile load error:', err);
+        console.error('Mock profile load error:', err);
       }
+    }
+
+    async function loadFeatureFlags() {
+      try {
+        const res = await fetch(`${API_URL}/config/features`);
+        if (res.ok) {
+          appFeatureFlags = await res.json();
+          if (appFeatureFlags.enableLabs) {
+            document.querySelectorAll('.labs-only').forEach(el => el.classList.remove('hidden'));
+          }
+          const aiStatus = document.getElementById('ai-mode-status');
+          if (aiStatus) {
+            aiStatus.innerText = appFeatureFlags.enableByokAi
+              ? 'Custom AI Gateway Active • Zero Execution Authority'
+              : 'Server-Isolated Mode • Zero Execution Authority';
+          }
+        }
+      } catch {}
     }
 
     async function refreshBalances() {
@@ -1235,22 +1358,22 @@
       try {
         const res = await fetch(`${API_URL}/balances?userId=${currentUser.id}`);
         const data = await res.json();
-        latestBalances = data.balances || [];
+        cachedBalances = data.balances || [];
 
-        const ngnAcc = latestBalances.find(b => b.currency === 'NGN');
-        const usdcAcc = latestBalances.find(b => b.currency === 'USDC');
-        const btcAcc = latestBalances.find(b => b.currency === 'BTC');
+        const ngnAcc = cachedBalances.find(b => b.currency === 'NGN');
+        const usdcAcc = cachedBalances.find(b => b.currency === 'USDC');
+        const btcAcc = cachedBalances.find(b => b.currency === 'BTC');
 
-        baseRawNgnBalance = Number(BigInt(ngnAcc?.balanceMinor || '0')) / 100;
+        const rawNgnMinor = BigInt(ngnAcc?.balanceMinor || '0');
+        baseRawNgnBalance = Number(rawNgnMinor) / 100;
+
         document.getElementById('sub-balance-usdc').innerText = usdcAcc?.formatted || 'USDC 0.00';
-        document.getElementById('sub-balance-btc').innerText = btcAcc?.formatted || '₿0.00000000';
-        updateCorridorView();
+        document.getElementById('sub-balance-btc').innerText = btcAcc?.formatted || '₿0.000000';
 
-        if (currentPage === 'markets' && activeInvestTab === 'portfolio') {
-          renderPortfolioPositions();
-        }
+        updateCorridorView();
+        renderActivePortfolio();
       } catch (err) {
-        console.error('Balance refresh failed:', err);
+        console.error('Failed to refresh balances:', err);
       }
     }
 
@@ -1262,16 +1385,18 @@
       const flag = CURRENCY_FLAGS[c] || '🌐';
 
       document.getElementById('note-country-flag').innerText = flag;
-      document.getElementById('note-serial-no').innerText = `TR-2026-${c}`;
-      document.getElementById('total-balance-display').innerText = `${symbol}${convertedValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-      document.getElementById('secondary-balance-display').innerText = `≈ $${rateToUsd.toFixed(2)} USD equivalent`;
-      document.getElementById('sub-balance-ngn').innerText = `${symbol}${convertedValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      document.getElementById('total-balance-display').innerText =
+        `${symbol}${convertedValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      document.getElementById('secondary-balance-display').innerText =
+        `Approx. $${rateToUsd.toFixed(2)} USD equivalent`;
+      document.getElementById('sub-balance-ngn').innerText =
+        `${symbol}${convertedValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
       document.getElementById('label-sub-currency').innerText = `LOCAL ${c}`;
 
       document.getElementById('conv-usd').innerText = `$${rateToUsd.toFixed(2)}`;
       document.getElementById('conv-eur').innerText = `€${(rateToUsd * LIVE_RATES.EUR).toFixed(2)}`;
       document.getElementById('conv-gbp').innerText = `£${(rateToUsd * LIVE_RATES.GBP).toFixed(2)}`;
-      document.getElementById('conv-ghs').innerText = `GH₵${(rateToUsd * LIVE_RATES.GHS).toFixed(0)}`;
+      document.getElementById('conv-ghs').innerText = `GH₵${(rateToUsd * LIVE_RATES.GHS).toFixed(2)}`;
     }
 
     document.getElementById('select-country-corridor').addEventListener('change', (e) => {
@@ -1282,18 +1407,20 @@
     document.getElementById('btn-toggle-currency').addEventListener('click', () => {
       selectedCorridor = selectedCorridor === 'USD' ? 'NGN' : 'USD';
       document.getElementById('select-country-corridor').value = selectedCorridor;
-      document.getElementById('toggle-currency-label').innerText = selectedCorridor === 'USD' ? 'View in NGN →' : 'View in USD →';
+      document.getElementById('toggle-currency-label').innerText = selectedCorridor === 'USD' ? 'View in NGN' : 'View in USD';
       updateCorridorView();
     });
 
-    // AI Chat Logic
+    // =========================================================================
+    // AI GUIDE CHAT & ACTION PLAN CONFIRMATION
+    // =========================================================================
     async function sendChatMessage(text) {
       if (!text.trim() || !currentUser) return;
       const chatBox = document.getElementById('chat-messages');
 
       chatBox.innerHTML += `
-        <div class="flex items-start justify-end">
-          <div style="background-color: var(--user-bubble-bg); border-color: var(--user-bubble-border);" class="text-white font-medium p-3 rounded-2xl rounded-tr-sm text-xs leading-relaxed max-w-[85%] shadow border">
+        <div class="flex items-start space-x-2 justify-end">
+          <div class="bg-[#FF6B00] text-white font-medium p-3 rounded-xl rounded-tr-none text-xs leading-relaxed max-w-[85%] shadow">
             ${escapeHtml(text)}
           </div>
         </div>
@@ -1303,9 +1430,9 @@
 
       const typingId = `typing-${Date.now()}`;
       chatBox.innerHTML += `
-        <div id="${typingId}" class="flex items-center space-x-2 theme-accent font-mono text-xs py-1">
-          <span class="inline-block animate-spin font-serif font-bold text-sm">§</span>
-          <span>Preparing preview and checking risks...</span>
+        <div id="${typingId}" class="flex items-center space-x-2 theme-text-accent font-mono text-xs py-1">
+          <span class="inline-block animate-spin font-bold">§</span>
+          <span>Preparing rates and checking rules...</span>
         </div>
       `;
       chatBox.scrollTop = chatBox.scrollHeight;
@@ -1319,37 +1446,37 @@
         const data = await res.json();
         document.getElementById(typingId)?.remove();
         renderAiResponse(data);
-      } catch {
+      } catch (err) {
         document.getElementById(typingId)?.remove();
-        chatBox.innerHTML += `<div class="text-xs text-rose-500 font-mono">Unable to reach guide server right now.</div>`;
+        chatBox.innerHTML += `<div class="text-xs text-rose-500 font-mono">Could not reach AI guide server.</div>`;
       }
     }
 
     function renderAiResponse(data) {
       const chatBox = document.getElementById('chat-messages');
       let html = `
-        <div class="flex items-start space-x-2.5">
-          <div class="w-7 h-7 rounded-full theme-accent-badge flex items-center justify-center font-serif font-black text-xs flex-shrink-0 mt-0.5">§</div>
+        <div class="flex items-start space-x-2">
+          <div class="w-7 h-7 rounded-full border theme-badge-accent flex items-center justify-center font-serif font-black text-xs flex-shrink-0 mt-0.5">§</div>
           <div class="space-y-3 max-w-[90%]">
-            <div class="theme-card-alt p-3.5 rounded-2xl rounded-tl-sm leading-relaxed text-xs border">
+            <div class="theme-soft p-3.5 rounded-2xl rounded-tl-sm leading-relaxed text-xs border">
               ${formatMarkdownText(data.message)}
             </div>
       `;
 
       if (data.options && data.options.length > 0) {
-        html += `<div class="space-y-2">`;
+        html += `<div class="space-y-2 mt-1">`;
         data.options.forEach(opt => {
           html += `
-            <div class="theme-card p-3 rounded-xl border space-y-1">
-              <div class="flex justify-between items-center">
-                <span class="font-bold text-xs">${opt.title}</span>
-                <span class="text-[9px] font-mono px-2 py-0.5 rounded-full theme-accent-badge font-bold">
+            <div class="p-3 rounded-xl theme-soft border">
+              <div class="flex justify-between items-center mb-1">
+                <span class="font-serif font-bold theme-text-main text-xs">${opt.title}</span>
+                <span class="text-[9px] font-mono vault-orange-pill px-2 py-0.5 rounded-full font-bold">
                   ${opt.suitableForBeginner ? 'Beginner Friendly' : 'Advanced'}
                 </span>
               </div>
-              <p class="text-[11px] theme-muted">${opt.shortDescription}</p>
-              <div class="text-[10px] font-mono font-bold theme-accent">${opt.typicalReturnRange}</div>
-              ${opt.unsuitableReason ? `<div class="text-[10px] text-amber-500 bg-amber-500/10 p-2 rounded-lg border border-amber-500/30">⚠️ ${opt.unsuitableReason}</div>` : ''}
+              <p class="text-[11px] theme-text-muted leading-normal font-sans">${opt.shortDescription}</p>
+              <div class="mt-1.5 text-[10px] font-mono font-bold theme-text-accent">${opt.typicalReturnRange}</div>
+              ${opt.unsuitableReason ? `<div class="mt-1 text-[10px] font-mono text-amber-400">⚠️ ${opt.unsuitableReason}</div>` : ''}
             </div>
           `;
         });
@@ -1359,41 +1486,46 @@
       if (data.actionPlan) {
         const plan = data.actionPlan;
         pendingPlanToConfirm = plan;
+
         html += `
-          <div class="theme-card rounded-2xl p-4 border-2 space-y-3 shadow-md" style="border-color: var(--accent)">
-            <div class="flex justify-between items-center border-b pb-2" style="border-color: var(--border-main)">
+          <div class="theme-card rounded-2xl p-4 border-2 border-[#FF6B00] shadow-md space-y-3">
+            <div class="flex justify-between items-center border-b border-current/10 pb-2">
               <div>
-                <span class="text-[9px] font-mono uppercase theme-accent font-bold block">ACTION PLAN PREVIEW</span>
-                <h4 class="font-serif font-bold text-sm">${plan.title}</h4>
+                <span class="text-[9px] font-mono uppercase tracking-widest theme-text-accent font-bold block">PAYMENT PREVIEW</span>
+                <h4 class="font-serif font-bold theme-text-main text-sm">${plan.title}</h4>
               </div>
-              <span class="text-[9px] font-mono bg-amber-500/15 text-amber-500 border border-amber-500/30 px-2 py-0.5 rounded-full font-bold">
-                60s Rate Lock
-              </span>
+              <span class="text-[9px] font-mono vault-orange-pill px-2 py-0.5 rounded-full font-bold">60s Lock</span>
             </div>
 
-            <div class="theme-card-alt p-3 rounded-xl border font-mono text-xs flex justify-between items-center">
+            <div class="theme-soft p-3 rounded-xl border font-mono text-xs flex justify-between items-center">
               <div>
-                <span class="text-[9px] theme-muted block font-bold">YOU PAY</span>
-                <span class="text-sm font-bold">${plan.fromCurrency} ${Number(plan.fromAmount).toLocaleString()}</span>
+                <span class="text-[9px] theme-text-muted block uppercase font-bold">You Send</span>
+                <span class="theme-text-main text-sm font-bold">${plan.fromCurrency} ${Number(plan.fromAmount).toLocaleString()}</span>
               </div>
-              <span class="theme-accent text-base font-bold">→</span>
+              <span class="theme-text-accent text-base font-bold">&rarr;</span>
               <div class="text-right">
-                <span class="text-[9px] theme-muted block font-bold">ESTIMATED CREDIT</span>
-                <span class="theme-accent text-sm font-bold">${plan.toAmountEstimated} ${plan.toCurrency}</span>
+                <span class="text-[9px] theme-text-muted block uppercase font-bold">Estimated</span>
+                <span class="theme-text-accent text-sm font-bold">${plan.toAmountEstimated} ${plan.toCurrency}</span>
               </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-2 text-center text-[10px] font-mono py-1.5 theme-card-alt rounded-xl border">
-              <div><span class="theme-muted block">Total Fee</span><span class="font-bold">${plan.feeCurrency} ${plan.fee}</span></div>
-              <div><span class="theme-muted block">Est. Arrival</span><span class="font-bold theme-accent">~25 seconds</span></div>
+            <div class="grid grid-cols-2 gap-2 text-center text-[10px] font-mono py-2 theme-soft rounded-xl border">
+              <div>
+                <span class="theme-text-muted block">Total Fee</span>
+                <span class="font-bold theme-text-main">${plan.feeCurrency} ${plan.fee}</span>
+              </div>
+              <div>
+                <span class="theme-text-muted block">Est. Arrival</span>
+                <span class="font-bold theme-text-accent">~25s (Simulated)</span>
+              </div>
             </div>
 
-            <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5 text-[10px] text-amber-500 leading-tight">
-              ⚠️ Values are simulated in Test Mode and carry counterparty, de-peg, and liquidity risks.
+            <div class="text-[10px] theme-text-muted font-sans leading-tight">
+              ⚠️ Values carry market, counterparty, de-peg, and liquidity risks.
             </div>
 
-            <button onclick="openPinModal('${plan.planId}')" class="btn-glass-primary w-full py-3 text-xs font-mono uppercase tracking-wider">
-              Confirm with PIN &amp; Device Key
+            <button onclick="openPinModal('${plan.planId}')" class="btn-glass-primary w-full py-2.5 text-xs font-mono uppercase tracking-wider">
+              Approve with Passkey &amp; PIN
             </button>
           </div>
         `;
@@ -1409,18 +1541,17 @@
     }
 
     function formatMarkdownText(text) {
-      return String(text || '')
+      return String(text)
         .replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold">$1</strong>')
         .replace(/\n\n/g, '<br><br>')
         .replace(/\n/g, '<br>');
     }
 
-    // PIN Modal
     function openPinModal() {
       document.getElementById('modal-pin').classList.remove('hidden');
       document.getElementById('pin-error').classList.add('hidden');
       document.getElementById('pin-progress').classList.add('hidden');
-      document.querySelectorAll('.pin-digit').forEach(i => { i.value = ''; });
+      document.querySelectorAll('.pin-digit').forEach(input => input.value = '');
       document.querySelectorAll('.pin-digit')[0].focus();
     }
 
@@ -1429,20 +1560,24 @@
     });
 
     const pinInputs = document.querySelectorAll('.pin-digit');
-    pinInputs.forEach((input, idx) => {
+    pinInputs.forEach((input, index) => {
       input.addEventListener('input', (e) => {
-        if (e.target.value.length === 1 && idx < pinInputs.length - 1) pinInputs[idx + 1].focus();
+        if (e.target.value.length === 1 && index < pinInputs.length - 1) {
+          pinInputs[index + 1].focus();
+        }
       });
       input.addEventListener('keydown', (e) => {
-        if (e.key === 'Backspace' && !input.value && idx > 0) pinInputs[idx - 1].focus();
+        if (e.key === 'Backspace' && !input.value && index > 0) {
+          pinInputs[index - 1].focus();
+        }
       });
     });
 
     document.getElementById('btn-submit-pin').addEventListener('click', async () => {
       let pin = '';
-      pinInputs.forEach(i => { pin += i.value; });
+      pinInputs.forEach(i => pin += i.value);
       if (pin.length !== 4) {
-        showPinError('Please enter your 4-digit PIN.');
+        showPinError('Please enter your full 4-digit PIN.');
         return;
       }
 
@@ -1457,36 +1592,50 @@
         const res = await fetch(`${API_URL}/action-plans/confirm`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ userId: currentUser.id, planId: pendingPlanToConfirm.planId, pin, clientAuth, idempotencyKey: `exec_${Date.now()}` })
+          body: JSON.stringify({
+            userId: currentUser.id,
+            planId: pendingPlanToConfirm.planId,
+            pin,
+            clientAuth,
+            idempotencyKey: `exec_${Date.now()}`
+          })
         });
+
         const data = await res.json();
         progressDiv.classList.add('hidden');
 
         if (!res.ok || !data.success) {
-          showPinError(data.error || 'Transfer confirmation failed');
+          showPinError(data.error || 'Transfer approval failed.');
           return;
         }
 
         document.getElementById('modal-pin').classList.add('hidden');
         await refreshBalances();
 
+        const balancePairs = Object.entries(data.updatedBalances || {})
+          .map(([curr, val]) => `${curr}: ${val}`)
+          .join(' • ');
+
         const chatBox = document.getElementById('chat-messages');
         chatBox.innerHTML += `
-          <div class="flex items-start space-x-2.5">
-            <div class="w-7 h-7 rounded-full theme-accent-badge flex items-center justify-center font-bold text-xs flex-shrink-0">✓</div>
-            <div class="theme-card border-2 p-3.5 rounded-xl text-xs space-y-1.5 max-w-[90%]" style="border-color: var(--accent)">
-              <div class="flex items-center justify-between font-bold">
-                <span>Confirmed &amp; Settled</span>
-                <span class="text-[9px] font-mono px-2 py-0.5 rounded-full theme-accent-badge">DONE</span>
+          <div class="flex items-start space-x-2">
+            <div class="w-7 h-7 rounded-full border theme-badge-accent flex items-center justify-center font-bold text-xs flex-shrink-0">✓</div>
+            <div class="theme-card border-2 border-[#FF6B00] p-3.5 rounded-xl text-xs space-y-1.5 max-w-[90%] shadow">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-serif font-bold theme-text-main text-sm">Transfer Confirmed</span>
+                <span class="text-[9px] font-mono theme-badge-accent border px-2 py-0.5 rounded-full font-bold">SAVED</span>
               </div>
-              <p class="theme-muted text-[11px]">Balances updated cleanly on your Postgres ledger.</p>
+              <p class="text-[11px] theme-text-muted">Signed by your browser passkey and posted cleanly to PostgreSQL.</p>
+              <div class="pt-1.5 border-t border-current/10 font-mono text-[11px] theme-text-accent font-bold">
+                ${escapeHtml(balancePairs || 'Balances updated')}
+              </div>
             </div>
           </div>
         `;
         chatBox.scrollTop = chatBox.scrollHeight;
       } catch {
         progressDiv.classList.add('hidden');
-        showPinError('Network error while confirming.');
+        showPinError('Network error while signing transaction.');
       }
     });
 
@@ -1496,95 +1645,120 @@
       errBox.classList.remove('hidden');
     }
 
-    document.querySelectorAll('.chip-prompt').forEach(btn => btn.addEventListener('click', () => sendChatMessage(btn.dataset.prompt)));
-    document.getElementById('chat-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChatMessage(e.target.value); });
-    document.getElementById('btn-send-chat').addEventListener('click', () => sendChatMessage(document.getElementById('chat-input').value));
+    document.querySelectorAll('.chip-prompt').forEach(btn => {
+      btn.addEventListener('click', () => sendChatMessage(btn.dataset.prompt));
+    });
+    document.getElementById('chat-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') sendChatMessage(e.target.value);
+    });
+    document.getElementById('btn-send-chat').addEventListener('click', () => {
+      sendChatMessage(document.getElementById('chat-input').value);
+    });
 
     // Deposit Modal
-    document.getElementById('btn-quick-deposit').addEventListener('click', () => document.getElementById('modal-deposit').classList.remove('hidden'));
-    document.getElementById('btn-close-deposit').addEventListener('click', () => document.getElementById('modal-deposit').classList.add('hidden'));
+    const modalDeposit = document.getElementById('modal-deposit');
+    document.getElementById('btn-quick-deposit')?.addEventListener('click', () => modalDeposit.classList.remove('hidden'));
+    document.getElementById('btn-close-deposit')?.addEventListener('click', () => modalDeposit.classList.add('hidden'));
     document.querySelectorAll('.btn-deposit-preset').forEach(btn => {
       btn.addEventListener('click', async () => {
-        document.getElementById('modal-deposit').classList.add('hidden');
+        modalDeposit.classList.add('hidden');
         await fetch(`${API_URL}/deposit/mock`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ userId: currentUser.id, amountMinor: btn.dataset.amount, currency: btn.dataset.curr || 'NGN' })
+          body: JSON.stringify({
+            userId: currentUser.id,
+            amountMinor: btn.dataset.amount,
+            currency: btn.dataset.curr || 'NGN'
+          })
         });
         await refreshBalances();
       });
     });
 
-    // Navigation Engine
+    // =========================================================================
+    // NAVIGATION ROUTER
+    // =========================================================================
+    let currentPage = 'home';
+    let activeLedgerTab = 'journal';
+
     function navigateToPage(pageId) {
       currentPage = pageId;
       document.querySelectorAll('.app-page').forEach(p => p.classList.add('hidden'));
-      const target = document.getElementById(`page-${pageId}`);
-      if (target) {
-        target.classList.remove('hidden');
-        const mainEl = document.querySelector('main');
-        if (mainEl) mainEl.scrollTop = 0;
-      }
+      document.getElementById(`page-${pageId}`)?.classList.remove('hidden');
+      const mainEl = document.querySelector('main');
+      if (mainEl) mainEl.scrollTop = 0;
 
       document.querySelectorAll('.nav-tab-btn').forEach(btn => {
         if (btn.dataset.page === pageId) {
-          btn.classList.remove('theme-muted');
-          btn.classList.add('theme-accent', 'font-bold');
+          btn.className = 'nav-tab-btn flex flex-col items-center space-y-0.5 theme-text-accent font-bold text-[10px] transition';
         } else {
-          btn.classList.remove('theme-accent', 'font-bold');
-          btn.classList.add('theme-muted');
+          btn.className = 'nav-tab-btn flex flex-col items-center space-y-0.5 theme-text-muted text-[10px] transition';
         }
       });
 
       if (pageId === 'vault') renderVaultPage();
       else if (pageId === 'ledger') renderLedgerOrTrustTab(activeLedgerTab);
       else if (pageId === 'transfer') updateTransferCalculation();
-      else if (pageId === 'markets' && activeInvestTab === 'portfolio') renderPortfolioPositions();
+      else if (pageId === 'markets') renderActivePortfolio();
     }
 
-    document.querySelectorAll('.nav-tab-btn').forEach(btn => btn.addEventListener('click', () => navigateToPage(btn.dataset.page)));
-    document.querySelectorAll('.btn-back-home').forEach(btn => btn.addEventListener('click', () => navigateToPage('home')));
-    document.getElementById('btn-quick-send').addEventListener('click', () => navigateToPage('transfer'));
-    document.getElementById('btn-open-market-panel').addEventListener('click', () => navigateToPage('markets'));
-    document.getElementById('btn-view-history').addEventListener('click', () => navigateToPage('ledger'));
-    document.getElementById('btn-chip-click').addEventListener('click', () => navigateToPage('vault'));
-    document.getElementById('btn-open-learn').addEventListener('click', () => navigateToPage('learn'));
+    document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => navigateToPage(btn.dataset.page));
+    });
+    document.querySelectorAll('.btn-back-home').forEach(btn => {
+      btn.addEventListener('click', () => navigateToPage('home'));
+    });
 
-    // Transfer Page & @username Toggle
-    const btnModeGlobal = document.getElementById('btn-send-mode-global');
-    const btnModeUsername = document.getElementById('btn-send-mode-username');
-    btnModeGlobal.addEventListener('click', () => {
-      document.getElementById('panel-send-global').classList.remove('hidden');
-      document.getElementById('panel-send-username').classList.add('hidden');
-      btnModeGlobal.classList.add('theme-card', 'shadow-xs');
-      btnModeGlobal.classList.remove('theme-muted');
-      btnModeUsername.classList.remove('theme-card', 'shadow-xs');
-      btnModeUsername.classList.add('theme-muted');
+    document.getElementById('btn-quick-send')?.addEventListener('click', () => navigateToPage('transfer'));
+    document.getElementById('btn-open-market-panel')?.addEventListener('click', () => navigateToPage('markets'));
+    document.getElementById('btn-open-vault-shortcut')?.addEventListener('click', () => navigateToPage('vault'));
+    document.getElementById('btn-chip-click')?.addEventListener('click', () => navigateToPage('vault'));
+
+    // =========================================================================
+    // SEND PAGE (Bank/Mobile + @Username Preview)
+    // =========================================================================
+    const btnSendModeRail = document.getElementById('btn-send-mode-rail');
+    const btnSendModeUsername = document.getElementById('btn-send-mode-username');
+    const secSendRail = document.getElementById('section-send-rail');
+    const secSendUsername = document.getElementById('section-send-username');
+
+    btnSendModeRail?.addEventListener('click', () => {
+      secSendRail.classList.remove('hidden');
+      secSendUsername.classList.add('hidden');
+      btnSendModeRail.className = 'flex-1 py-1.5 rounded-full theme-card font-bold theme-text-accent shadow-xs';
+      btnSendModeUsername.className = 'flex-1 py-1.5 rounded-full theme-text-muted font-bold';
     });
-    btnModeUsername.addEventListener('click', () => {
-      document.getElementById('panel-send-username').classList.remove('hidden');
-      document.getElementById('panel-send-global').classList.add('hidden');
-      btnModeUsername.classList.add('theme-card', 'shadow-xs');
-      btnModeUsername.classList.remove('theme-muted');
-      btnModeGlobal.classList.remove('theme-card', 'shadow-xs');
-      btnModeGlobal.classList.add('theme-muted');
+    btnSendModeUsername?.addEventListener('click', () => {
+      secSendUsername.classList.remove('hidden');
+      secSendRail.classList.add('hidden');
+      btnSendModeUsername.className = 'flex-1 py-1.5 rounded-full theme-card font-bold theme-text-accent shadow-xs';
+      btnSendModeRail.className = 'flex-1 py-1.5 rounded-full theme-text-muted font-bold';
     });
-    document.querySelectorAll('.btn-pick-handle').forEach(b => b.addEventListener('click', () => {
-      document.getElementById('input-username-handle').value = b.dataset.handle;
-    }));
+
+    document.querySelectorAll('.btn-pick-handle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById('input-username-recipient');
+        const msg = document.getElementById('username-preview-msg');
+        if (input) input.value = btn.dataset.handle;
+        if (msg) {
+          msg.innerText = `Selected ${btn.dataset.handle}. Direct user-to-user settlement routes via double-entry ledger once the @username migration is enabled.`;
+          msg.classList.remove('hidden');
+        }
+      });
+    });
 
     const inputTransferAmount = document.getElementById('input-transfer-amount');
     const transferCalcResult = document.getElementById('transfer-calc-result');
-    let selectedTransferCurr = 'GBP', selectedTransferRate = 0.000514, selectedTransferFlag = '🇬🇧';
+    let selectedTransferCurr = 'GBP';
+    let selectedTransferRate = 0.000514;
+    let selectedTransferFlag = '🇬🇧';
 
     document.querySelectorAll('.btn-corridor-pick').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.btn-corridor-pick').forEach(b => {
-          b.className = 'btn-corridor-pick p-2.5 rounded-xl border flex flex-col items-center theme-card-alt';
-          b.style.borderColor = '';
+          b.className = 'btn-corridor-pick p-2.5 rounded-xl theme-soft border flex flex-col items-center';
         });
-        btn.className = 'btn-corridor-pick p-2.5 rounded-xl border-2 font-bold flex flex-col items-center theme-card';
-        btn.style.borderColor = 'var(--accent)';
+        btn.className = 'btn-corridor-pick p-2.5 rounded-xl theme-card border-2 border-[#FF6B00] font-bold flex flex-col items-center';
         selectedTransferCurr = btn.dataset.curr;
         selectedTransferRate = parseFloat(btn.dataset.rate);
         selectedTransferFlag = btn.dataset.flag;
@@ -1599,235 +1773,284 @@
       const sym = CURRENCY_SYMBOLS[selectedTransferCurr] || '';
       transferCalcResult.innerText = `${sym}${Number(converted).toLocaleString()} ${selectedTransferCurr}`;
     }
-    inputTransferAmount.addEventListener('input', updateTransferCalculation);
+    inputTransferAmount?.addEventListener('input', updateTransferCalculation);
 
-    document.getElementById('btn-submit-transfer-page').addEventListener('click', () => {
+    document.getElementById('btn-submit-transfer-page')?.addEventListener('click', () => {
       const amtNgn = inputTransferAmount.value;
-      const recipient = document.getElementById('input-transfer-recipient').value.trim() || 'Recipient';
+      const recipient = document.getElementById('input-transfer-recipient').value.trim() || 'Beneficiary';
       navigateToPage('home');
       sendChatMessage(`Send ₦${Number(amtNgn).toLocaleString()} to ${recipient} via ${selectedTransferFlag} ${selectedTransferCurr} rail`);
     });
 
-    // Invest Tabs (Explore | My Investments | DeFi & Audit)
-    document.querySelectorAll('.tab-invest-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        activeInvestTab = btn.dataset.tab;
-        document.querySelectorAll('.tab-invest-btn').forEach(b => {
-          if (b.dataset.tab === activeInvestTab) {
-            b.classList.add('theme-card', 'shadow-xs');
-            b.classList.remove('theme-muted');
-          } else {
-            b.classList.remove('theme-card', 'shadow-xs');
-            b.classList.add('theme-muted');
-          }
-        });
-        document.getElementById('invest-view-explore').classList.toggle('hidden', activeInvestTab !== 'explore');
-        document.getElementById('invest-view-portfolio').classList.toggle('hidden', activeInvestTab !== 'portfolio');
-        document.getElementById('invest-view-defi').classList.toggle('hidden', activeInvestTab !== 'defi');
-        if (activeInvestTab === 'portfolio') renderPortfolioPositions();
+    // =========================================================================
+    // INVEST PAGE (Explore | My Investments | DeFi Contract Risk Scanner)
+    // =========================================================================
+    const investTabs = {
+      explore: { btn: 'btn-invest-tab-explore', sec: 'section-simple-baskets' },
+      portfolio: { btn: 'btn-invest-tab-portfolio', sec: 'section-active-portfolio' },
+      defi: { btn: 'btn-invest-tab-defi', sec: 'section-defi-scanner' },
+      pro: { btn: 'btn-mode-pro', sec: 'section-pro-terminal' }
+    };
+
+    function setInvestTab(tabName) {
+      Object.entries(investTabs).forEach(([key, cfg]) => {
+        const b = document.getElementById(cfg.btn);
+        const s = document.getElementById(cfg.sec);
+        if (s) s.classList.toggle('hidden', key !== tabName);
+        if (b && !b.classList.contains('hidden')) {
+          b.className = key === tabName
+            ? 'flex-1 py-1.5 rounded-full theme-card theme-text-accent font-bold transition text-center'
+            : 'flex-1 py-1.5 rounded-full theme-text-muted font-bold transition text-center';
+        }
       });
+    }
+
+    document.getElementById('btn-invest-tab-explore')?.addEventListener('click', () => setInvestTab('explore'));
+    document.getElementById('btn-invest-tab-portfolio')?.addEventListener('click', () => {
+      setInvestTab('portfolio');
+      renderActivePortfolio();
     });
+    document.getElementById('btn-invest-tab-defi')?.addEventListener('click', () => setInvestTab('defi'));
+    document.getElementById('btn-mode-pro')?.addEventListener('click', () => setInvestTab('pro'));
+    document.getElementById('btn-refresh-portfolio')?.addEventListener('click', refreshBalances);
+
+    function renderActivePortfolio() {
+      const container = document.getElementById('active-portfolio-list');
+      if (!container) return;
+
+      const holdings = cachedBalances.filter(b => b.currency === 'USDC' || b.currency === 'BTC' || b.currency === 'ETH' || b.currency === 'USD');
+      if (holdings.length === 0) {
+        container.innerHTML = `<div class="theme-soft p-4 rounded-xl border text-center theme-text-muted">Loading wallet positions...</div>`;
+        return;
+      }
+
+      container.innerHTML = holdings.map(h => {
+        const hasBal = BigInt(h.balanceMinor || '0') > 0n;
+        return `
+          <div class="theme-soft border rounded-xl p-3 space-y-2">
+            <div class="flex justify-between items-center">
+              <div>
+                <span class="font-bold theme-text-main text-xs">${h.currency} Holding</span>
+                <span class="block text-[9px] theme-text-muted">Status: ${hasBal ? 'Active Position' : 'Empty ($0.00)'}</span>
+              </div>
+              <span class="font-bold theme-text-accent text-sm">${escapeHtml(h.formatted)}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" class="btn-glass py-1.5 text-[10px] btn-portfolio-topup" data-curr="${h.currency}">
+                + Invest More
+              </button>
+              <button type="button" class="btn-glass py-1.5 text-[10px] btn-portfolio-liquidate" data-curr="${h.currency}" ${!hasBal ? 'disabled style="opacity:0.45;"' : ''}>
+                Liquidate to NGN
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.btn-portfolio-topup').forEach(btn => {
+        btn.addEventListener('click', () => {
+          navigateToPage('home');
+          sendChatMessage(`Protect my savings from inflation with 50,000 NGN in ${btn.dataset.curr}`);
+        });
+      });
+
+      container.querySelectorAll('.btn-portfolio-liquidate').forEach(btn => {
+        btn.addEventListener('click', () => {
+          navigateToPage('home');
+          sendChatMessage(`Convert 10 ${btn.dataset.curr} back to NGN`);
+        });
+      });
+    }
 
     document.querySelectorAll('.btn-invest-basket').forEach(card => {
       card.addEventListener('click', () => {
         const basket = card.dataset.basket;
         navigateToPage('home');
-        if (basket === 'inflation') {
+        if (basket === 'tech') {
+          sendChatMessage('I want to invest $50 in the US Tech Index basket');
+        } else if (basket === 'inflation') {
           sendChatMessage('Protect my savings from inflation with 100,000 NGN in USDC');
-        } else if (basket === 'tech') {
-          sendChatMessage('I want to invest in crypto or US stocks but I am new. Where do I start?');
         } else {
-          sendChatMessage('I want to invest in crypto but I am new. Where do I start?');
+          sendChatMessage('I want to invest in crypto but I am new');
         }
       });
     });
 
-    function renderPortfolioPositions() {
-      const box = document.getElementById('portfolio-positions-list');
-      if (!box) return;
-
-      const investedAssets = (latestBalances || []).filter(b => b.currency !== 'NGN' && BigInt(b.balanceMinor || '0') > 0n);
-
-      if (investedAssets.length === 0) {
-        box.innerHTML = `
-          <div class="theme-card-alt p-4 rounded-xl border text-center space-y-2.5">
-            <div class="font-bold text-xs">No active reserve or asset positions yet</div>
-            <p class="text-[11px] theme-muted font-sans">Start by allocating NGN into a simulated Digital USD (USDC) Reserve via your AI Guide.</p>
-            <button id="btn-portfolio-start" class="btn-glass-primary px-4 py-2 text-xs">Start with ₦100k → USDC</button>
-          </div>
-        `;
-        document.getElementById('btn-portfolio-start').addEventListener('click', () => {
-          navigateToPage('home');
-          sendChatMessage('Protect my savings from inflation with 100,000 NGN in USDC');
-        });
-        return;
-      }
-
-      box.innerHTML = investedAssets.map(pos => `
-        <div class="theme-card-alt p-3.5 rounded-xl border space-y-2.5">
-          <div class="flex justify-between items-center">
-            <div>
-              <span class="font-bold text-sm block">${pos.currency} Position</span>
-              <span class="text-[10px] theme-muted">Simulated Reserve &bull; Liquid Anytime</span>
-            </div>
-            <div class="text-right">
-              <span class="font-bold theme-accent text-sm block">${pos.formatted}</span>
-              <span class="text-[9px] theme-muted">Balance in Postgres</span>
-            </div>
-          </div>
-          <div class="flex gap-2">
-            <button class="btn-pos-more btn-glass-primary flex-1 py-2 text-[11px]" data-curr="${pos.currency}">+ Invest More</button>
-            <button class="btn-pos-liquidate btn-glass flex-1 py-2 text-[11px]" data-curr="${pos.currency}">Cash Out / Liquidate</button>
-          </div>
-        </div>
-      `).join('');
-
-      box.querySelectorAll('.btn-pos-more').forEach(b => b.addEventListener('click', () => {
-        navigateToPage('home');
-        sendChatMessage('Protect my savings from inflation with 50,000 NGN in USDC');
-      }));
-
-      box.querySelectorAll('.btn-pos-liquidate').forEach(b => b.addEventListener('click', () => {
-        navigateToPage('home');
-        sendChatMessage('Swap 10 USDC back to NGN or explain withdrawal options');
-      }));
-    }
-
-    // Smart Contract Static Risk Reader (Deterministic Preview)
-    const CONTRACT_PRESETS = {
-      safe: {
-        address: '0xA238Dd80C259a72e81d7e4664a9801593F98d1c5',
-        source: `// SPDX-License-Identifier: MIT\ncontract AuditedLendingPool {\n  address public immutable governanceTimelock;\n  bool public nonReentrant = true;\n  function deposit(uint256 amount) external {}\n  function withdraw(uint256 amount) external {}\n}`
-      },
-      risky: {
-        address: '0x0000DEAD000000000000000000000000000BAD01',
-        source: `contract RiskyVault {\n  address public owner;\n  function mint(address to, uint256 amt) external onlyOwner {}\n  function pause() external onlyOwner {}\n  function blacklist(address user) external onlyOwner {}\n  function setFeePercent(uint256 fee) external onlyOwner { /* fee=99% possible */ }\n  fallback() external { delegatecall(...); }\n}`
-      }
-    };
-
-    document.querySelectorAll('.btn-load-contract').forEach(btn => {
+    // DeFi Contract Risk Scanner (Simulated Deterministic Preview)
+    document.querySelectorAll('.btn-contract-preset').forEach(btn => {
       btn.addEventListener('click', () => {
-        const preset = CONTRACT_PRESETS[btn.dataset.preset] || CONTRACT_PRESETS.risky;
-        document.getElementById('scanner-address').value = preset.address;
-        document.getElementById('scanner-source').value = preset.source;
-        runContractRiskScan();
+        const input = document.getElementById('defi-contract-input');
+        if (!input) return;
+        input.value = btn.dataset.preset === 'aave'
+          ? '0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2'
+          : '0xDEADBEEF0000000000000000000000000000CAFE';
       });
     });
 
-    function runContractRiskScan() {
-      const addr = document.getElementById('scanner-address').value.trim();
-      const src = document.getElementById('scanner-source').value;
-      const chain = document.getElementById('scanner-chain').value;
-      const out = document.getElementById('scanner-results');
-      if (!addr && !src.trim()) return;
-
-      const findings = [];
-      const lower = src.toLowerCase();
-      if (lower.includes('delegatecall') || lower.includes('upgradeto')) findings.push({ sev: 'HIGH', title: 'Upgradeable Proxy / Delegatecall', desc: 'Implementation logic can be replaced after deposit unless locked behind a strict timelock.' });
-      if (lower.includes('mint(') && lower.includes('onlyowner')) findings.push({ sev: 'CRITICAL', title: 'Unlimited Owner Mint Privilege', desc: 'A single admin key can mint arbitrary supply and dilute holders.' });
-      if (lower.includes('blacklist') || lower.includes('pause(')) findings.push({ sev: 'HIGH', title: 'Admin Freeze / Blacklist Hook', desc: 'Owner can freeze or block specific addresses from withdrawing.' });
-      if (lower.includes('setfee') || lower.includes('tax')) findings.push({ sev: 'HIGH', title: 'Mutable Transfer Tax / Fee Trap', desc: 'Admin may raise sell tax near 100% (honeypot pattern).' });
-      if (!lower.includes('timelock') && !lower.includes('multisig') && src.trim()) findings.push({ sev: 'MEDIUM', title: 'No Visible Timelock / Multisig Guard', desc: 'Admin actions appear immediate without a public delay window.' });
-
-      if (findings.length === 0) {
-        findings.push({ sev: 'LOW', title: 'No Common Admin Trap Signatures Found', desc: 'Basic static scan found clean deposit/withdraw patterns. Always verify audits on-chain.' });
-      }
+    document.getElementById('btn-run-contract-scan')?.addEventListener('click', () => {
+      const addr = (document.getElementById('defi-contract-input')?.value || '').trim();
+      const chain = document.getElementById('defi-chain-select')?.value || 'ethereum';
+      const out = document.getElementById('contract-scan-output');
+      if (!out) return;
 
       out.classList.remove('hidden');
-      out.innerHTML = `
-        <div class="flex justify-between items-center text-[10px]">
-          <span class="font-bold">Chain: ${escapeHtml(chain)}</span>
-          <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-500 font-bold">STATIC PREVIEW</span>
-        </div>
-        ${findings.map(f => {
-          const color = f.sev === 'CRITICAL' || f.sev === 'HIGH' ? 'text-rose-500 border-rose-500/35 bg-rose-500/10' : f.sev === 'MEDIUM' ? 'text-amber-500 border-amber-500/35 bg-amber-500/10' : 'text-emerald-500 border-emerald-500/35 bg-emerald-500/10';
-          return `<div class="p-2.5 rounded-xl border ${color} space-y-0.5"><div class="font-bold text-[11px]">[${f.sev}] ${f.title}</div><div class="text-[10px] opacity-90 font-sans">${f.desc}</div></div>`;
-        }).join('')}
-      `;
-    }
-    document.getElementById('btn-scan-contract').addEventListener('click', runContractRiskScan);
+      const isRiskySample = addr.toUpperCase().includes('DEAD') || addr.toUpperCase().includes('CAFE');
 
-    // Vault Page (Dark Armored Hardware Enclave + Simulated Card Preview)
-    function updateVaultSecurityInfo() {
-      const el = document.getElementById('vault-device-id');
-      if (!el || !currentUser) return;
-      const entry = deviceKeyStore.get(currentUser.id);
-      el.innerText = entry ? `Registered ID: ${entry.deviceKeyId}` : 'Registering passkey...';
-    }
+      if (isRiskySample) {
+        out.innerHTML = `
+          <div class="flex justify-between items-center border-b border-slate-700 pb-2">
+            <span class="font-bold text-rose-400">RISK LEVEL: HIGH (SIMULATED SCAN)</span>
+            <span class="text-[9px] text-slate-400">${escapeHtml(chain)}</span>
+          </div>
+          <ul class="space-y-1 text-[11px] text-rose-300 list-disc pl-4 font-sans">
+            <li><strong>Mutable Proxy Detected:</strong> Owner can swap implementation logic without a timelock.</li>
+            <li><strong>Privileged Mint / Fee Hook:</strong> Contract ABI exposes unrestricted <code class="text-orange-300">setFeeBps()</code> and <code class="text-orange-300">mint()</code>.</li>
+            <li><strong>Sell Restriction Risk:</strong> Blacklist modifier present inside transfer hook.</li>
+          </ul>
+          <p class="text-[10px] text-slate-400 pt-1">Recommendation: Do NOT deposit funds without verified multisig governance + timelock.</p>
+        `;
+      } else {
+        out.innerHTML = `
+          <div class="flex justify-between items-center border-b border-slate-700 pb-2">
+            <span class="font-bold text-emerald-400">LOW ADMIN RISK (SIMULATED SCAN)</span>
+            <span class="text-[9px] text-slate-400">${escapeHtml(chain)}</span>
+          </div>
+          <ul class="space-y-1 text-[11px] text-slate-300 list-disc pl-4 font-sans">
+            <li><strong>Source Verified:</strong> Standard audited lending pool interface checked.</li>
+            <li><strong>Timelock Governance:</strong> Parameter upgrades gated by 48h governance delay.</li>
+            <li><strong>Remaining Risks:</strong> Smart-contract bug risk, oracle manipulation, and stablecoin de-peg still apply.</li>
+          </ul>
+        `;
+      }
+    });
 
+    // =========================================================================
+    // SECURE VAULT PAGE (Dark Obsidian & Orange)
+    // =========================================================================
     async function renderVaultPage() {
-      updateVaultSecurityInfo();
-      const controls = document.getElementById('vault-cards-controls');
-      if (!controls) return;
+      const secPanel = document.getElementById('vault-security-panel');
+      const cardsArea = document.getElementById('vault-cards-area');
+      const badge = document.getElementById('vault-card-mode-badge');
+      if (!secPanel || !cardsArea || !currentUser) return;
+
+      const keyEntry = deviceKeyStore.get(currentUser.id);
+      const keyLabel = keyEntry ? keyEntry.deviceKeyId : 'Pending Browser Key';
+      const failedAttempts = Number(currentUser.failedPinAttempts || 0);
+
+      secPanel.innerHTML = `
+        <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+          <span class="font-bold text-white">Security Controls</span>
+          <span class="text-[9px] text-emerald-400 font-bold">ACTIVE</span>
+        </div>
+        <div class="vault-tile p-3 rounded-xl flex justify-between items-center">
+          <div>
+            <span class="font-bold text-white block">Browser Passkey (P-256)</span>
+            <span class="text-[10px] text-slate-400">${escapeHtml(keyLabel)}</span>
+          </div>
+          <span class="text-[9px] vault-orange-pill px-2 py-0.5 rounded font-bold">BOUND</span>
+        </div>
+        <div class="vault-tile p-3 rounded-xl flex justify-between items-center">
+          <div>
+            <span class="font-bold text-white block">PIN Attempt Lockout</span>
+            <span class="text-[10px] text-slate-400">Locks for 5m after 5 wrong PINs (saved in DB)</span>
+          </div>
+          <span class="text-[10px] font-bold text-orange-400">${failedAttempts} / 5</span>
+        </div>
+      `;
 
       if (!appFeatureFlags.enableLabs) {
-        document.getElementById('vault-card-status').innerText = 'PREVIEW ONLY';
-        controls.innerHTML = `
-          <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-[11px] text-slate-300 font-sans leading-relaxed">
-            <strong class="text-orange-400">Simulated Vault Mode:</strong> Card creation is frozen by <code class="font-mono">ENABLE_LABS=false</code> until a licensed card issuer is connected. Your real security keys &amp; Spending Tickets live right here.
+        if (badge) badge.innerText = 'SIMULATED PREVIEW (LABS OFF)';
+        cardsArea.innerHTML = `
+          <div class="flex justify-between items-center">
+            <span class="font-bold text-white">Virtual Cards &amp; Spending Tickets</span>
+            <span class="text-[9px] vault-orange-pill px-2 py-0.5 rounded font-bold">TEST MODE</span>
           </div>
+          <p class="text-[11px] text-slate-300 font-sans leading-relaxed">
+            Simulated card issuing routes stay paused behind <code>ENABLE_LABS=false</code> until licensed partner issuing is ready. Next up inside this Vault: <strong>Spending Tickets (Task 7)</strong> so you can delegate capped allowances without sharing a card or login.
+          </p>
+          <button id="btn-vault-open-enclave" class="w-full py-2.5 rounded-full bg-[#FF6B00]/15 border border-[#FF6B00]/50 text-orange-300 font-bold text-xs hover:bg-[#FF6B00]/25 transition">
+            View Audit &amp; Activity Logs &rarr;
+          </button>
         `;
+        document.getElementById('btn-vault-open-enclave')?.addEventListener('click', () => navigateToPage('ledger'));
         return;
       }
 
+      if (badge) badge.innerText = 'SIMULATED LABS ACTIVE';
       try {
         const res = await fetch(`${API_URL}/cards?userId=${currentUser.id}`);
         const data = await res.json();
-        const burner = (data.cards || []).find(c => c.cardType === 'ONE_TIME_BURNER');
-        if (burner) {
-          document.getElementById('vault-card-pan').innerText = burner.panMasked || `•••• •••• •••• ${burner.last4}`;
-          document.getElementById('vault-card-status').innerText = burner.status;
-        }
-        controls.innerHTML = `
-          <button id="btn-vault-issue-burner" class="w-full py-3 rounded-full bg-orange-500 hover:bg-orange-400 text-slate-950 font-bold text-xs transition">
-            ⚡ Issue Simulated Single-Use Vault Card ($100)
+        const cards = data.cards || [];
+        const burner = cards.find(c => c.cardType === 'ONE_TIME_BURNER');
+
+        cardsArea.innerHTML = `
+          <div class="flex justify-between items-center">
+            <span class="font-bold text-white">1-Time Burner Card (Simulated)</span>
+            <span class="text-[9px] vault-orange-pill px-2 py-0.5 rounded font-bold">${burner ? burner.status : 'READY'}</span>
+          </div>
+          <p class="text-[11px] text-slate-400 font-sans">Single-use test card that burns on first simulated authorization.</p>
+          <button id="btn-vault-mint-burner" class="w-full py-2.5 rounded-full bg-[#FF6B00] hover:bg-[#EA580C] text-white font-bold text-xs transition">
+            ⚡ Issue Simulated Burner Card ($100 Cap)
           </button>
         `;
-        document.getElementById('btn-vault-issue-burner').addEventListener('click', async () => {
+        document.getElementById('btn-vault-mint-burner')?.addEventListener('click', async () => {
           await fetch(`${API_URL}/cards/create`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ userId: currentUser.id, cardType: 'ONE_TIME_BURNER', linkedCurrency: 'USD', spendLimitMinor: '10000' })
+            body: JSON.stringify({ userId: currentUser.id, cardType: 'ONE_TIME_BURNER', currency: 'USD', spendLimitMinor: '10000' })
           });
           renderVaultPage();
         });
-      } catch {}
+      } catch {
+        cardsArea.innerHTML = `<div class="text-rose-400">Simulated card module unavailable.</div>`;
+      }
     }
 
-    // Activity & Audit Page
-    document.querySelectorAll('.tab-ledger-btn').forEach(btn => btn.addEventListener('click', () => {
-      activeLedgerTab = btn.dataset.tab;
-      renderLedgerOrTrustTab(activeLedgerTab);
-    }));
+    // =========================================================================
+    // ACTIVITY & TRUST PAGE (History, Payees, Audit, Learn, Labs Tax)
+    // =========================================================================
+    document.querySelectorAll('.tab-ledger-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeLedgerTab = btn.dataset.tab;
+        renderLedgerOrTrustTab(activeLedgerTab);
+      });
+    });
 
     async function renderLedgerOrTrustTab(tab) {
       document.querySelectorAll('.tab-ledger-btn').forEach(b => {
-        if (b.dataset.tab === tab) { b.classList.add('theme-card', 'shadow-xs'); b.classList.remove('theme-muted'); }
-        else { b.classList.remove('theme-card', 'shadow-xs'); b.classList.add('theme-muted'); }
+        if (b.dataset.tab === tab) {
+          b.className = 'tab-ledger-btn flex-1 py-1.5 rounded-lg theme-card border font-bold theme-text-accent whitespace-nowrap shadow-xs';
+        } else {
+          b.className = 'tab-ledger-btn flex-1 py-1.5 rounded-lg theme-text-muted font-bold whitespace-nowrap';
+        }
       });
 
       const area = document.getElementById('ledger-content-area');
-      if (!area) return;
+      if (!area || !currentUser) return;
 
       if (tab === 'journal') {
-        area.innerHTML = `<div class="text-xs theme-muted py-6 text-center">Loading transactions...</div>`;
+        area.innerHTML = `<div class="text-xs theme-text-muted py-6 text-center">Loading transaction history...</div>`;
         try {
           const res = await fetch(`${API_URL}/transactions?userId=${currentUser.id}`);
           const data = await res.json();
-          const txList = data.transactions || [];
-          if (txList.length === 0) {
-            area.innerHTML = `<div class="theme-card border rounded-2xl p-6 text-center theme-muted">No transactions recorded yet.</div>`;
+          const txs = data.transactions || [];
+          if (txs.length === 0) {
+            area.innerHTML = `<div class="theme-card border rounded-xl p-6 text-center theme-text-muted">No transactions recorded yet.</div>`;
             return;
           }
           area.innerHTML = `
-            <div class="theme-card border-2 rounded-2xl p-4 divide-y" style="border-color: var(--border-main)">
-              ${txList.map(tx => `
-                <div class="py-2.5 space-y-1">
+            <div class="theme-card border-2 rounded-2xl p-4 divide-y divide-current/10 space-y-2">
+              <div class="flex justify-between items-center pb-2 text-[10px] theme-text-accent font-bold">
+                <span>RECENT TRANSACTIONS</span>
+                <span>DOUBLE-ENTRY BALANCED</span>
+              </div>
+              ${txs.map(tx => `
+                <div class="py-2.5 text-xs space-y-1">
                   <div class="flex justify-between items-center gap-2">
-                    <span class="font-bold text-xs truncate">${escapeHtml(tx.description)}</span>
-                    <span class="text-[9px] theme-accent-badge px-2 py-0.5 rounded-full font-bold flex-shrink-0">${escapeHtml(tx.reference)}</span>
+                    <span class="font-serif font-bold theme-text-main truncate">${escapeHtml(tx.description)}</span>
+                    <span class="text-[9px] theme-badge-accent border px-2 py-0.5 rounded-full flex-shrink-0">${escapeHtml(tx.reference)}</span>
                   </div>
-                  <div class="text-[10px] theme-muted flex justify-between">
+                  <div class="text-[10px] theme-text-muted flex justify-between">
                     <span>${new Date(tx.createdAt).toLocaleTimeString()}</span>
                     <span>${tx.entries.length} balanced entries</span>
                   </div>
@@ -1836,105 +2059,176 @@
             </div>
           `;
         } catch {
-          area.innerHTML = `<div class="text-xs text-rose-500 py-3">Could not load activity.</div>`;
+          area.innerHTML = `<div class="text-xs text-rose-500 py-3">Failed to load history.</div>`;
         }
         return;
       }
 
       if (tab === 'pay') {
-        const res = await fetch(`${API_URL}/payees?userId=${currentUser.id}`);
-        const data = await res.json();
-        const payees = data.payees || [];
-        area.innerHTML = `
-          <div class="space-y-3">
-            <div class="theme-card border-2 rounded-2xl p-4 space-y-2">
-              <span class="font-bold text-xs block">Add Trusted Payee (24h Cooling-Off Guard)</span>
-              <input id="input-payee-name" type="text" placeholder="Full Name..." class="theme-input w-full p-2 text-xs rounded-xl border">
-              <div class="flex gap-2">
-                <input id="input-payee-acc" type="text" placeholder="Account Number..." class="theme-input flex-1 p-2 text-xs rounded-xl border">
-                <input id="input-payee-bank" type="text" placeholder="Bank..." class="theme-input flex-1 p-2 text-xs rounded-xl border">
-              </div>
-              <button id="btn-add-payee" class="btn-glass-primary w-full py-2 text-xs">Screen &amp; Save Payee</button>
-              <div id="payee-add-error" class="text-rose-500 text-[10px] hidden"></div>
-            </div>
-            ${payees.map(p => `
-              <div class="theme-card p-3 border rounded-xl">
-                <div class="flex justify-between items-center">
-                  <span class="font-bold text-xs">${escapeHtml(p.recipientName)}</span>
-                  <span class="text-[9px] bg-amber-500/15 text-amber-500 border border-amber-500/30 px-2 py-0.5 rounded font-bold">24h COOLING-OFF</span>
+        try {
+          const res = await fetch(`${API_URL}/payees?userId=${currentUser.id}`);
+          const data = await res.json();
+          const payees = data.payees || [];
+          area.innerHTML = `
+            <div class="space-y-3">
+              <div class="theme-card p-3.5 border-2 rounded-2xl space-y-2">
+                <span class="font-serif font-bold theme-text-main text-xs block">Add Trusted Payee (24h Safety Hold)</span>
+                <input id="input-payee-name" type="text" placeholder="Full Name..." class="theme-input w-full p-2 text-xs rounded-lg border">
+                <div class="flex gap-2">
+                  <input id="input-payee-acc" type="text" placeholder="Account Number..." class="theme-input flex-1 p-2 text-xs rounded-lg border">
+                  <input id="input-payee-bank" type="text" placeholder="Bank Name..." class="theme-input flex-1 p-2 text-xs rounded-lg border">
                 </div>
-                <div class="text-[10px] theme-muted mt-0.5">${escapeHtml(p.bankOrVaspName)} &bull; ${escapeHtml(p.accountOrAddress)}</div>
+                <button id="btn-add-payee" class="btn-glass-primary w-full py-2 text-xs">Check &amp; Save Payee</button>
+                <div id="payee-add-error" class="text-rose-500 text-[10px] hidden"></div>
               </div>
-            `).join('')}
-          </div>
-        `;
-        document.getElementById('btn-add-payee').addEventListener('click', async () => {
-          const name = document.getElementById('input-payee-name').value.trim();
-          const acc = document.getElementById('input-payee-acc').value.trim();
-          const bank = document.getElementById('input-payee-bank').value.trim();
-          const errDiv = document.getElementById('payee-add-error');
-          errDiv.classList.add('hidden');
-          if (!name || !acc) { errDiv.textContent = 'Enter recipient name and account.'; errDiv.classList.remove('hidden'); return; }
-          const r = await fetch(`${API_URL}/payees`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: currentUser.id, recipientName: name, accountOrAddress: acc, bankOrVaspName: bank || 'Bank', rail: 'NIP', currency: 'NGN' }) });
-          const d = await r.json();
-          if (!r.ok) { errDiv.textContent = d.error || 'Blocked'; errDiv.classList.remove('hidden'); return; }
-          renderLedgerOrTrustTab('pay');
-        });
-        return;
-      }
-
-      if (tab === 'sec') {
-        const entry = currentUser ? deviceKeyStore.get(currentUser.id) : null;
-        area.innerHTML = `
-          <div class="theme-card border-2 rounded-2xl p-4 space-y-2.5">
-            <div class="flex justify-between items-center">
-              <span class="font-bold">Browser Passkey</span>
-              <span class="theme-accent-badge text-[9px] px-2 py-0.5 rounded font-bold">${entry ? 'ECDSA P-256 ACTIVE' : 'PENDING'}</span>
+              <div class="space-y-2">
+                ${payees.length === 0 ? '<p class="theme-text-muted text-[10px] text-center py-2">No saved payees yet.</p>' : payees.map(p => `
+                  <div class="theme-card p-3 border rounded-xl">
+                    <div class="flex justify-between items-center">
+                      <span class="font-bold theme-text-main text-xs">${escapeHtml(p.recipientName)}</span>
+                      <span class="text-[9px] vault-orange-pill px-1.5 py-0.5 rounded font-bold">24h COOLING-OFF</span>
+                    </div>
+                    <div class="text-[10px] theme-text-muted mt-0.5">${escapeHtml(p.bankOrVaspName)} &bull; ${escapeHtml(p.accountOrAddress)}</div>
+                  </div>
+                `).join('')}
+              </div>
             </div>
-            <p class="text-[10px] theme-muted">Every confirmation signs a SHA-256 plan hash with your local WebCrypto key + Postgres PIN check.</p>
-            <div class="theme-card-alt p-2.5 rounded-xl border text-[10px]">
-              <strong>High-Value Step-Up:</strong> Orders &ge; ₦500,000 or $350 require extra approval. Wrong PINs lock after 5 tries across server restarts.
-            </div>
-          </div>
-        `;
+          `;
+          document.getElementById('btn-add-payee').addEventListener('click', async () => {
+            const name = document.getElementById('input-payee-name').value.trim();
+            const acc = document.getElementById('input-payee-acc').value.trim();
+            const bank = document.getElementById('input-payee-bank').value.trim();
+            const errDiv = document.getElementById('payee-add-error');
+            errDiv.classList.add('hidden');
+            if (!name || !acc) {
+              errDiv.textContent = 'Enter recipient name and account.';
+              errDiv.classList.remove('hidden');
+              return;
+            }
+            try {
+              const r = await fetch(`${API_URL}/payees`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userId: currentUser.id, recipientName: name, accountOrAddress: acc, bankOrVaspName: bank || 'Commercial Bank', rail: 'NIP', currency: 'NGN' })
+              });
+              const d = await r.json();
+              if (!r.ok) throw new Error(d.error || 'Blocked by screening');
+              renderLedgerOrTrustTab('pay');
+            } catch (e) {
+              errDiv.textContent = e.message;
+              errDiv.classList.remove('hidden');
+            }
+          });
+        } catch {
+          area.innerHTML = `<div class="text-rose-500 py-3">Error loading payees.</div>`;
+        }
         return;
       }
 
       if (tab === 'recon') {
         area.innerHTML = `
-          <div class="theme-card border-2 rounded-2xl p-4 space-y-2.5">
-            <span class="font-bold text-xs block">Postgres Ledger &amp; Reconciliation Proof</span>
-            <p class="text-[10px] theme-muted">Audits append-only double-entry sums, clearing, and suspense accounts without auto-mutating balances.</p>
-            <button id="btn-run-recon" class="btn-glass-primary w-full py-2.5 text-xs">Run Daily Audit Check</button>
-            <div id="recon-feedback" class="hidden theme-card-alt border rounded-xl p-2.5 text-[11px]"></div>
+          <div class="theme-card p-4 border-2 rounded-2xl space-y-2.5">
+            <span class="font-serif font-bold theme-text-main text-xs block">Daily Ledger Audit</span>
+            <p class="text-[10px] theme-text-muted font-sans leading-relaxed">
+              Checks that every external payment statement matches internal PostgreSQL debit/credit entries and flags open suspense holds without changing balances.
+            </p>
+            <button id="btn-run-recon" class="btn-glass-primary w-full py-2.5 text-xs">📊 Run Daily Reconciliation Check</button>
+            <div id="recon-feedback" class="theme-soft text-[11px] p-2.5 border rounded-lg hidden"></div>
           </div>
         `;
         document.getElementById('btn-run-recon').addEventListener('click', async () => {
-          const fb = document.getElementById('recon-feedback');
-          fb.classList.remove('hidden');
-          fb.innerText = 'Auditing Postgres ledger...';
-          const res = await fetch(`${API_URL}/reconciliation/run`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ providerId: 'mock-async-rail', statements: [] }) });
-          const data = await res.json();
-          const rep = data.report;
-          fb.innerHTML = `<div class="font-bold theme-accent">${rep.reconciled ? '✓ Reconciled cleanly' : '⚠️ Discrepancies flagged'}</div><div class="text-[10px] theme-muted mt-0.5">Open dead letters: ${rep.openDeadLettersCount ?? 0} &bull; Discrepancies: ${rep.discrepancies.length}</div>`;
+          const feedback = document.getElementById('recon-feedback');
+          feedback.classList.remove('hidden');
+          feedback.innerText = 'Checking balances and provider statements...';
+          try {
+            const res = await fetch(`${API_URL}/reconciliation/run`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ providerId: 'mock-async-rail', statements: [] })
+            });
+            const data = await res.json();
+            const rep = data.report;
+            feedback.innerHTML = `
+              <div class="font-bold theme-text-accent">${rep.reconciled ? '✓ All Balances Reconciled' : '⚠️ Discrepancies Flagged'}</div>
+              <div class="text-[10px] theme-text-muted mt-1">Tracked Sagas: ${rep.totalLedgerTxCount} &bull; Breaks: ${rep.discrepancies.length} &bull; Open Dead Letters: ${rep.openDeadLettersCount ?? 0}</div>
+            `;
+          } catch (e) {
+            feedback.innerText = `Error: ${e.message}`;
+          }
         });
+        return;
+      }
+
+      if (tab === 'learn') {
+        area.innerHTML = `
+          <div class="space-y-3 font-sans">
+            <div class="theme-card p-4 border-2 rounded-2xl space-y-2">
+              <div class="flex justify-between items-center">
+                <span class="font-serif font-bold text-sm theme-text-main">1. Cross-Border Transfers Without Bank Delays</span>
+                <span class="text-[9px] font-mono theme-badge-accent border px-2 py-0.5 rounded font-bold">GUIDE</span>
+              </div>
+              <p class="text-xs theme-text-muted leading-relaxed">Local currency converts into digital dollars (USDC) and settles over global rails instead of 3-day bank wires.</p>
+              <button class="btn-glass w-full py-2 text-xs font-mono" onclick="navigateToPage('transfer')">Open Send Money &rarr;</button>
+            </div>
+            <div class="theme-card p-4 border-2 rounded-2xl space-y-2">
+              <div class="flex justify-between items-center">
+                <span class="font-serif font-bold text-sm theme-text-main">2. Digital Dollars (USDC) &amp; Risks</span>
+                <span class="text-[9px] font-mono theme-badge-accent border px-2 py-0.5 rounded font-bold">GUIDE</span>
+              </div>
+              <p class="text-xs theme-text-muted leading-relaxed">USDC aims to track $1 USD, but is not a bank deposit and carries counterparty, de-peg, and liquidity risks.</p>
+              <button class="btn-glass w-full py-2 text-xs font-mono" onclick="navigateToPage('markets')">Explore Baskets &rarr;</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (tab === 'tax') {
+        area.innerHTML = `<div class="text-xs theme-text-muted py-6 text-center">Loading simulated tax report...</div>`;
+        try {
+          const res = await fetch(`${API_URL}/tax/report?userId=${currentUser.id}&taxYear=2026`);
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Tax labs disabled');
+          const rep = data.report || { netCapitalGainLossMinor: '0', totalWithholdingTaxMinor: '0', disposalsCount: 0 };
+          area.innerHTML = `
+            <div class="theme-card p-4 border-2 rounded-2xl space-y-2">
+              <div class="flex justify-between items-center">
+                <span class="font-bold theme-text-main text-xs">Simulated 2026 Tax Report</span>
+                <span class="text-[9px] vault-orange-pill px-2 py-0.5 rounded font-bold">LABS SIMULATED</span>
+              </div>
+              <div class="text-[11px] theme-text-muted">Disposals: ${rep.disposalsCount || 0} &bull; Withholding (minor): ${rep.totalWithholdingTaxMinor || 0}</div>
+            </div>
+          `;
+        } catch (err) {
+          area.innerHTML = `<div class="text-rose-500 py-3">${escapeHtml(err.message)}</div>`;
+        }
+        return;
       }
     }
 
-    // Learn Page Actions
-    document.querySelectorAll('.btn-learn-action').forEach(btn => btn.addEventListener('click', () => {
-      const a = btn.dataset.action;
-      if (a === 'transfer') navigateToPage('transfer');
-      else if (a === 'dollar') { navigateToPage('home'); sendChatMessage('Protect my savings from inflation with 200,000 NGN in USDC'); }
-      else if (a === 'stocks') navigateToPage('markets');
-    }));
+    document.getElementById('btn-submit-pro-trade')?.addEventListener('click', async () => {
+      if (!currentUser) return;
+      const symbol = document.getElementById('pro-trade-symbol')?.value || 'AAPL';
+      const quantity = Number(document.getElementById('pro-trade-qty')?.value) || 1;
+      const res = await fetch(`${API_URL}/markets/order`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: currentUser.id, symbol, quantity, side: 'BUY', assetType: 'US_STOCK' })
+      });
+      const data = await res.json();
+      if (res.ok) await refreshBalances();
+      else alert(data.error || 'Order failed');
+    });
+
+    // AI Info Drawer
+    const drawerAiSettings = document.getElementById('drawer-ai-settings');
+    document.getElementById('btn-open-ai-settings')?.addEventListener('click', () => drawerAiSettings.classList.remove('hidden'));
+    document.getElementById('btn-close-ai-settings')?.addEventListener('click', () => drawerAiSettings.classList.add('hidden'));
 
     window.addEventListener('DOMContentLoaded', async () => {
-      const savedTheme = localStorage.getItem('trainsact_theme') || 'light';
-      applyTheme(savedTheme);
       await loadFeatureFlags();
       await loadMockUser('folake');
-      document.getElementById('select-mock-user').addEventListener('change', (e) => loadMockUser(e.target.value));
+      document.getElementById('select-mock-user')?.addEventListener('change', (e) => loadMockUser(e.target.value));
       navigateToPage('home');
     });
   </script>
