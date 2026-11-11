@@ -61,10 +61,14 @@ describe('Dark & Orange Mode + Simplified UI & Vault Overhaul', () => {
     assert.ok(html.includes('id="btn-invest-tab-defi"'));
     assert.ok(html.includes('id="btn-run-contract-scan"'));
 
-    // Vault ATM card periodic glass sweep + light-mode-responsive security panels
+    // Vault ATM card: golden glow + periodic sweep + banknote light mode (portrait watermark + tactile dot bumps) + dark obsidian mode
     assert.ok(html.includes('id="vault-atm-card"'));
     assert.ok(html.includes('vaultPeriodicGlassSweep'));
-    assert.ok(html.includes('vaultAmbientGlow'));
+    assert.ok(html.includes('vaultGoldenGlow'));
+    assert.ok(html.includes('html[data-theme="paper"] .vault-atm-card'));
+    assert.ok(html.includes('html[data-theme="obsidian"] .vault-atm-card'));
+    assert.ok(html.includes('vault-portrait-watermark'));
+    assert.ok(html.includes('vault-dot-bumps'));
     assert.ok(html.includes('id="vault-security-panel" class="theme-card'));
     assert.ok(html.includes('z-index: 15;'));
 
