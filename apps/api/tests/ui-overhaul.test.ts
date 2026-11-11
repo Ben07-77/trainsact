@@ -61,12 +61,15 @@ describe('Dark & Orange Mode + Simplified UI & Vault Overhaul', () => {
     assert.ok(html.includes('id="btn-invest-tab-defi"'));
     assert.ok(html.includes('id="btn-run-contract-scan"'));
 
-    // Vault ATM card: golden glow + periodic sweep + banknote light mode (portrait watermark + tactile dot bumps) + dark obsidian mode
+    // Vault ATM card: real ID-1 aspect ratio (1.586:1), golden glow + periodic sweep, banknote light mode + dark-orange obsidian mode
     assert.ok(html.includes('id="vault-atm-card"'));
+    assert.ok(html.includes('aspect-ratio: 1.586 / 1;'));
     assert.ok(html.includes('vaultPeriodicGlassSweep'));
     assert.ok(html.includes('vaultGoldenGlow'));
     assert.ok(html.includes('html[data-theme="paper"] .vault-atm-card'));
     assert.ok(html.includes('html[data-theme="obsidian"] .vault-atm-card'));
+    assert.ok(html.includes('html[data-theme="obsidian"] .vault-card-title { color: #FF7A1A; }'));
+    assert.ok(html.includes('html[data-theme="obsidian"] .vault-card-accent { color: #FB923C; }'));
     assert.ok(html.includes('vault-portrait-watermark'));
     assert.ok(html.includes('vault-dot-bumps'));
     assert.ok(html.includes('vault-money-thread'));
