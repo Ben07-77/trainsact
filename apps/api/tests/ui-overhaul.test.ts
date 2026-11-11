@@ -47,6 +47,10 @@ describe('Dark & Orange Mode + Simplified UI & Vault Overhaul', () => {
     assert.ok(html.includes('id="nav-tab-markets"'));
     assert.ok(html.includes('id="nav-tab-vault"'));
     assert.ok(html.includes('id="nav-tab-ledger"'));
+    assert.ok(html.includes('class="nav-icon-wrap"'));
+    assert.ok(html.includes('class="nav-icon-svg"'));
+    assert.ok(!html.includes('<span class="text-base leading-none">🏠</span>'));
+    assert.ok(!html.includes('<span class="text-base leading-none">🔒</span>'));
 
     // Confusing legacy jargon & dead hardware SIM tab removed from primary nav
     assert.ok(!html.includes('SIGHT SAGA V2.0'));
