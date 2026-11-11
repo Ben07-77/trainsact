@@ -70,8 +70,10 @@ describe('Dark & Orange Mode + Simplified UI & Vault Overhaul', () => {
     assert.ok(html.includes('html[data-theme="obsidian"] .vault-atm-card'));
     assert.ok(html.includes('html[data-theme="obsidian"] .vault-card-title { color: #FF7A1A; }'));
     assert.ok(html.includes('html[data-theme="obsidian"] .vault-card-accent { color: #FB923C; }'));
-    assert.ok(html.includes('vault-portrait-watermark'));
-    assert.ok(html.includes('vault-dot-bumps'));
+    assert.ok(html.includes('html[data-theme="obsidian"] .vault-dot-bumps'));
+    assert.ok(html.includes('repeating-linear-gradient(30deg, rgba(255, 122, 26, 0.055)'));
+    assert.ok(html.includes('class="vault-portrait-watermark'));
+    assert.ok(html.includes('class="vault-dot-bumps'));
     assert.ok(html.includes('vault-money-thread'));
     assert.ok(html.includes('vault-treasury-seal'));
     assert.ok(html.includes('vault-letterpress-serial'));
