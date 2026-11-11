@@ -214,27 +214,24 @@
       transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease;
     }
 
-    /* Security Thread Ribbon woven visibly ON TOP of the banknote inner card, staying cleanly inside the right padding gutter */
+    /* Security Thread Ribbon anchored ON TOP of the banknote inner panel edge cleanly */
     .security-thread {
       position: absolute;
-      right: 21px;
+      right: 6px;
       top: 0;
       bottom: 0;
-      width: 6px;
+      width: 5px;
       background: linear-gradient(
         180deg,
-        rgba(30, 215, 96, 0.32) 0%,
-        rgba(37, 99, 235, 0.48) 25%,
-        rgba(56, 189, 248, 0.45) 50%,
-        rgba(37, 99, 235, 0.48) 75%,
-        rgba(30, 215, 96, 0.32) 100%
+        rgba(37, 99, 235, 0.25) 0%,
+        rgba(16, 185, 129, 0.48) 35%,
+        rgba(59, 130, 246, 0.55) 65%,
+        rgba(16, 185, 129, 0.3) 100%
       );
       border-left: 1px dashed rgba(37, 99, 235, 0.65);
-      border-right: 1px dashed rgba(35, 115, 58, 0.55);
-      box-shadow: 0 0 8px rgba(37, 99, 235, 0.22);
+      border-right: 1px dashed rgba(16, 185, 129, 0.65);
       pointer-events: none;
       z-index: 15;
-      opacity: 0.92;
     }
 
     .banknote-card::before {
@@ -384,70 +381,56 @@
     .btn-glass-primary:hover { transform: translateY(-1.5px); filter: brightness(1.08); }
     .btn-glass-primary:active { transform: translateY(1px); }
 
-    /* Permanent Dark Obsidian Vault Styling (Always Dark & Ember Orange inside Vault) */
-    .vault-surface {
-      background: linear-gradient(145deg, #090C12 0%, #121722 60%, #1A120D 100%);
-      border: 1px solid rgba(255, 107, 0, 0.35);
-      color: #F8FAFC;
-      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    }
-
-    /* Premium Vault Card with Soft Obsidian-Ember Ambient Glow & Glass Sheen Sweep */
-    .vault-card-glass {
+    /* Permanent Dark Obsidian Vault ATM Card with Periodic 4s Glass Gleam + Ambient Rim Glow */
+    .vault-atm-card {
       position: relative;
       background:
-        radial-gradient(circle at 88% 14%, rgba(255, 107, 0, 0.22) 0%, transparent 48%),
-        radial-gradient(circle at 12% 88%, rgba(251, 146, 60, 0.14) 0%, transparent 45%),
-        linear-gradient(135deg, rgba(22, 27, 38, 0.97) 0%, rgba(11, 14, 21, 0.99) 52%, rgba(28, 17, 11, 0.97) 100%);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid rgba(255, 138, 51, 0.44);
-      border-radius: 22px;
+        radial-gradient(circle at 85% 15%, rgba(255, 107, 0, 0.22) 0%, transparent 45%),
+        radial-gradient(circle at 12% 90%, rgba(251, 146, 60, 0.12) 0%, transparent 40%),
+        linear-gradient(135deg, #07090D 0%, #121722 46%, #1C130C 78%, #090C12 100%);
+      border: 1px solid rgba(255, 122, 26, 0.45);
       color: #F8FAFC;
       overflow: hidden;
-      box-shadow:
-        0 20px 44px -10px rgba(0, 0, 0, 0.78),
-        0 0 28px -6px rgba(255, 107, 0, 0.34),
-        inset 0 1px 1px rgba(255, 255, 255, 0.24),
-        inset 0 -1px 1px rgba(255, 107, 0, 0.14);
-      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+      animation: vaultAmbientGlow 4s ease-in-out infinite;
     }
-    .vault-card-glass::before {
+    .vault-atm-card::before {
       content: '';
       position: absolute;
-      top: -60%;
-      left: -80%;
+      top: -65%;
+      left: -85%;
       width: 240%;
-      height: 220%;
+      height: 230%;
       background: linear-gradient(
-        75deg,
-        transparent 34%,
-        rgba(255, 255, 255, 0) 42%,
-        rgba(255, 255, 255, 0.22) 50%,
-        rgba(255, 145, 77, 0.16) 56%,
-        transparent 66%
+        72deg,
+        transparent 38%,
+        rgba(255, 255, 255, 0.0) 45%,
+        rgba(255, 255, 255, 0.34) 50%,
+        rgba(255, 180, 110, 0.16) 54%,
+        transparent 62%
       );
-      transform: rotate(22deg) translateX(-100%);
-      transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
       pointer-events: none;
-      z-index: 10;
+      z-index: 15;
+      animation: vaultPeriodicGlassSweep 4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
     }
-    .vault-card-glass:hover::before {
-      transform: rotate(22deg) translateX(100%);
+    @keyframes vaultPeriodicGlassSweep {
+      0%, 50% { transform: rotate(24deg) translateX(-115%); opacity: 0; }
+      55% { opacity: 1; }
+      85% { transform: rotate(24deg) translateX(115%); opacity: 0.95; }
+      100% { transform: rotate(24deg) translateX(115%); opacity: 0; }
     }
-    .vault-card-glass:hover {
-      transform: translateY(-3px) scale(1.01);
-      border-color: rgba(255, 145, 77, 0.72);
-      box-shadow:
-        0 26px 52px -10px rgba(0, 0, 0, 0.85),
-        0 0 40px -4px rgba(255, 107, 0, 0.48),
-        inset 0 1px 1.5px rgba(255, 255, 255, 0.32),
-        inset 0 0 24px rgba(255, 107, 0, 0.14);
-    }
-    .vault-tile {
-      background: rgba(15, 20, 29, 0.9);
-      border: 1px solid #283346;
-      color: #E2E8F0;
+    @keyframes vaultAmbientGlow {
+      0%, 100% {
+        box-shadow:
+          0 16px 36px rgba(0, 0, 0, 0.42),
+          0 0 18px rgba(255, 107, 0, 0.18),
+          inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      }
+      70% {
+        box-shadow:
+          0 20px 44px rgba(0, 0, 0, 0.52),
+          0 0 32px rgba(255, 107, 0, 0.38),
+          inset 0 1px 0 rgba(255, 210, 170, 0.32);
+      }
     }
     .vault-orange-pill {
       background: rgba(255, 107, 0, 0.16);
@@ -493,7 +476,7 @@
             tr<span class="theme-text-accent italic">AI</span>nsact
           </h1>
           <p class="text-[9px] font-mono uppercase tracking-wider theme-text-muted mt-0.5 truncate">
-            Global Wallet &bull; AI Guide
+            Multi-Currency Wallet &bull; AI Guide
           </p>
         </div>
       </div>
@@ -561,13 +544,12 @@
 
         <!-- Signature Balance Card -->
         <div class="banknote-card p-4 guilloche-bg">
-          <div class="security-thread"></div>
-
           <div class="microprint-border pb-1.5 pr-4">
             ★ TRAINSACT WALLET ★ PROTECTED DOUBLE-ENTRY ★ GLOBAL PAYMENTS ★ ZERO SEED PHRASES ★
           </div>
 
-          <div style="background: var(--card-inner-bg); border-color: var(--card-box-border);" class="p-3.5 rounded-xl border relative z-10 backdrop-blur-xs">
+          <div style="background: var(--card-inner-bg); border-color: var(--card-box-border);" class="p-3.5 rounded-xl border relative z-10 backdrop-blur-xs overflow-hidden">
+            <div class="security-thread"></div>
             <!-- Top Row -->
             <div style="border-color: var(--card-box-border);" class="flex justify-between items-center pb-2 border-b text-[10px] font-mono">
               <div class="flex items-center space-x-2">
@@ -656,7 +638,7 @@
           </div>
 
           <!-- Quick Action Buttons -->
-          <div class="grid grid-cols-4 gap-2 mt-3 relative z-[18]">
+          <div class="grid grid-cols-4 gap-2 mt-3 relative z-10">
             <button id="btn-quick-deposit" class="btn-glass-primary py-2 text-[11px] font-mono">+ Deposit</button>
             <button id="btn-quick-send" class="btn-glass py-2 text-[11px] font-mono">&rarr; Send</button>
             <button id="btn-open-market-panel" class="btn-glass py-2 text-[11px] font-mono">📈 Invest</button>
@@ -899,7 +881,7 @@
         </div>
 
         <!-- TAB 3: DEFI CONNECTOR & SMART CONTRACT RISK ANALYZER -->
-        <div id="section-defi-scanner" class="vault-surface rounded-2xl p-4 space-y-3.5 hidden font-mono text-xs">
+        <div id="section-defi-scanner" class="vault-atm-card rounded-2xl p-4 space-y-3.5 hidden font-mono text-xs">
           <div class="flex justify-between items-center border-b border-slate-800 pb-2.5">
             <div>
               <span class="text-[9px] text-orange-400 uppercase tracking-widest font-bold block">READ-ONLY SECURITY AUDIT</span>
@@ -924,8 +906,8 @@
             </div>
 
             <div class="flex gap-1.5 text-[10px]">
-              <button type="button" class="btn-contract-preset vault-tile px-2.5 py-1 rounded-full hover:border-[#FF6B00]" data-preset="aave">Sample: Audited Lending Pool</button>
-              <button type="button" class="btn-contract-preset vault-tile px-2.5 py-1 rounded-full hover:border-[#FF6B00]" data-preset="risky">Sample: Risky Proxy Token</button>
+              <button type="button" class="btn-contract-preset bg-slate-900/90 border border-slate-700 text-slate-200 px-2.5 py-1 rounded-full hover:border-[#FF6B00]" data-preset="aave">Sample: Audited Lending Pool</button>
+              <button type="button" class="btn-contract-preset bg-slate-900/90 border border-slate-700 text-slate-200 px-2.5 py-1 rounded-full hover:border-[#FF6B00]" data-preset="risky">Sample: Risky Proxy Token</button>
             </div>
 
             <button id="btn-run-contract-scan" class="w-full bg-[#FF6B00] hover:bg-[#EA580C] text-white font-bold py-2.5 rounded-full transition text-xs">
@@ -933,7 +915,7 @@
             </button>
           </div>
 
-          <div id="contract-scan-output" class="vault-tile rounded-xl p-3 space-y-2 hidden">
+          <div id="contract-scan-output" class="bg-slate-900/90 border border-slate-700 text-slate-200 rounded-xl p-3 space-y-2 hidden">
             <!-- Scan results rendered cleanly -->
           </div>
         </div>
@@ -957,66 +939,74 @@
       </div>
 
       <!-- ========================================================================= -->
-      <!-- PAGE 4: SECURE VAULT (Always Dark Obsidian & Ember Orange Theme)         -->
+      <!-- PAGE 4: SECURE VAULT (Dark Metallic Card + Theme-Responsive Controls)    -->
       <!-- ========================================================================= -->
       <div id="page-vault" class="app-page space-y-4 hidden">
-        <div class="vault-surface rounded-2xl p-4 flex justify-between items-center">
+        <div class="theme-card border-2 rounded-2xl p-4 flex justify-between items-center">
           <div>
-            <span class="text-[9px] font-mono text-orange-400 uppercase tracking-widest font-bold block">ARMORED SECURITY &bull; TEST MODE</span>
-            <h2 class="font-serif font-bold text-lg text-white">trAInsact Secure Vault</h2>
-            <p class="text-[10px] text-slate-400 font-mono">Passkeys, Limits, Virtual Cards &amp; Allowances</p>
+            <span class="text-[9px] font-mono theme-text-accent uppercase tracking-widest font-bold block">ARMORED SECURITY &bull; TEST MODE</span>
+            <h2 class="font-serif font-bold text-base theme-text-main">trAInsact Secure Vault</h2>
+            <p class="text-[10px] theme-text-muted font-mono">Passkeys, Limits, Virtual Cards &amp; Allowances</p>
           </div>
-          <button class="btn-back-home text-[11px] font-mono px-3 py-1 rounded-full bg-slate-900 border border-slate-700 text-orange-400 hover:border-orange-500">
+          <button class="btn-back-home btn-glass text-[11px] font-mono px-3 py-1">
             &larr; Home
           </button>
         </div>
 
-        <!-- Dark Obsidian Virtual Vault Card Visual (Simulated) -->
-        <div class="vault-card-glass p-5 space-y-4">
-          <div class="flex justify-between items-center relative z-20">
+        <!-- Premium Dark Obsidian & Ember Glow ATM Card (Permanently Dark Even in Light Mode) -->
+        <div id="vault-atm-card" class="vault-atm-card rounded-2xl p-5 space-y-4">
+          <div class="flex justify-between items-center relative z-10">
             <div class="flex items-center space-x-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-[#FF6B00] shadow-[0_0_10px_#FF6B00] animate-pulse"></span>
-              <span class="font-serif italic font-bold text-sm text-orange-400 drop-shadow">trAInsact VAULT CARD</span>
+              <span class="w-2.5 h-2.5 rounded-full bg-[#FF6B00] shadow-[0_0_8px_#FF6B00]"></span>
+              <span class="font-serif italic font-bold text-sm text-orange-400 tracking-wide">trAInsact VAULT CARD</span>
             </div>
-            <span id="vault-card-mode-badge" class="text-[9px] vault-orange-pill px-2.5 py-0.5 rounded-full font-mono font-bold backdrop-blur-xs">
+            <span id="vault-card-mode-badge" class="text-[9px] vault-orange-pill px-2.5 py-0.5 rounded-full font-mono font-bold">
               SIMULATED PREVIEW
             </span>
           </div>
 
-          <div class="flex items-center justify-between py-1 relative z-20">
-            <div class="emv-chip">
-              <div class="emv-chip-center-pin"></div>
+          <div class="flex items-center justify-between py-1 relative z-10">
+            <div class="flex items-center space-x-3">
+              <div class="emv-chip">
+                <div class="emv-chip-center-pin"></div>
+              </div>
+              <svg class="w-5 h-5 text-orange-400/75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M5 12.5a8.5 8.5 0 0 1 0-1"></path>
+                <path d="M8.5 15a5 5 0 0 0 0-6"></path>
+                <path d="M12 17.5a8.5 8.5 0 0 0 0-11"></path>
+                <path d="M15.5 20a12 12 0 0 0 0-16"></path>
+              </svg>
             </div>
-            <span class="font-mono text-[10px] text-slate-300/90 tracking-[0.2em]">ENC-256 HARDWARE BOUND</span>
+            <span class="font-mono text-[10px] text-slate-400 tracking-[0.2em]">TITANIUM ENCLAVE</span>
           </div>
 
-          <div class="font-mono text-lg font-bold tracking-[0.24em] text-white/95 drop-shadow relative z-20">
+          <div class="font-mono text-lg font-bold tracking-[0.22em] text-slate-100 relative z-10 drop-shadow">
             5399 &bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull; 8841
           </div>
 
-          <div class="grid grid-cols-3 gap-2 pt-3 border-t border-white/10 font-mono text-[10px] relative z-20">
+          <div class="grid grid-cols-3 gap-2 pt-3 border-t border-white/10 font-mono text-[10px] relative z-10">
             <div>
-              <span class="text-[8px] text-slate-500 block">PROTECTION</span>
+              <span class="text-[8px] text-slate-400 block">PROTECTION</span>
               <span class="text-orange-400 font-bold">P-256 Passkey</span>
             </div>
             <div>
-              <span class="text-[8px] text-slate-500 block">STEP-UP RULE</span>
-              <span class="text-slate-200 font-bold">&ge; ₦500k / $350</span>
+              <span class="text-[8px] text-slate-400 block">STEP-UP RULE</span>
+              <span class="text-slate-100 font-bold">&ge; ₦500k / $350</span>
             </div>
             <div class="text-right">
-              <span class="text-[8px] text-slate-500 block">CARD RAIL</span>
+              <span class="text-[8px] text-slate-400 block">CARD RAIL</span>
               <span class="text-slate-300 font-bold">Test Mode Only</span>
             </div>
           </div>
         </div>
 
-        <!-- Vault Security Status Tiles -->
-        <div id="vault-security-panel" class="vault-surface rounded-2xl p-4 space-y-2.5 font-mono text-xs">
+        <!-- Vault Security Status Tiles (Follows Paper / Dark theme cleanly) -->
+        <div id="vault-security-panel" class="theme-card border-2 rounded-2xl p-4 space-y-2.5 font-mono text-xs">
           <!-- Populated dynamically with deviceKeyStore & user lockout info -->
         </div>
 
-        <!-- Simulated Burner / Multi-Use Cards (Active when ENABLE_LABS=true, cleanly previewed when OFF) -->
-        <div id="vault-cards-area" class="vault-surface rounded-2xl p-4 space-y-3 font-mono text-xs">
+        <!-- Simulated Burner / Multi-Use Cards Container (Follows Paper / Dark theme cleanly) -->
+        <div id="vault-cards-area" class="theme-card border-2 rounded-2xl p-4 space-y-3 font-mono text-xs">
           <!-- Populated cleanly based on appFeatureFlags.enableLabs -->
         </div>
       </div>
@@ -1986,7 +1976,7 @@
     });
 
     // =========================================================================
-    // SECURE VAULT PAGE (Dark Obsidian & Orange)
+    // SECURE VAULT PAGE (Dark Metallic Card + Theme-Responsive Security Cards)
     // =========================================================================
     async function renderVaultPage() {
       const secPanel = document.getElementById('vault-security-panel');
@@ -1999,23 +1989,23 @@
       const failedAttempts = Number(currentUser.failedPinAttempts || 0);
 
       secPanel.innerHTML = `
-        <div class="flex justify-between items-center border-b border-slate-800 pb-2">
-          <span class="font-bold text-white">Security Controls</span>
-          <span class="text-[9px] text-emerald-400 font-bold">ACTIVE</span>
+        <div class="flex justify-between items-center border-b border-current/10 pb-2">
+          <span class="font-bold theme-text-main">Security Controls</span>
+          <span class="text-[9px] theme-text-accent font-bold">ACTIVE</span>
         </div>
-        <div class="vault-tile p-3 rounded-xl flex justify-between items-center">
-          <div>
-            <span class="font-bold text-white block">Browser Passkey (P-256)</span>
-            <span class="text-[10px] text-slate-400">${escapeHtml(keyLabel)}</span>
+        <div class="theme-soft border p-3 rounded-xl flex justify-between items-center">
+          <div class="min-w-0 pr-2">
+            <span class="font-bold theme-text-main block">Browser Passkey (P-256)</span>
+            <span class="text-[10px] theme-text-muted block truncate">${escapeHtml(keyLabel)}</span>
           </div>
-          <span class="text-[9px] vault-orange-pill px-2 py-0.5 rounded font-bold">BOUND</span>
+          <span class="text-[9px] theme-badge-accent border px-2 py-0.5 rounded font-bold flex-shrink-0">BOUND</span>
         </div>
-        <div class="vault-tile p-3 rounded-xl flex justify-between items-center">
-          <div>
-            <span class="font-bold text-white block">PIN Attempt Lockout</span>
-            <span class="text-[10px] text-slate-400">Locks for 5m after 5 wrong PINs (saved in DB)</span>
+        <div class="theme-soft border p-3 rounded-xl flex justify-between items-center">
+          <div class="min-w-0 pr-2">
+            <span class="font-bold theme-text-main block">PIN Attempt Lockout</span>
+            <span class="text-[10px] theme-text-muted block">Locks for 5m after 5 wrong PINs (saved in DB)</span>
           </div>
-          <span class="text-[10px] font-bold text-orange-400">${failedAttempts} / 5</span>
+          <span class="text-[10px] font-bold theme-text-accent flex-shrink-0">${failedAttempts} / 5</span>
         </div>
       `;
 
@@ -2023,13 +2013,13 @@
         if (badge) badge.innerText = 'SIMULATED PREVIEW (LABS OFF)';
         cardsArea.innerHTML = `
           <div class="flex justify-between items-center">
-            <span class="font-bold text-white">Virtual Cards &amp; Spending Tickets</span>
+            <span class="font-bold theme-text-main">Virtual Cards &amp; Spending Tickets</span>
             <span class="text-[9px] vault-orange-pill px-2 py-0.5 rounded font-bold">TEST MODE</span>
           </div>
-          <p class="text-[11px] text-slate-300 font-sans leading-relaxed">
+          <p class="text-[11px] theme-text-muted font-sans leading-relaxed">
             Simulated card issuing routes stay paused behind <code>ENABLE_LABS=false</code> until licensed partner issuing is ready. Next up inside this Vault: <strong>Spending Tickets (Task 7)</strong> so you can delegate capped allowances without sharing a card or login.
           </p>
-          <button id="btn-vault-open-enclave" class="w-full py-2.5 rounded-full bg-[#FF6B00]/15 border border-[#FF6B00]/50 text-orange-300 font-bold text-xs hover:bg-[#FF6B00]/25 transition">
+          <button id="btn-vault-open-enclave" class="btn-glass w-full py-2.5 text-xs">
             View Audit &amp; Activity Logs &rarr;
           </button>
         `;
@@ -2046,11 +2036,11 @@
 
         cardsArea.innerHTML = `
           <div class="flex justify-between items-center">
-            <span class="font-bold text-white">1-Time Burner Card (Simulated)</span>
+            <span class="font-bold theme-text-main">1-Time Burner Card (Simulated)</span>
             <span class="text-[9px] vault-orange-pill px-2 py-0.5 rounded font-bold">${burner ? burner.status : 'READY'}</span>
           </div>
-          <p class="text-[11px] text-slate-400 font-sans">Single-use test card that burns on first simulated authorization.</p>
-          <button id="btn-vault-mint-burner" class="w-full py-2.5 rounded-full bg-[#FF6B00] hover:bg-[#EA580C] text-white font-bold text-xs transition">
+          <p class="text-[11px] theme-text-muted font-sans">Single-use test card that burns on first simulated authorization.</p>
+          <button id="btn-vault-mint-burner" class="btn-glass-primary w-full py-2.5 text-xs">
             ⚡ Issue Simulated Burner Card ($100 Cap)
           </button>
         `;
@@ -2063,7 +2053,7 @@
           renderVaultPage();
         });
       } catch {
-        cardsArea.innerHTML = `<div class="text-rose-400">Simulated card module unavailable.</div>`;
+        cardsArea.innerHTML = `<div class="text-rose-500">Simulated card module unavailable.</div>`;
       }
     }
 

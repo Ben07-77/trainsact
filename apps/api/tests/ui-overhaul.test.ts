@@ -61,6 +61,13 @@ describe('Dark & Orange Mode + Simplified UI & Vault Overhaul', () => {
     assert.ok(html.includes('id="btn-invest-tab-defi"'));
     assert.ok(html.includes('id="btn-run-contract-scan"'));
 
+    // Vault ATM card periodic glass sweep + light-mode-responsive security panels
+    assert.ok(html.includes('id="vault-atm-card"'));
+    assert.ok(html.includes('vaultPeriodicGlassSweep'));
+    assert.ok(html.includes('vaultAmbientGlow'));
+    assert.ok(html.includes('id="vault-security-panel" class="theme-card'));
+    assert.ok(html.includes('z-index: 15;'));
+
     // Mandatory Gate 0 safety & risk copy preserved
     assert.ok(html.includes('Test mode: no real money'));
     assert.ok(html.includes('Indicative rates (simulated)'));
