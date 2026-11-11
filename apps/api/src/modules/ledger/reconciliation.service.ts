@@ -11,14 +11,16 @@ export interface ProviderStatementItem {
   providerRef: string;
   amountMinor: bigint;
   currency: CurrencyCode;
-  status: 'COMPLETED' | 'FAILED' | 'PROCESSING';
+  status: 'COMPLETED' | 'FAILED' | 'PROCESSING' | 'REQUIRES_REVIEW';
   timestamp: string;
   externalFeeMinor?: bigint;
 }
 
 export class ReconciliationService {
   /**
-   * Runs daily automated reconciliation comparing provider transaction statements to the double-entry Postgres ledger.
+   * Compares daily provider statements with Postgres ledger & saga state,
+   * inspects CLEARING/SUSPENSE balances & open dead letters, and flags all breaks
+   * strictly without auto-fixing.
    */
   async runDailyReconciliation(
     providerId: string,
@@ -46,7 +48,9 @@ export class ReconciliationService {
       if (
         providerStep &&
         (providerStep.providerId === providerId ||
-          (saga.waiting_for_event_ref && saga.waiting_for_event_ref.startsWith(providerId.slice(0, 2))))
+          (saga.waiting_for_event_ref &&
+            ((providerId === 'yellow-card' && saga.waiting_for_event_ref.startsWith('yc_')) ||
+              (providerId === 'mock-async-rail' && saga.waiting_for_event_ref.startsWith('async_')))))
       ) {
         const ref = saga.waiting_for_event_ref || `ref_${saga.id}`;
         providerSagas.set(ref, {
@@ -87,12 +91,14 @@ export class ReconciliationService {
         });
       }
 
-      const ledgerStatusNormalized =
+      const ledgerStatusNormalized: ProviderStatementItem['status'] =
         ledgerRecord.status === 'COMPLETED' || ledgerRecord.status === 'EXECUTED'
           ? 'COMPLETED'
-          : ledgerRecord.status === 'FAILED' || ledgerRecord.status === 'COMPENSATED'
+          : ledgerRecord.status === 'FAILED' || ledgerRecord.status === 'COMPENSATED' || ledgerRecord.status === 'DEAD_LETTER'
             ? 'FAILED'
-            : 'PROCESSING';
+            : ledgerRecord.status === 'REQUIRES_REVIEW'
+              ? 'REQUIRES_REVIEW'
+              : 'PROCESSING';
 
       if (ledgerStatusNormalized !== item.status) {
         discrepancies.push({
@@ -120,13 +126,59 @@ export class ReconciliationService {
       }
     }
 
+    // Audit CLEARING & SUSPENSE balances and flag holds/breaks WITHOUT auto-fixing
+    const systemBalances = await db
+      .selectFrom('accounts as a')
+      .innerJoin('account_balances as b', 'b.account_id', 'a.id')
+      .select(['a.code', 'a.currency', 'b.balance_minor'])
+      .where((eb) => eb.or([eb('a.code', 'like', 'SYS:CLEARING:%'), eb('a.code', 'like', 'SYS:SUSPENSE:%')]))
+      .execute();
+
+    const clearingBalanceByCurrency: Record<string, string> = {};
+    const suspenseBalanceByCurrency: Record<string, string> = {};
+
+    for (const row of systemBalances) {
+      const bal = BigInt(row.balance_minor);
+      if (row.code.startsWith('SYS:SUSPENSE:')) {
+        suspenseBalanceByCurrency[row.currency] = bal.toString();
+        if (bal > 0n) {
+          discrepancies.push({
+            type: 'SUSPENSE_HOLD',
+            providerRef: row.code,
+            ledgerAmountMinor: bal.toString(),
+            details: `Quarantined suspense balance of ${bal} ${row.currency} requires manual/webhook resolution (not auto-fixed).`
+          });
+        }
+      } else if (row.code.startsWith('SYS:CLEARING:')) {
+        clearingBalanceByCurrency[row.currency] = bal.toString();
+        if (bal > 0n && statementItems.length > 0 && !discrepancies.some((d) => d.type === 'STATUS_MISMATCH')) {
+          discrepancies.push({
+            type: 'CLEARING_STALE',
+            providerRef: row.code,
+            ledgerAmountMinor: bal.toString(),
+            details: `Unsettled clearing balance of ${bal} ${row.currency} remains in transit.`
+          });
+        }
+      }
+    }
+
+    const openDeadLetters = await db
+      .selectFrom('saga_dead_letters')
+      .select(['id', 'provider_ref', 'amount_minor', 'currency', 'reason'])
+      .where('status', '=', 'OPEN')
+      .execute();
+
     const report: ReconciliationReport = {
       reconciliationDate,
+      providerId,
       totalLedgerTxCount: providerSagas.size,
       totalProviderTxCount: statementItems.length,
       matchedCount,
+      clearingBalanceByCurrency,
+      suspenseBalanceByCurrency,
+      openDeadLettersCount: openDeadLetters.length,
       discrepancies,
-      reconciled: discrepancies.length === 0
+      reconciled: discrepancies.length === 0 && openDeadLetters.length === 0
     };
 
     const reportId = `rec_${reconciliationDate}_${providerId}`;
@@ -158,6 +210,7 @@ export class ReconciliationService {
         providerId,
         reconciled: report.reconciled,
         matchedCount,
+        openDeadLettersCount: openDeadLetters.length,
         discrepanciesCount: discrepancies.length
       }
     );

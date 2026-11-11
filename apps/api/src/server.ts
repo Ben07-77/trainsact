@@ -419,10 +419,16 @@ export function createApiServer() {
         return;
       }
 
-      // 13. Webhook Ingestion: Yellow Card
-      if (path === '/api/webhooks/yellow-card' && method === 'POST') {
+      // 13. Webhook Ingestion (Yellow Card & Mock Async Rail) + Retry / Timeout Maintenance
+      if ((path === '/api/webhooks/yellow-card' || path === '/api/webhooks/mock-async-rail') && method === 'POST') {
+        const providerId = path.replace('/api/webhooks/', '');
         const rawBody = await parseRawBody(req);
-        const signature = (req.headers['x-yellow-card-signature'] || req.headers['x-signature'] || '') as string;
+        const signature = (
+          req.headers['x-yellow-card-signature'] ||
+          req.headers['x-mock-async-signature'] ||
+          req.headers['x-signature'] ||
+          ''
+        ) as string;
         let payload: any = {};
         try {
           payload = JSON.parse(rawBody);
@@ -435,12 +441,17 @@ export function createApiServer() {
         const eventType = payload.event || 'payment.completed';
 
         const result = await webhookInboxService.ingestWebhook(
-          'yellow-card',
+          providerId,
           rawBody,
           signature,
           providerEventId,
           eventType,
-          payload
+          payload,
+          {
+            dispatchHandler: async (providerRef, status, evPayload) => {
+              await sagaEngine.resumeSagaByProviderRef(providerRef, status, evPayload);
+            }
+          }
         );
 
         if (!result.accepted) {
@@ -448,11 +459,32 @@ export function createApiServer() {
           return;
         }
 
-        if (result.providerRef && result.status) {
-          await sagaEngine.resumeSagaByProviderRef(result.providerRef, result.status, payload);
-        }
-
         sendJson(res, 200, { success: true, ...result });
+        return;
+      }
+
+      if (path === '/api/webhooks/retries/run' && method === 'POST') {
+        const body = await parseJsonBody<any>(req).catch(() => ({}));
+        const summary = await webhookInboxService.processRetriesWithBackoff(body?.nowIso, {
+          dispatchHandler: async (providerRef, status, evPayload) => {
+            await sagaEngine.resumeSagaByProviderRef(providerRef, status, evPayload);
+          }
+        });
+        sendJson(res, 200, { success: true, summary });
+        return;
+      }
+
+      if (path === '/api/sagas/timeouts/sweep' && method === 'POST') {
+        const body = await parseJsonBody<any>(req).catch(() => ({}));
+        const result = await sagaEngine.expireTimedOutSagas(body?.nowIso);
+        sendJson(res, 200, { success: true, ...result });
+        return;
+      }
+
+      if (path === '/api/dead-letters' && method === 'GET') {
+        const status = url.searchParams.get('status') as 'OPEN' | 'RESOLVED_COMPLETED' | 'RESOLVED_REFUNDED' | null;
+        const records = await webhookInboxService.getDeadLetters(status || undefined);
+        sendJson(res, 200, { records });
         return;
       }
 

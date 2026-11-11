@@ -2,7 +2,8 @@ import type { CurrencyCode, IProviderAdapter } from './interfaces.ts';
 import { MockBankDepositAdapter } from './mock-bank-deposit.adapter.ts';
 import { MockFxCryptoSwapAdapter } from './mock-fx-crypto.adapter.ts';
 import { MockBankWithdrawalAdapter } from './mock-bank-withdrawal.adapter.ts';
-import { YellowCardPaymentsAdapter } from './yellowcard.adapter.ts';
+import { yellowCardAdapter } from './yellowcard.adapter.ts';
+import { mockAsyncAdapter } from './mock-async.adapter.ts';
 
 export class ProviderRegistry {
   private adapters = new Map<string, IProviderAdapter>();
@@ -11,7 +12,8 @@ export class ProviderRegistry {
     this.register(new MockBankDepositAdapter());
     this.register(new MockFxCryptoSwapAdapter());
     this.register(new MockBankWithdrawalAdapter());
-    this.register(new YellowCardPaymentsAdapter());
+    this.register(yellowCardAdapter);
+    this.register(mockAsyncAdapter);
   }
 
   register(adapter: IProviderAdapter): void {

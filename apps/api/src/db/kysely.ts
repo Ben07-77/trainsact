@@ -150,11 +150,31 @@ export interface WebhookInboxTable {
   event_type: string;
   payload: unknown;
   signature: string;
-  status: 'UNPROCESSED' | 'PROCESSED' | 'FAILED';
+  status: 'UNPROCESSED' | 'RETRY_SCHEDULED' | 'PROCESSED' | 'FAILED' | 'DEAD_LETTER';
   attempts: number;
+  max_attempts: number;
+  next_retry_at: string | null;
+  provider_ref: string | null;
+  raw_body: string | null;
   last_error: string | null;
   received_at: string;
   processed_at: string | null;
+}
+
+export interface SagaDeadLettersTable {
+  id: string;
+  source_type: string;
+  saga_id: string | null;
+  plan_id: string | null;
+  provider_id: string | null;
+  provider_ref: string | null;
+  currency: string | null;
+  amount_minor: string | null;
+  reason: string;
+  status: 'OPEN' | 'RESOLVED_COMPLETED' | 'RESOLVED_REFUNDED';
+  payload: unknown;
+  created_at: string;
+  resolved_at: string | null;
 }
 
 export interface PayeesTable {
@@ -218,6 +238,7 @@ export interface Database {
   outbox_events: OutboxEventsTable;
   outbox_jobs: OutboxJobsTable;
   webhook_inbox: WebhookInboxTable;
+  saga_dead_letters: SagaDeadLettersTable;
   payees: PayeesTable;
   kyc_records: KycRecordsTable;
   audit_logs: AuditLogsTable;

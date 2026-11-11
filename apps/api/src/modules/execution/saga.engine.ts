@@ -5,16 +5,33 @@ import type {
   SagaStatus,
   SagaStepDefinition,
   SagaStepContext,
-  ProviderTransactionStatus
+  ProviderTransactionStatus,
+  ProviderAdapterCompatStatus
 } from '../../../../../packages/shared/src/types/index.ts';
 import { safeJsonStringify } from '../../../../../packages/shared/src/crypto.ts';
 import { getDb } from '../../db/kysely.ts';
 import { ledgerService } from '../ledger/ledger.service.ts';
+import { complianceService } from '../compliance/compliance.service.ts';
 import { providerRegistry } from '../providers/registry.ts';
 import { actionPlanService } from '../action-plan/action-plan.service.ts';
 
+export interface ExecutePlanOptions {
+  timeoutMs?: number;
+  providerMetadata?: Record<string, unknown>;
+}
+
 export class SagaEngine {
-  private async saveSagaRecord(record: SagaExecutionRecord, context?: SagaStepContext): Promise<void> {
+  private normalizeProviderStatus(status: ProviderAdapterCompatStatus | 'CANCELLED'): ProviderTransactionStatus {
+    if (status === 'SUCCESS') return 'COMPLETED';
+    if (status === 'CANCELLED') return 'FAILED';
+    return status;
+  }
+
+  private async saveSagaRecord(
+    record: SagaExecutionRecord,
+    context?: SagaStepContext,
+    timeoutAt?: string | null
+  ): Promise<void> {
     const db = await getDb();
     const existing = await db
       .selectFrom('saga_executions')
@@ -34,6 +51,7 @@ export class SagaEngine {
           waiting_for_event_ref: record.waitingForEventRef || null,
           step_results: stepResultsJson,
           ...(context ? { context_data: contextDataJson } : {}),
+          ...(timeoutAt !== undefined ? { timeout_at: timeoutAt } : {}),
           updated_at: record.updatedAt
         })
         .where('id', '=', record.id)
@@ -50,7 +68,7 @@ export class SagaEngine {
           waiting_for_event_ref: record.waitingForEventRef || null,
           step_results: stepResultsJson,
           context_data: contextDataJson,
-          timeout_at: null,
+          timeout_at: timeoutAt ?? null,
           created_at: record.createdAt,
           updated_at: record.updatedAt
         })
@@ -75,7 +93,62 @@ export class SagaEngine {
     };
   }
 
-  async executePlan(plan: ActionPlan, idempotencyKey: string): Promise<SagaExecutionRecord> {
+  private async insertDeadLetter(params: {
+    sourceType: 'SAGA_TIMEOUT' | 'WEBHOOK_EXHAUSTED' | 'LATE_WEBHOOK_CONFLICT';
+    sagaId: string;
+    planId: string;
+    providerId: string;
+    providerRef?: string;
+    currency: string;
+    amountMinor: bigint;
+    reason: string;
+    payload?: Record<string, unknown>;
+  }): Promise<string> {
+    const db = await getDb();
+    const dlId = `dlq_${randomUUID()}`;
+    await db
+      .insertInto('saga_dead_letters')
+      .values({
+        id: dlId,
+        source_type: params.sourceType,
+        saga_id: params.sagaId,
+        plan_id: params.planId,
+        provider_id: params.providerId,
+        provider_ref: params.providerRef || null,
+        currency: params.currency,
+        amount_minor: params.amountMinor.toString(),
+        reason: params.reason,
+        status: 'OPEN',
+        payload: safeJsonStringify(params.payload || {}),
+        created_at: new Date().toISOString(),
+        resolved_at: null
+      })
+      .execute();
+    return dlId;
+  }
+
+  private async resolveDeadLettersForSaga(
+    sagaId: string,
+    resolution: 'RESOLVED_COMPLETED' | 'RESOLVED_REFUNDED',
+    resolvedAt: string
+  ): Promise<void> {
+    const db = await getDb();
+    await db
+      .updateTable('saga_dead_letters')
+      .set({
+        status: resolution,
+        resolved_at: resolvedAt
+      })
+      .where('saga_id', '=', sagaId)
+      .where('status', '=', 'OPEN')
+      .execute();
+  }
+
+  async executePlan(
+    plan: ActionPlan,
+    idempotencyKey: string,
+    options: ExecutePlanOptions = {}
+  ): Promise<SagaExecutionRecord> {
     const sagaId = `saga_${randomUUID()}`;
     const steps = this.buildStepsForPlan(plan);
     const now = new Date().toISOString();
@@ -91,16 +164,21 @@ export class SagaEngine {
       updatedAt: now
     };
 
+    const providerMetadata = options.providerMetadata || (plan as any)._providerMetadata;
     const context: SagaStepContext = {
       plan,
       idempotencyKey,
-      stepData: { idempotencyKey }
+      stepData: {
+        idempotencyKey,
+        ...(providerMetadata ? { providerMetadata } : {})
+      }
     };
 
     await this.saveSagaRecord(record, context);
     await actionPlanService.updatePlanStatus(plan.id, 'EXECUTING', sagaId);
 
     const executedSteps: SagaStepDefinition[] = [];
+    const timeoutMs = options.timeoutMs ?? (plan as any)._timeoutMs ?? 300_000;
 
     for (let i = 0; i < steps.length; i++) {
       const step = steps[i];
@@ -115,11 +193,22 @@ export class SagaEngine {
         executedSteps.push(step);
 
         if (result.waitingForEvent) {
-          record.status = 'WAITING_EXTERNAL_EVENT';
+          const isReview = (result.data as { status?: string } | undefined)?.status === 'REQUIRES_REVIEW';
+          record.status = isReview ? 'REQUIRES_REVIEW' : 'WAITING_EXTERNAL_EVENT';
           record.waitingForEventRef = result.waitingForEventRef;
           record.stepResults.push({ stepName: step.name, status: 'WAITING' });
           record.updatedAt = new Date().toISOString();
-          await this.saveSagaRecord(record, context);
+          const timeoutAt = new Date(Date.now() + timeoutMs).toISOString();
+          await this.saveSagaRecord(record, context, timeoutAt);
+
+          await complianceService.recordAudit(
+            'SYSTEM',
+            'saga_engine',
+            isReview ? 'SAGA_REQUIRES_REVIEW' : 'SAGA_AWAITING_EXTERNAL_EVENT',
+            'SAGA',
+            record.id,
+            { planId: plan.id, providerRef: result.waitingForEventRef, timeoutAt }
+          );
           return record;
         }
 
@@ -141,9 +230,105 @@ export class SagaEngine {
     return record;
   }
 
+  /**
+   * Transitions timed-out async sagas into DEAD_LETTER and moves funds cleanly
+   * from CLEARING to SUSPENSE until an operator or late webhook resolves them.
+   */
+  async expireTimedOutSagas(nowIso = new Date().toISOString()): Promise<{ expiredCount: number; sagaIds: string[] }> {
+    const db = await getDb();
+    const expiredRows = await db
+      .selectFrom('saga_executions')
+      .selectAll()
+      .where('status', 'in', ['WAITING_EXTERNAL_EVENT', 'REQUIRES_REVIEW'])
+      .where('timeout_at', 'is not', null)
+      .where('timeout_at', '<=', nowIso)
+      .execute();
+
+    const expiredIds: string[] = [];
+
+    for (const row of expiredRows) {
+      const record = this.mapRowToRecord(row);
+      const plan = await actionPlanService.getPlan(record.planId);
+      if (!plan) continue;
+
+      const savedContextData =
+        typeof row.context_data === 'string'
+          ? JSON.parse(row.context_data)
+          : ((row.context_data as Record<string, unknown>) || {});
+
+      const idempotencyKey = (savedContextData.idempotencyKey as string) || `timeout_${record.id}`;
+      const context: SagaStepContext = {
+        plan,
+        idempotencyKey,
+        stepData: { ...savedContextData }
+      };
+
+      if (context.stepData.fundsLocation === 'CLEARING') {
+        const clearingAcc = await ledgerService.getSystemAccount('CLEARING', plan.fromCurrency);
+        const suspenseAcc = await ledgerService.getSystemAccount('SUSPENSE', plan.fromCurrency);
+
+        await ledgerService.postTransaction({
+          idempotencyKey: `${idempotencyKey}_timeout_suspense`,
+          reference: `SUSP-${plan.id.slice(0, 8)}`,
+          description: `Saga timeout: move in-flight clearing funds to suspense (${record.id})`,
+          entries: [
+            {
+              accountId: clearingAcc.id,
+              entryType: 'CREDIT',
+              amountMinor: plan.fromAmountMinor,
+              currency: plan.fromCurrency,
+              description: 'Release stalled clearing hold'
+            },
+            {
+              accountId: suspenseAcc.id,
+              entryType: 'DEBIT',
+              amountMinor: plan.fromAmountMinor,
+              currency: plan.fromCurrency,
+              description: 'Quarantine timed-out funds in suspense'
+            }
+          ]
+        });
+
+        context.stepData.fundsLocation = 'SUSPENSE';
+      }
+
+      const providerStep = plan.steps.find(
+        (s) => s.type === 'EXECUTE_CONVERSION' || s.type === 'PAYOUT'
+      );
+
+      record.status = 'DEAD_LETTER';
+      record.updatedAt = nowIso;
+      await this.saveSagaRecord(record, context, null);
+      await actionPlanService.updatePlanStatus(plan.id, 'FAILED', record.id);
+
+      const dlId = await this.insertDeadLetter({
+        sourceType: 'SAGA_TIMEOUT',
+        sagaId: record.id,
+        planId: plan.id,
+        providerId: providerStep?.providerId || 'unknown',
+        providerRef: record.waitingForEventRef,
+        currency: plan.fromCurrency,
+        amountMinor: plan.fromAmountMinor,
+        reason: `External rail timed out past ${row.timeout_at} waiting for ${record.waitingForEventRef}`,
+        payload: { fundsLocation: context.stepData.fundsLocation, timedOutAt: nowIso }
+      });
+
+      await complianceService.recordAudit('SYSTEM', 'saga_engine', 'SAGA_TIMEOUT_DEAD_LETTERED', 'SAGA', record.id, {
+        planId: plan.id,
+        deadLetterId: dlId,
+        providerRef: record.waitingForEventRef,
+        fundsLocation: context.stepData.fundsLocation
+      });
+
+      expiredIds.push(record.id);
+    }
+
+    return { expiredCount: expiredIds.length, sagaIds: expiredIds };
+  }
+
   async resumeSagaByProviderRef(
     providerRef: string,
-    targetStatus: ProviderTransactionStatus,
+    targetStatusRaw: ProviderAdapterCompatStatus | 'CANCELLED',
     eventDetails?: Record<string, unknown>
   ): Promise<SagaExecutionRecord | null> {
     const db = await getDb();
@@ -151,11 +336,11 @@ export class SagaEngine {
       .selectFrom('saga_executions')
       .selectAll()
       .where('waiting_for_event_ref', '=', providerRef)
-      .where('status', '=', 'WAITING_EXTERNAL_EVENT')
       .executeTakeFirst();
 
     if (!row) return null;
 
+    const targetStatus = this.normalizeProviderStatus(targetStatusRaw);
     const targetRecord = this.mapRowToRecord(row);
     const plan = await actionPlanService.getPlan(targetRecord.planId);
     if (!plan) return null;
@@ -172,12 +357,81 @@ export class SagaEngine {
       stepData: {
         ...savedContextData,
         providerRef,
-        ...eventDetails
+        ...(eventDetails || {})
       }
     };
     const executedSteps = steps.slice(0, targetRecord.currentStepIndex + 1);
+    const providerStep = plan.steps.find(
+      (s) => s.type === 'EXECUTE_CONVERSION' || s.type === 'PAYOUT'
+    );
 
-    if (targetStatus === 'FAILED' || targetStatus === 'CANCELLED') {
+    // Guard 1: Terminal states prevent out-of-order / duplicate double execution
+    if (targetRecord.status === 'COMPLETED') {
+      if (targetStatus === 'FAILED') {
+        await this.insertDeadLetter({
+          sourceType: 'LATE_WEBHOOK_CONFLICT',
+          sagaId: targetRecord.id,
+          planId: plan.id,
+          providerId: providerStep?.providerId || 'unknown',
+          providerRef,
+          currency: plan.fromCurrency,
+          amountMinor: plan.fromAmountMinor,
+          reason: `Received conflicting LATE FAILED webhook for already COMPLETED saga ${targetRecord.id}`,
+          payload: { targetStatus, eventDetails }
+        });
+        await complianceService.recordAudit('SYSTEM', 'saga_engine', 'LATE_WEBHOOK_CONFLICT', 'SAGA', targetRecord.id, {
+          providerRef,
+          priorStatus: 'COMPLETED',
+          incomingStatus: targetStatus
+        });
+      }
+      return targetRecord;
+    }
+
+    if (targetRecord.status === 'COMPENSATED' || targetRecord.status === 'FAILED') {
+      if (targetStatus === 'COMPLETED') {
+        await this.insertDeadLetter({
+          sourceType: 'LATE_WEBHOOK_CONFLICT',
+          sagaId: targetRecord.id,
+          planId: plan.id,
+          providerId: providerStep?.providerId || 'unknown',
+          providerRef,
+          currency: plan.fromCurrency,
+          amountMinor: plan.fromAmountMinor,
+          reason: `Received conflicting LATE COMPLETED webhook for already ${targetRecord.status} saga ${targetRecord.id}`,
+          payload: { targetStatus, eventDetails }
+        });
+        await complianceService.recordAudit('SYSTEM', 'saga_engine', 'LATE_WEBHOOK_CONFLICT', 'SAGA', targetRecord.id, {
+          providerRef,
+          priorStatus: targetRecord.status,
+          incomingStatus: targetStatus
+        });
+      }
+      return targetRecord;
+    }
+
+    // Guard 2: Non-terminal progress events keep current queue/review state safely
+    if (targetStatus === 'PENDING' || targetStatus === 'PROCESSING') {
+      targetRecord.updatedAt = new Date().toISOString();
+      await this.saveSagaRecord(targetRecord, context);
+      return targetRecord;
+    }
+
+    // Guard 3: Review holds keep funds quarantined in CLEARING or SUSPENSE without settling/refunding
+    if (targetStatus === 'REQUIRES_REVIEW') {
+      targetRecord.status = 'REQUIRES_REVIEW';
+      targetRecord.updatedAt = new Date().toISOString();
+      await this.saveSagaRecord(targetRecord, context);
+      await complianceService.recordAudit('SYSTEM', 'saga_engine', 'SAGA_REQUIRES_REVIEW', 'SAGA', targetRecord.id, {
+        providerRef,
+        fundsLocation: context.stepData.fundsLocation
+      });
+      return targetRecord;
+    }
+
+    const wasDeadLettered = targetRecord.status === 'DEAD_LETTER';
+
+    if (targetStatus === 'FAILED') {
       const errorMsg = (eventDetails?.error as string) || 'Provider transaction failed externally';
       targetRecord.stepResults[targetRecord.currentStepIndex] = {
         stepName: steps[targetRecord.currentStepIndex].name,
@@ -185,12 +439,17 @@ export class SagaEngine {
         error: errorMsg
       };
       await this.runCompensation(targetRecord, executedSteps, context, errorMsg);
-      return targetRecord;
-    }
-
-    if (targetStatus === 'REQUIRES_REVIEW') {
-      targetRecord.updatedAt = new Date().toISOString();
-      await this.saveSagaRecord(targetRecord, context);
+      if (wasDeadLettered) {
+        await this.resolveDeadLettersForSaga(targetRecord.id, 'RESOLVED_REFUNDED', new Date().toISOString());
+        await complianceService.recordAudit(
+          'SYSTEM',
+          'saga_engine',
+          'LATE_FAILURE_REFUNDED_FROM_SUSPENSE',
+          'SAGA',
+          targetRecord.id,
+          { providerRef }
+        );
+      }
       return targetRecord;
     }
 
@@ -217,10 +476,23 @@ export class SagaEngine {
         }
       }
 
+      const nowIso = new Date().toISOString();
       targetRecord.status = 'COMPLETED';
-      targetRecord.updatedAt = new Date().toISOString();
-      await this.saveSagaRecord(targetRecord, context);
+      targetRecord.updatedAt = nowIso;
+      await this.saveSagaRecord(targetRecord, context, null);
       await actionPlanService.updatePlanStatus(plan.id, 'EXECUTED', targetRecord.id);
+
+      if (wasDeadLettered) {
+        await this.resolveDeadLettersForSaga(targetRecord.id, 'RESOLVED_COMPLETED', nowIso);
+        await complianceService.recordAudit(
+          'SYSTEM',
+          'saga_engine',
+          'LATE_SUCCESS_SETTLED_FROM_SUSPENSE',
+          'SAGA',
+          targetRecord.id,
+          { providerRef }
+        );
+      }
       return targetRecord;
     }
 
@@ -228,11 +500,13 @@ export class SagaEngine {
   }
 
   async pollWaitingSagas(): Promise<number> {
+    await this.expireTimedOutSagas();
+
     const db = await getDb();
     const rows = await db
       .selectFrom('saga_executions')
       .selectAll()
-      .where('status', '=', 'WAITING_EXTERNAL_EVENT')
+      .where('status', 'in', ['WAITING_EXTERNAL_EVENT', 'REQUIRES_REVIEW'])
       .execute();
 
     let resolvedCount = 0;
@@ -247,21 +521,20 @@ export class SagaEngine {
         const providerId = providerStep?.providerId || 'yellow-card';
         const provider = providerRegistry.getAdapter(providerId);
         const statusResult = await provider.status(row.waiting_for_event_ref);
+        const normalized = this.normalizeProviderStatus(statusResult.status);
 
-        if (
-          statusResult.status === 'COMPLETED' ||
-          statusResult.status === 'FAILED' ||
-          statusResult.status === 'CANCELLED'
-        ) {
+        if (normalized === 'COMPLETED' || normalized === 'FAILED' || normalized === 'REQUIRES_REVIEW') {
           await this.resumeSagaByProviderRef(
             row.waiting_for_event_ref,
-            statusResult.status,
+            normalized,
             statusResult.details
           );
-          resolvedCount++;
+          if (normalized === 'COMPLETED' || normalized === 'FAILED') {
+            resolvedCount++;
+          }
         }
       } catch {
-        // Continue polling other sagas
+        // Continue polling remaining active sagas
       }
     }
     return resolvedCount;
@@ -292,8 +565,18 @@ export class SagaEngine {
 
     record.status = compensationFailed ? 'FAILED' : 'COMPENSATED';
     record.updatedAt = new Date().toISOString();
-    await this.saveSagaRecord(record, context);
+    await this.saveSagaRecord(record, context, null);
     await actionPlanService.updatePlanStatus(context.plan.id, 'FAILED', record.id);
+  }
+
+  private resolveHoldingAccount(fundsLocation: unknown, currency: ActionPlan['fromCurrency']) {
+    if (fundsLocation === 'SUSPENSE') {
+      return ledgerService.getSystemAccount('SUSPENSE', currency);
+    }
+    if (fundsLocation === 'CLEARING') {
+      return ledgerService.getSystemAccount('CLEARING', currency);
+    }
+    return ledgerService.getSystemAccount('ESCROW', currency);
   }
 
   private buildStepsForPlan(plan: ActionPlan): SagaStepDefinition[] {
@@ -334,22 +617,22 @@ export class SagaEngine {
       },
       compensate: async (ctx) => {
         const userAccount = await ledgerService.getUserAccount(ctx.plan.userId, ctx.plan.fromCurrency);
-        const sourceHoldingAccount =
-          ctx.stepData.fundsLocation === 'CLEARING'
-            ? await ledgerService.getSystemAccount('CLEARING', ctx.plan.fromCurrency)
-            : await ledgerService.getSystemAccount('ESCROW', ctx.plan.fromCurrency);
+        const sourceHoldingAccount = await this.resolveHoldingAccount(
+          ctx.stepData.fundsLocation,
+          ctx.plan.fromCurrency
+        );
 
         await ledgerService.postTransaction({
           idempotencyKey: `${ctx.idempotencyKey}_step1_comp`,
           reference: `COMP-HOLD-${ctx.plan.id.slice(0, 8)}`,
-          description: `Refund hold for failed plan ${ctx.plan.id}`,
+          description: `Refund hold from ${ctx.stepData.fundsLocation || 'ESCROW'} for plan ${ctx.plan.id}`,
           entries: [
             {
               accountId: sourceHoldingAccount.id,
               entryType: 'CREDIT',
               amountMinor: ctx.plan.fromAmountMinor,
               currency: ctx.plan.fromCurrency,
-              description: 'Release hold back to user wallet'
+              description: 'Release holding balance back to user wallet'
             },
             {
               accountId: userAccount.id,
@@ -361,6 +644,7 @@ export class SagaEngine {
           ]
         });
 
+        ctx.stepData.fundsLocation = 'REFUNDED';
         return { compensated: true };
       }
     });
@@ -408,26 +692,32 @@ export class SagaEngine {
           transactionId: ctx.idempotencyKey,
           quoteId: `q_${ctx.plan.id}`,
           idempotencyKey: `${ctx.idempotencyKey}_provider`,
-          userId: ctx.plan.userId
+          userId: ctx.plan.userId,
+          metadata: (ctx.stepData.providerMetadata as Record<string, unknown> | undefined)
         });
 
-        if (result.status !== 'SUCCESS' && result.status !== 'PENDING' && result.status !== 'PROCESSING') {
+        const normalized = this.normalizeProviderStatus(result.status);
+        if (normalized === 'FAILED') {
           return { success: false, error: result.failureReason || 'Provider execution failed' };
         }
 
         ctx.stepData.providerRef = result.providerRef;
 
         const isAsync =
+          provider.isAsync === true ||
           provider.providerId === 'yellow-card' ||
           provider.providerId === 'mock-async-rail' ||
-          (ctx.plan as any)._asyncRail === true;
+          (ctx.plan as any)._asyncRail === true ||
+          normalized === 'PENDING' ||
+          normalized === 'PROCESSING' ||
+          normalized === 'REQUIRES_REVIEW';
 
         if (isAsync) {
           return {
             success: true,
             waitingForEvent: true,
             waitingForEventRef: result.providerRef,
-            data: result
+            data: { ...result, status: normalized }
           };
         }
 
@@ -452,10 +742,10 @@ export class SagaEngine {
       execute: async (ctx) => {
         const userTargetAccount = await ledgerService.getUserAccount(ctx.plan.userId, ctx.plan.toCurrency);
         const treasuryTarget = await ledgerService.getSystemAccount('TREASURY', ctx.plan.toCurrency);
-        const sourceHolding =
-          ctx.stepData.fundsLocation === 'CLEARING'
-            ? await ledgerService.getSystemAccount('CLEARING', ctx.plan.fromCurrency)
-            : await ledgerService.getSystemAccount('ESCROW', ctx.plan.fromCurrency);
+        const sourceHolding = await this.resolveHoldingAccount(
+          ctx.stepData.fundsLocation,
+          ctx.plan.fromCurrency
+        );
         const settlementSource = await ledgerService.getSystemAccount('SETTLEMENT', ctx.plan.fromCurrency);
 
         await ledgerService.postTransaction({
@@ -468,7 +758,7 @@ export class SagaEngine {
               entryType: 'CREDIT',
               amountMinor: ctx.plan.fromAmountMinor,
               currency: ctx.plan.fromCurrency,
-              description: 'Clear in-flight holding to settlement'
+              description: `Clear ${ctx.stepData.fundsLocation || 'holding'} balance to settlement`
             },
             {
               accountId: settlementSource.id,
@@ -494,6 +784,7 @@ export class SagaEngine {
           ]
         });
 
+        ctx.stepData.fundsLocation = 'SETTLED';
         return { success: true };
       },
       compensate: async () => {

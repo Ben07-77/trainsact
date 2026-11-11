@@ -1,4 +1,4 @@
-import { createHmac, randomBytes } from 'node:crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type {
   CurrencyCode,
   QuoteRequest,
@@ -19,6 +19,7 @@ import {
 export class YellowCardPaymentsAdapter implements IProviderAdapter {
   readonly providerId = 'yellow-card';
   readonly name = 'Yellow Card Payments API (Africa Local Rail & Treasury)';
+  readonly isAsync = true;
   
   readonly supportedPairs: Array<{ from: CurrencyCode; to: CurrencyCode }> = [
     { from: 'NGN', to: 'USDC' },
@@ -160,7 +161,7 @@ export class YellowCardPaymentsAdapter implements IProviderAdapter {
       return { providerRef, cancelled: false, reason: 'Transaction has already settled and cannot be cancelled' };
     }
 
-    tx.status = 'CANCELLED';
+    tx.status = 'FAILED';
     tx.updatedAt = new Date().toISOString();
     return { providerRef, cancelled: true };
   }
@@ -168,7 +169,10 @@ export class YellowCardPaymentsAdapter implements IProviderAdapter {
   verifyWebhookSignature(rawBody: string, signature: string): boolean {
     if (!rawBody || !signature) return false;
     const computed = createHmac('sha256', this.webhookSecret).update(rawBody).digest('hex');
-    return computed.toLowerCase() === signature.toLowerCase();
+    const a = Buffer.from(computed.toLowerCase(), 'utf8');
+    const b = Buffer.from(signature.toLowerCase(), 'utf8');
+    if (a.length !== b.length) return false;
+    return timingSafeEqual(a, b);
   }
 
   async processWebhookEvent(event: WebhookEvent): Promise<{ handled: boolean; providerRef: string; status: ProviderTransactionStatus }> {

@@ -112,6 +112,7 @@ export interface AccountBalance {
 
 // Provider Adapter Interfaces (Async + Webhooks)
 export type ProviderTransactionStatus = 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'REQUIRES_REVIEW';
+export type ProviderAdapterCompatStatus = ProviderTransactionStatus | 'SUCCESS';
 
 export interface QuoteRequest {
   fromCurrency: CurrencyCode;
@@ -133,6 +134,7 @@ export interface ProviderQuote {
   rateDisplay: string;
   estimatedDurationSeconds: number;
   expiresAt: string;
+  createdAt?: string;
 }
 
 export interface ExecuteRequest {
@@ -141,13 +143,14 @@ export interface ExecuteRequest {
   idempotencyKey: string;
   userId: string;
   destinationAccount?: string;
+  destinationAddressOrAccount?: string;
   beneficiaryName?: string;
   metadata?: Record<string, unknown>;
 }
 
 export interface ProviderExecutionResult {
   providerRef: string;
-  status: ProviderTransactionStatus;
+  status: ProviderAdapterCompatStatus;
   settledAt?: string;
   failureReason?: string;
   requiresReviewReason?: string;
@@ -155,7 +158,7 @@ export interface ProviderExecutionResult {
 
 export interface ProviderStatusResult {
   providerRef: string;
-  status: ProviderTransactionStatus;
+  status: ProviderAdapterCompatStatus;
   details?: Record<string, unknown>;
 }
 
@@ -173,13 +176,19 @@ export interface WebhookEvent<T = unknown> {
   payload: T;
   signature: string;
   receivedAt: string;
-  status: 'UNPROCESSED' | 'PROCESSED' | 'FAILED';
+  status: 'UNPROCESSED' | 'RETRY_SCHEDULED' | 'PROCESSED' | 'FAILED' | 'DEAD_LETTER';
+  attempts?: number;
+  maxAttempts?: number;
+  nextRetryAt?: string;
+  lastError?: string;
+  providerRef?: string;
   processedAt?: string;
 }
 
 export interface IProviderAdapter {
   readonly providerId: string;
   readonly name: string;
+  readonly isAsync?: boolean;
   readonly supportedPairs: Array<{ from: CurrencyCode; to: CurrencyCode }>;
 
   quote(request: QuoteRequest): Promise<ProviderQuote>;
@@ -254,8 +263,33 @@ export interface ActionPlan extends ActionPlanPayload {
   executionId?: string;
 }
 
-// Saga Engine Types (with Async External Event Waiting)
-export type SagaStatus = 'PENDING' | 'RUNNING' | 'WAITING_EXTERNAL_EVENT' | 'COMPLETED' | 'COMPENSATING' | 'COMPENSATED' | 'FAILED';
+// Saga Engine Types (with Async External Event Waiting, Timeouts & Dead Lettering)
+export type SagaStatus =
+  | 'PENDING'
+  | 'RUNNING'
+  | 'WAITING_EXTERNAL_EVENT'
+  | 'REQUIRES_REVIEW'
+  | 'COMPLETED'
+  | 'COMPENSATING'
+  | 'COMPENSATED'
+  | 'DEAD_LETTER'
+  | 'FAILED';
+
+export interface DeadLetterRecord {
+  id: string;
+  sourceType: 'SAGA_TIMEOUT' | 'WEBHOOK_EXHAUSTED' | 'LATE_WEBHOOK_CONFLICT';
+  sagaId?: string;
+  planId?: string;
+  providerId?: string;
+  providerRef?: string;
+  currency?: CurrencyCode;
+  amountMinor?: bigint;
+  reason: string;
+  status: 'OPEN' | 'RESOLVED_COMPLETED' | 'RESOLVED_REFUNDED';
+  payload: Record<string, unknown>;
+  createdAt: string;
+  resolvedAt?: string;
+}
 
 export interface SagaStepContext {
   plan: ActionPlan;
@@ -343,11 +377,21 @@ export interface AuditLogRecord {
 // Reconciliation
 export interface ReconciliationReport {
   reconciliationDate: string;
+  providerId?: string;
   totalLedgerTxCount: number;
   totalProviderTxCount: number;
   matchedCount: number;
+  clearingBalanceByCurrency?: Record<string, string>;
+  suspenseBalanceByCurrency?: Record<string, string>;
+  openDeadLettersCount?: number;
   discrepancies: Array<{
-    type: 'AMOUNT_MISMATCH' | 'MISSING_IN_LEDGER' | 'MISSING_IN_PROVIDER' | 'STATUS_MISMATCH';
+    type:
+      | 'AMOUNT_MISMATCH'
+      | 'MISSING_IN_LEDGER'
+      | 'MISSING_IN_PROVIDER'
+      | 'STATUS_MISMATCH'
+      | 'SUSPENSE_HOLD'
+      | 'CLEARING_STALE';
     providerRef: string;
     ledgerTxId?: string;
     ledgerAmountMinor?: string;
