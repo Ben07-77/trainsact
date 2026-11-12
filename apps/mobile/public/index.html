@@ -773,6 +773,32 @@
       color: #FB923C;
       border: 1px solid rgba(255, 107, 0, 0.45);
     }
+    .burner-mini-card {
+      position: relative;
+      width: 100%;
+      max-width: 340px;
+      aspect-ratio: 1.586 / 1;
+      margin-left: auto;
+      margin-right: auto;
+      border-radius: 13px;
+      padding: 13px 16px;
+      background:
+        radial-gradient(circle at 85% 18%, rgba(255, 107, 0, 0.30) 0%, transparent 50%),
+        repeating-linear-gradient(135deg, rgba(255, 107, 0, 0.06) 0, rgba(255, 107, 0, 0.06) 2px, transparent 2px, transparent 10px),
+        linear-gradient(135deg, #111319 0%, #23130B 55%, #12151E 100%);
+      border: 1.5px solid rgba(255, 107, 0, 0.62);
+      color: #FFF7ED;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 185, 120, 0.25);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+    .burner-mini-card.is-burned {
+      filter: grayscale(0.75);
+      opacity: 0.72;
+      border-color: rgba(244, 63, 94, 0.55);
+    }
 
     /* Signature Bespoke Bottom Navigation Bar */
     .nav-tab-btn {
@@ -2577,11 +2603,34 @@
         if (badge) badge.innerText = 'SIMULATED · LABS OFF';
         cardsArea.innerHTML = `
           <div class="flex justify-between items-center">
-            <span class="font-bold theme-text-main">Virtual Cards &amp; Spending Tickets</span>
-            <span class="text-[9px] vault-orange-pill px-2 py-0.5 rounded font-bold">TEST MODE</span>
+            <span class="font-bold theme-text-main">1-Time Burner Card (Simulated Preview)</span>
+            <span class="text-[9px] vault-orange-pill px-2 py-0.5 rounded font-bold">LABS OFF</span>
           </div>
+
+          <div id="vault-burner-atm-card" class="burner-mini-card">
+            <div class="flex justify-between items-center">
+              <div class="flex items-center space-x-1.5">
+                <span class="w-2 h-2 rounded-full bg-[#FF6B00] shadow-[0_0_8px_#FF6B00]"></span>
+                <span class="font-serif italic font-bold text-[11px] text-[#FF8A2B]">DISPOSABLE BURNER</span>
+              </div>
+              <span class="text-[7.5px] font-bold px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-200 border border-orange-500/50">SIMULATED · 1-USE</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <div class="emv-chip" style="width:30px;height:22px;border-radius:4px;"></div>
+              <span class="text-[8px] tracking-widest text-orange-300/80 uppercase">Auto-Burns After 1st Charge</span>
+            </div>
+            <div class="font-mono text-sm font-bold tracking-[0.18em] text-white">
+              5399 &bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull; 0404
+            </div>
+            <div class="flex justify-between items-center text-[8px] text-slate-300 border-t border-orange-500/25 pt-1.5">
+              <span>CAP: <strong class="text-orange-300">₦50,000</strong></span>
+              <span>TTL: <strong>15m</strong></span>
+              <span class="text-amber-300 font-bold">LABS GATED</span>
+            </div>
+          </div>
+
           <p class="text-[11px] theme-text-muted font-sans leading-relaxed">
-            Simulated card issuing routes stay paused behind <code>ENABLE_LABS=false</code> until licensed partner issuing is ready. Next up inside this Vault: <strong>Spending Tickets (Task 7)</strong> so you can delegate capped allowances without sharing a card or login.
+            Simulated card issuing routes stay paused behind <code>ENABLE_LABS=false</code> until licensed partner issuing is ready. Next up inside this Vault: <strong>Spending Tickets (Task 7)</strong> so you can delegate capped allowances safely.
           </p>
           <button id="btn-vault-open-enclave" class="btn-glass w-full py-2.5 text-xs">
             View Audit &amp; Activity Logs &rarr;
@@ -2596,25 +2645,74 @@
         const res = await fetch(`${API_URL}/cards?userId=${currentUser.id}`);
         const data = await res.json();
         const cards = data.cards || [];
-        const burner = cards.find(c => c.cardType === 'ONE_TIME_BURNER');
+        const burner = cards.slice().reverse().find(c => c.cardType === 'ONE_TIME_BURNER');
+        const isBurned = burner && burner.status === 'BURNED';
 
         cardsArea.innerHTML = `
           <div class="flex justify-between items-center">
             <span class="font-bold theme-text-main">1-Time Burner Card (Simulated)</span>
-            <span class="text-[9px] vault-orange-pill px-2 py-0.5 rounded font-bold">${burner ? burner.status : 'READY'}</span>
+            <span class="text-[9px] vault-orange-pill px-2 py-0.5 rounded font-bold">${burner ? escapeHtml(burner.status) : 'READY'}</span>
           </div>
-          <p class="text-[11px] theme-text-muted font-sans">Single-use test card that burns on first simulated authorization.</p>
-          <button id="btn-vault-mint-burner" class="btn-glass-primary w-full py-2.5 text-xs">
-            ⚡ Issue Simulated Burner Card ($100 Cap)
-          </button>
+
+          <div id="vault-burner-atm-card" class="burner-mini-card ${isBurned ? 'is-burned' : ''}">
+            <div class="flex justify-between items-center">
+              <div class="flex items-center space-x-1.5">
+                <span class="w-2 h-2 rounded-full ${isBurned ? 'bg-rose-500' : 'bg-[#FF6B00] shadow-[0_0_8px_#FF6B00]'}"></span>
+                <span class="font-serif italic font-bold text-[11px] text-[#FF8A2B]">DISPOSABLE BURNER</span>
+              </div>
+              <span class="text-[7.5px] font-bold px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-200 border border-orange-500/50">${burner ? escapeHtml(burner.status) : 'NOT ISSUED'}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <div class="emv-chip" style="width:30px;height:22px;border-radius:4px;"></div>
+              <span class="text-[8px] tracking-widest text-orange-300/80 uppercase">Auto-Burns After 1st Charge</span>
+            </div>
+            <div class="font-mono text-sm font-bold tracking-[0.18em] text-white">
+              ${burner ? escapeHtml(burner.panMasked) : '5399 &bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull; 0000'}
+            </div>
+            <div class="flex justify-between items-center text-[8px] text-slate-300 border-t border-orange-500/25 pt-1.5">
+              <span>CAP: <strong class="text-orange-300">₦50,000</strong></span>
+              <span>EXP: <strong>${burner ? `${String(burner.expiryMonth).padStart(2, '0')}/${burner.expiryYear}` : '15m TTL'}</strong></span>
+              <span class="text-amber-300 font-bold">CVV: ${burner ? escapeHtml(burner.cvv) : '•••'}</span>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <button id="btn-vault-mint-burner" class="btn-glass-primary w-full py-2.5 text-xs">
+              ⚡ Issue Simulated Burner Card (₦50,000 Cap)
+            </button>
+            ${burner && burner.status === 'ACTIVE' ? `
+              <button id="btn-vault-burn-test" class="btn-glass w-full py-2 text-xs text-orange-500">
+                🔥 Simulate ₦2,500 Spend &amp; Auto-Burn
+              </button>
+            ` : ''}
+          </div>
+          <div id="vault-burner-feedback" class="text-[10px] theme-text-muted hidden"></div>
         `;
         document.getElementById('btn-vault-mint-burner')?.addEventListener('click', async () => {
           await fetch(`${API_URL}/cards/create`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ userId: currentUser.id, cardType: 'ONE_TIME_BURNER', currency: 'USD', spendLimitMinor: '10000' })
+            body: JSON.stringify({ userId: currentUser.id, cardType: 'ONE_TIME_BURNER', linkedCurrency: 'NGN', spendLimitMinor: '5000000' })
           });
           renderVaultPage();
+        });
+        document.getElementById('btn-vault-burn-test')?.addEventListener('click', async () => {
+          if (!burner) return;
+          const resAuth = await fetch(`${API_URL}/cards/authorize`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ cardId: burner.id, amountMinor: '250000', merchantName: 'Simulated Online Store' })
+          });
+          const dataAuth = await resAuth.json();
+          await refreshBalances();
+          await renderVaultPage();
+          const fb = document.getElementById('vault-burner-feedback');
+          if (fb) {
+            fb.classList.remove('hidden');
+            fb.innerText = dataAuth.approved
+              ? 'Simulated charge approved — 1-Time Burner Card is now BURNED.'
+              : (dataAuth.declineReason || 'Simulated spend declined.');
+          }
         });
       } catch {
         cardsArea.innerHTML = `<div class="text-rose-500">Simulated card module unavailable.</div>`;

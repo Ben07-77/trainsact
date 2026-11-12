@@ -95,6 +95,9 @@ describe('Dark & Orange Mode + Simplified UI & Vault Overhaul', () => {
     assert.ok(html.includes('banknote-serial'));
     assert.ok(html.includes('TREASURY AUDITED'));
     assert.ok(html.includes('id="vault-security-panel" class="theme-card'));
+    assert.ok(html.includes('id="vault-burner-atm-card"'));
+    assert.ok(html.includes('burner-mini-card'));
+    assert.ok(html.includes('DISPOSABLE BURNER'));
     assert.ok(html.includes('z-index: 15;'));
 
     // Mandatory Gate 0 safety & risk copy preserved
