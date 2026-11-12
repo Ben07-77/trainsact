@@ -23,7 +23,9 @@ export function canonicalizeJson(obj: unknown): string {
     return '[' + obj.map(item => canonicalizeJson(item)).join(',') + ']';
   }
 
-  const sortedKeys = Object.keys(obj as Record<string, unknown>).sort();
+  const sortedKeys = Object.keys(obj as Record<string, unknown>)
+    .filter((key) => (obj as Record<string, unknown>)[key] !== undefined)
+    .sort();
   const entries = sortedKeys.map(key => {
     const val = (obj as Record<string, unknown>)[key];
     return `${JSON.stringify(key)}:${canonicalizeJson(val)}`;

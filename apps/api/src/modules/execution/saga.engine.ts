@@ -582,6 +582,63 @@ export class SagaEngine {
   private buildStepsForPlan(plan: ActionPlan): SagaStepDefinition[] {
     const steps: SagaStepDefinition[] = [];
 
+    if (plan.intent === 'P2P_TRANSFER') {
+      steps.push({
+        name: 'EXECUTE_P2P_LEDGER_TRANSFER',
+        execute: async (ctx) => {
+          const transferStep = ctx.plan.steps[0];
+          const recipientUserId = transferStep?.recipientUserId;
+          if (!recipientUserId) {
+            throw new Error('Missing recipientUserId in P2P transfer plan');
+          }
+          if (recipientUserId === ctx.plan.userId) {
+            throw new Error('Cannot send P2P transfer to the same account');
+          }
+
+          const senderAccount = await ledgerService.getUserAccount(ctx.plan.userId, ctx.plan.fromCurrency);
+          const recipientAccount = await ledgerService.getUserAccount(recipientUserId, ctx.plan.toCurrency);
+          const recipientLabel = transferStep?.recipientUsername
+            ? `@${transferStep.recipientUsername}`
+            : transferStep?.recipientName || recipientUserId;
+
+          const tx = await ledgerService.postTransaction({
+            idempotencyKey: `${ctx.idempotencyKey}_p2p_settle`,
+            reference: `P2P-${ctx.plan.id.slice(0, 8)}`,
+            description: `P2P transfer to ${recipientLabel} (${transferStep?.recipientAccountNumber || 'account'})`,
+            metadata: {
+              planId: ctx.plan.id,
+              senderUserId: ctx.plan.userId,
+              recipientUserId,
+              recipientUsername: transferStep?.recipientUsername,
+              recipientAccountNumber: transferStep?.recipientAccountNumber
+            },
+            entries: [
+              {
+                accountId: senderAccount.id,
+                entryType: 'CREDIT',
+                amountMinor: ctx.plan.fromAmountMinor,
+                currency: ctx.plan.fromCurrency,
+                description: `P2P send to ${recipientLabel}`
+              },
+              {
+                accountId: recipientAccount.id,
+                entryType: 'DEBIT',
+                amountMinor: ctx.plan.toAmountEstimatedMinor,
+                currency: ctx.plan.toCurrency,
+                description: `P2P credit from user ${ctx.plan.userId}`
+              }
+            ]
+          });
+
+          ctx.stepData.p2pTxId = tx.id;
+          ctx.stepData.fundsLocation = 'SETTLED';
+          return { success: true, data: { txId: tx.id, recipientUserId } };
+        },
+        compensate: async () => ({ compensated: true })
+      });
+      return steps;
+    }
+
     // Step 1: HOLD_FUNDS_IN_ESCROW
     steps.push({
       name: 'HOLD_FUNDS_IN_ESCROW',

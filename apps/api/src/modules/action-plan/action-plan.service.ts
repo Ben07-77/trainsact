@@ -21,7 +21,7 @@ import { getActionPlanSecret } from '../../config/features.ts';
 export interface CreateActionPlanInput {
   userId: string;
   deviceKeyId?: string;
-  intent: 'BUY_CRYPTO' | 'DOLLAR_SAVINGS' | 'INTERNATIONAL_PAYOUT' | 'DEPOSIT' | 'WITHDRAW';
+  intent: 'BUY_CRYPTO' | 'DOLLAR_SAVINGS' | 'INTERNATIONAL_PAYOUT' | 'DEPOSIT' | 'WITHDRAW' | 'P2P_TRANSFER';
   title: string;
   summary: string;
   fromCurrency: CurrencyCode;
@@ -109,7 +109,7 @@ export class ActionPlanService {
     const payload: ActionPlanPayload = {
       id: planId,
       userId: input.userId,
-      deviceKeyId: input.deviceKeyId,
+      ...(input.deviceKeyId ? { deviceKeyId: input.deviceKeyId } : {}),
       intent: input.intent,
       title: input.title,
       summary: input.summary,

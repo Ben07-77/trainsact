@@ -1,0 +1,265 @@
+import './test-env.ts';
+import { test, describe, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import type { Server } from 'node:http';
+import { db } from '../src/db/store.ts';
+import { createApiServer } from '../src/server.ts';
+import { ledgerService } from '../src/modules/ledger/ledger.service.ts';
+import { actionPlanService } from '../src/modules/action-plan/action-plan.service.ts';
+import { generateDeviceKeyPair, signPlanWithDeviceKey } from '../../../packages/shared/src/crypto.ts';
+import { executeRawSql, getDb } from '../src/db/kysely.ts';
+
+describe('User Handles, 10-Digit Account Numbers & Real Multi-Account P2P Transfers (PostgreSQL)', () => {
+  let server: Server;
+  let baseUrl: string;
+
+  beforeEach(async () => {
+    await db.clear();
+    server = createApiServer();
+    await new Promise<void>((resolve) => {
+      server.listen(0, () => {
+        const addr = server.address();
+        if (typeof addr === 'object' && addr !== null) {
+          baseUrl = `http://localhost:${addr.port}`;
+        }
+        resolve();
+      });
+    });
+  });
+
+  afterEach(async () => {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  });
+
+  test('persists @username + accountNumber in PostgreSQL and resolves by handle or digits without leaking secrets', async () => {
+    const folakeKeys = generateDeviceKeyPair();
+    const amakaKeys = generateDeviceKeyPair();
+
+    const r1 = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'folake@trainsact.com',
+        phone: '+2348031234567',
+        fullName: 'Folake Adeyemi',
+        username: '@folake',
+        accountNumber: '3020001001',
+        pin: '1234',
+        initialDevicePublicKey: folakeKeys.publicKey
+      })
+    });
+    assert.equal(r1.status, 201);
+    const u1 = (await r1.json()).user;
+    assert.equal(u1.username, 'folake');
+    assert.equal(u1.accountNumber, '3020001001');
+
+    const r2 = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'amaka@trainsact.com',
+        phone: '+2348029876543',
+        fullName: 'Amaka Okafor',
+        username: 'amaka',
+        accountNumber: '3020001002',
+        pin: '1234',
+        initialDevicePublicKey: amakaKeys.publicKey
+      })
+    });
+    assert.equal(r2.status, 201);
+    const u2 = (await r2.json()).user;
+    assert.equal(u2.username, 'amaka');
+    assert.equal(u2.accountNumber, '3020001002');
+
+    // Duplicate handle or account number returns 409
+    const dupRes = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'other@trainsact.com',
+        phone: '+2348099999999',
+        fullName: 'Duplicate Test',
+        username: 'amaka',
+        pin: '1234'
+      })
+    });
+    assert.equal(dupRes.status, 409);
+
+    // Lookup by @username
+    const resHandle = await fetch(`${baseUrl}/api/users/resolve?query=${encodeURIComponent('@amaka')}`);
+    assert.equal(resHandle.status, 200);
+    const byHandle = await resHandle.json();
+    assert.equal(byHandle.user.id, u2.id);
+    assert.equal(byHandle.user.accountNumber, '3020001002');
+    assert.equal(byHandle.user.pinHash, undefined);
+    assert.equal(byHandle.user.email, undefined);
+
+    // Lookup by 10-digit account number
+    const resAcct = await fetch(`${baseUrl}/api/users/resolve?query=3020001002`);
+    assert.equal(resAcct.status, 200);
+    const byAcct = await resAcct.json();
+    assert.equal(byAcct.user.id, u2.id);
+    assert.equal(byAcct.user.username, 'amaka');
+
+    // Directory includes both without sensitive fields
+    const dirRes = await fetch(`${baseUrl}/api/users/directory`);
+    assert.equal(dirRes.status, 200);
+    const dirData = await dirRes.json();
+    assert.equal(dirData.users.length, 2);
+  });
+
+  test('executes atomic PostgreSQL P2P transfer between Folake (@folake) and Amaka (3020001002) and updates all balances & histories', async () => {
+    const folakeKeys = generateDeviceKeyPair();
+    const regSender = await (
+      await fetch(`${baseUrl}/api/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'sender.p2p@trainsact.com',
+          phone: '+2348011111111',
+          fullName: 'Folake Sender',
+          username: 'folake_p2p',
+          accountNumber: '3020009001',
+          pin: '1234',
+          initialDevicePublicKey: folakeKeys.publicKey
+        })
+      })
+    ).json();
+    const sender = regSender.user;
+    const senderKeyId = sender.deviceKeys[0].id;
+
+    const regRecipient = await (
+      await fetch(`${baseUrl}/api/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'rec.p2p@trainsact.com',
+          phone: '+2348022222222',
+          fullName: 'Amaka Recipient',
+          username: 'amaka_p2p',
+          accountNumber: '3020009002',
+          pin: '1234'
+        })
+      })
+    ).json();
+    const recipient = regRecipient.user;
+
+    // Upgrade sender KYC tier to 2 and fund 100,000 NGN (10,000,000 kobo)
+    await fetch(`${baseUrl}/api/user/kyc/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: sender.id, documentType: 'BVN', documentNumber: '22334455667' })
+    });
+    await fetch(`${baseUrl}/api/deposit/mock`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: sender.id, amountMinor: '10000000', currency: 'NGN' })
+    });
+
+    // Reject self transfer and overdraft
+    const selfRes = await fetch(`${baseUrl}/api/transfers/p2p/plan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        senderUserId: sender.id,
+        recipientQuery: '@folake_p2p',
+        currency: 'NGN',
+        amountMinor: '100000'
+      })
+    });
+    assert.equal(selfRes.status, 400);
+
+    const overdraftRes = await fetch(`${baseUrl}/api/transfers/p2p/plan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        senderUserId: sender.id,
+        recipientQuery: '3020009002',
+        currency: 'NGN',
+        amountMinor: '50000000'
+      })
+    });
+    assert.equal(overdraftRes.status, 400);
+
+    // Create signed P2P transfer plan for ₦25,000 (2,500,000 kobo) using account number lookup
+    const planRes = await fetch(`${baseUrl}/api/transfers/p2p/plan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        senderUserId: sender.id,
+        recipientQuery: '3020009002',
+        currency: 'NGN',
+        amountMinor: '2500000'
+      })
+    });
+    assert.equal(planRes.status, 200);
+    const { actionPlan } = await planRes.json();
+    assert.ok(actionPlan.planId);
+    assert.equal(actionPlan.fromCurrency, 'NGN');
+
+    // Confirm with PIN + device key signature
+    const clientSignature = signPlanWithDeviceKey(actionPlan.planHash, folakeKeys.privateKey);
+    const confirmRes = await fetch(`${baseUrl}/api/action-plans/confirm`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId: sender.id,
+        planId: actionPlan.planId,
+        pin: '1234',
+        clientAuth: {
+          planId: actionPlan.planId,
+          planHash: actionPlan.planHash,
+          deviceKeyId: senderKeyId,
+          clientSignature
+        },
+        idempotencyKey: `p2p_test_${Date.now()}`
+      })
+    });
+    assert.equal(confirmRes.status, 200);
+    const confirmData = await confirmRes.json();
+    assert.equal(confirmData.success, true);
+
+    // Check real PostgreSQL balances on BOTH accounts (plus GHS visibility in /api/balances)
+    const senderBalRes = await (await fetch(`${baseUrl}/api/balances?userId=${sender.id}`)).json();
+    const senderNgn = senderBalRes.balances.find((b: any) => b.currency === 'NGN');
+    assert.equal(senderNgn.balanceMinor, '7500000');
+    assert.ok(senderBalRes.balances.some((b: any) => b.currency === 'GHS'));
+
+    const recipientBalRes = await (await fetch(`${baseUrl}/api/balances?userId=${recipient.id}`)).json();
+    const recipientNgn = recipientBalRes.balances.find((b: any) => b.currency === 'NGN');
+    assert.equal(recipientNgn.balanceMinor, '2500000');
+
+    // Both users see transaction history
+    const senderTxs = await (await fetch(`${baseUrl}/api/transactions?userId=${sender.id}`)).json();
+    const recTxs = await (await fetch(`${baseUrl}/api/transactions?userId=${recipient.id}`)).json();
+    assert.ok(senderTxs.transactions.some((t: any) => String(t.reference).startsWith('P2P-')));
+    assert.ok(recTxs.transactions.some((t: any) => String(t.reference).startsWith('P2P-')));
+
+    // Ledger globally reconciled (debits == credits)
+    const audit = await ledgerService.auditReconciliation();
+    assert.equal(audit.reconciled, true);
+
+    // Tampered recipient inside a PENDING plan fails cryptographic HMAC validation
+    const freshPlanRes = await fetch(`${baseUrl}/api/transfers/p2p/plan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        senderUserId: sender.id,
+        recipientQuery: '@amaka_p2p',
+        currency: 'NGN',
+        amountMinor: '500000'
+      })
+    });
+    const freshPlan = (await freshPlanRes.json()).actionPlan;
+    await getDb();
+    await executeRawSql(
+      `UPDATE action_plans SET payload = jsonb_set(payload, '{steps,0,recipientUserId}', '"usr_attacker"') WHERE id = $1`,
+      [freshPlan.planId]
+    );
+    const tamperedPlan = await actionPlanService.getPlan(freshPlan.planId);
+    assert.ok(tamperedPlan);
+    const val = await actionPlanService.validatePlanForExecution(tamperedPlan);
+    assert.equal(val.valid, false);
+    assert.match(val.reason || '', /signature mismatch/i);
+  });
+});

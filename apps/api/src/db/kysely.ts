@@ -19,6 +19,8 @@ export interface UsersTable {
   email: string;
   phone: string;
   full_name: string;
+  username: string | null;
+  account_number: string | null;
   country: string;
   kyc_tier: number;
   kyc_status: string;

@@ -22,6 +22,8 @@ export interface User {
   email: string;
   phone: string;
   fullName: string;
+  username?: string;
+  accountNumber?: string;
   country: string;
   kycTier: KycTier;
   kycStatus: KycStatus;
@@ -220,6 +222,10 @@ export interface ActionPlanStep {
   toAmountMinor?: bigint;
   providerId: string;
   estimatedDurationSeconds: number;
+  recipientUserId?: string;
+  recipientUsername?: string;
+  recipientAccountNumber?: string;
+  recipientName?: string;
 }
 
 export interface ComplianceDecisionRecord {
@@ -236,7 +242,7 @@ export interface ActionPlanPayload {
   id: string;
   userId: string;
   deviceKeyId?: string;
-  intent: 'BUY_CRYPTO' | 'DOLLAR_SAVINGS' | 'INTERNATIONAL_PAYOUT' | 'DEPOSIT' | 'WITHDRAW';
+  intent: 'BUY_CRYPTO' | 'DOLLAR_SAVINGS' | 'INTERNATIONAL_PAYOUT' | 'DEPOSIT' | 'WITHDRAW' | 'P2P_TRANSFER';
   title: string;
   summary: string;
   fromCurrency: CurrencyCode;

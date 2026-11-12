@@ -45,6 +45,8 @@ export interface RegisterUserInput {
   email: string;
   phone: string;
   fullName: string;
+  username?: string;
+  accountNumber?: string;
   country?: string;
   pin: string;
   riskProfile?: RiskProfile;
@@ -53,7 +55,92 @@ export interface RegisterUserInput {
   deviceName?: string;
 }
 
+export interface PublicDirectoryUser {
+  id: string;
+  fullName: string;
+  username: string;
+  accountNumber: string;
+  country: string;
+  kycTier: KycTier;
+}
+
 export class AuthService {
+  private normalizeHandleBase(raw?: string, fallbackFullName?: string): string {
+    const source = (raw || '').trim().replace(/^@+/, '').toLowerCase();
+    const cleaned = source.replace(/[^a-z0-9_.]/g, '');
+    if (cleaned.length >= 2) return cleaned.slice(0, 48);
+
+    const firstToken = (fallbackFullName || 'user')
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)[0]
+      .replace(/[^a-z0-9_]/g, '');
+    return firstToken.length >= 2 ? firstToken.slice(0, 32) : 'user';
+  }
+
+  private async resolveUniqueUsername(requested?: string, fallbackFullName?: string): Promise<string> {
+    const db = await getDb();
+    const base = this.normalizeHandleBase(requested, fallbackFullName);
+    const hasExplicitRequest = Boolean(requested && requested.trim().length > 0);
+
+    const checkTaken = async (candidate: string) => {
+      const rows = await db
+        .selectFrom('users')
+        .select('id')
+        .where('username', 'is not', null)
+        .execute();
+      // Case-insensitive match via hydrated rows or query
+      if (rows.length === 0) return false;
+      const allUsers = await db.selectFrom('users').select(['id', 'username']).execute();
+      return allUsers.some((u) => (u.username || '').toLowerCase() === candidate.toLowerCase());
+    };
+
+    if (!(await checkTaken(base))) {
+      return base;
+    }
+
+    if (hasExplicitRequest) {
+      throw new Error(`Username @${base} is already taken`);
+    }
+
+    for (let i = 0; i < 10; i++) {
+      const candidate = `${base}_${randomBytes(2).toString('hex')}`;
+      if (!(await checkTaken(candidate))) {
+        return candidate;
+      }
+    }
+    return `${base}_${Date.now().toString(36)}`;
+  }
+
+  private async resolveUniqueAccountNumber(preferred?: string): Promise<string> {
+    const db = await getDb();
+    const cleanedPref = (preferred || '').replace(/\D/g, '');
+
+    if (cleanedPref.length === 10) {
+      const existing = await db
+        .selectFrom('users')
+        .select('id')
+        .where('account_number', '=', cleanedPref)
+        .executeTakeFirst();
+      if (existing) {
+        throw new Error(`Account number ${cleanedPref} is already in use`);
+      }
+      return cleanedPref;
+    }
+
+    for (let i = 0; i < 25; i++) {
+      const candidate = `30${Math.floor(10_000_000 + Math.random() * 89_999_999)}`;
+      const existing = await db
+        .selectFrom('users')
+        .select('id')
+        .where('account_number', '=', candidate)
+        .executeTakeFirst();
+      if (!existing) return candidate;
+    }
+
+    return `30${Date.now().toString().slice(-8)}`;
+  }
+
   private async hydrateUser(userRow: any): Promise<User> {
     const db = await getDb();
     const keyRows = await db
@@ -68,6 +155,8 @@ export class AuthService {
       email: userRow.email,
       phone: userRow.phone,
       fullName: userRow.full_name,
+      username: userRow.username || undefined,
+      accountNumber: userRow.account_number || undefined,
       country: userRow.country,
       kycTier: userRow.kyc_tier as KycTier,
       kycStatus: userRow.kyc_status as KycStatus,
@@ -104,6 +193,9 @@ export class AuthService {
       throw new Error(`User with email ${normalizedEmail} already exists`);
     }
 
+    const assignedUsername = await this.resolveUniqueUsername(input.username, input.fullName);
+    const assignedAccountNumber = await this.resolveUniqueAccountNumber(input.accountNumber);
+
     const userId = `usr_${Date.now()}_${randomBytes(4).toString('hex')}`;
     const { hash, salt } = hashPin(input.pin);
     const now = new Date().toISOString();
@@ -116,6 +208,8 @@ export class AuthService {
           email: normalizedEmail,
           phone: input.phone.trim(),
           full_name: input.fullName.trim(),
+          username: assignedUsername,
+          account_number: assignedAccountNumber,
           country: input.country || 'NG',
           kyc_tier: 1,
           kyc_status: 'VERIFIED',
@@ -171,6 +265,89 @@ export class AuthService {
       .executeTakeFirst();
     if (!row) return undefined;
     return this.hydrateUser(row);
+  }
+
+  /**
+   * Ensures pre-existing DB users created before migration 003 get a stable @username & 10-digit account_number.
+   */
+  async ensureUserHandleAndAccount(
+    userId: string,
+    preferredUsername?: string,
+    preferredAccountNumber?: string
+  ): Promise<User> {
+    const db = await getDb();
+    const row = await db
+      .selectFrom('users')
+      .selectAll()
+      .where('id', '=', userId)
+      .executeTakeFirst();
+    if (!row) throw new Error(`User ${userId} not found`);
+
+    if (row.username && row.account_number) {
+      return this.hydrateUser(row);
+    }
+
+    const assignedUsername = row.username || (await this.resolveUniqueUsername(preferredUsername, row.full_name));
+    const assignedAccountNumber = row.account_number || (await this.resolveUniqueAccountNumber(preferredAccountNumber));
+
+    await db
+      .updateTable('users')
+      .set({
+        username: assignedUsername,
+        account_number: assignedAccountNumber,
+        updated_at: new Date().toISOString()
+      })
+      .where('id', '=', userId)
+      .execute();
+
+    const updated = await db
+      .selectFrom('users')
+      .selectAll()
+      .where('id', '=', userId)
+      .executeTakeFirstOrThrow();
+    return this.hydrateUser(updated);
+  }
+
+  private toPublicDirectoryEntry(row: any): PublicDirectoryUser {
+    return {
+      id: row.id,
+      fullName: row.full_name,
+      username: row.username || '',
+      accountNumber: row.account_number || '',
+      country: row.country,
+      kycTier: Number(row.kyc_tier) as KycTier
+    };
+  }
+
+  async findByHandleOrAccount(identifier: string): Promise<PublicDirectoryUser | undefined> {
+    const trimmed = identifier.trim();
+    if (!trimmed) return undefined;
+
+    const cleanHandle = trimmed.replace(/^@+/, '').toLowerCase();
+    const digitsOnly = trimmed.replace(/\D/g, '');
+
+    const db = await getDb();
+    const rows = await db.selectFrom('users').selectAll().execute();
+    const match = rows.find((u) => {
+      if (digitsOnly.length >= 6 && u.account_number === digitsOnly) return true;
+      if (cleanHandle && (u.username || '').toLowerCase() === cleanHandle) return true;
+      return false;
+    });
+
+    if (!match) return undefined;
+    return this.toPublicDirectoryEntry(match);
+  }
+
+  async listPublicDirectory(): Promise<PublicDirectoryUser[]> {
+    const db = await getDb();
+    const rows = await db
+      .selectFrom('users')
+      .selectAll()
+      .orderBy('created_at', 'asc')
+      .limit(50)
+      .execute();
+
+    return rows.map((r) => this.toPublicDirectoryEntry(r));
   }
 
   async registerDeviceKey(

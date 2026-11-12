@@ -23,6 +23,7 @@ import {
   isByokAiEnabled
 } from './config/features.ts';
 import { getDatabaseEngineInfo, initDatabase } from './db/kysely.ts';
+import { formatCurrency } from '../../../packages/shared/src/currency.ts';
 import type { CurrencyCode } from '../../packages/shared/src/types/index.ts';
 
 loadLocalEnv();
@@ -129,6 +130,8 @@ export function createApiServer() {
             email: body.email,
             phone: body.phone,
             fullName: body.fullName,
+            username: body.username,
+            accountNumber: body.accountNumber,
             country: body.country || 'NG',
             pin: body.pin,
             riskProfile: body.riskProfile,
@@ -141,10 +144,14 @@ export function createApiServer() {
           await ledgerService.getUserAccount(user.id, 'USDC');
           await ledgerService.getUserAccount(user.id, 'USD');
 
-          await complianceService.recordAudit('USER', user.id, 'USER_REGISTERED', 'USER', user.id, { email: user.email });
+          await complianceService.recordAudit('USER', user.id, 'USER_REGISTERED', 'USER', user.id, {
+            email: user.email,
+            username: user.username,
+            accountNumber: user.accountNumber
+          });
           sendJson(res, 201, { success: true, user });
         } catch (err: any) {
-          const code = /already exists/i.test(err.message) ? 409 : 400;
+          const code = /already (exists|taken|in use)/i.test(err.message) ? 409 : 400;
           sendJson(res, code, { error: err.message });
         }
         return;
@@ -164,9 +171,36 @@ export function createApiServer() {
           return;
         }
 
-        const freshUser = await authService.getUserById(user.id);
+        const freshUser = await authService.ensureUserHandleAndAccount(
+          user.id,
+          body.preferredUsername,
+          body.preferredAccountNumber
+        );
         await complianceService.recordAudit('USER', user.id, 'USER_LOGGED_IN', 'USER', user.id, {});
         sendJson(res, 200, { success: true, user: freshUser });
+        return;
+      }
+
+      // 3c. Users: Resolve recipient by @username or 10-digit accountNumber (Public Directory Safe Fields Only)
+      if (path === '/api/users/resolve' && method === 'GET') {
+        const query = url.searchParams.get('query') || '';
+        if (!query.trim()) {
+          sendJson(res, 400, { error: 'query parameter required' });
+          return;
+        }
+        const match = await authService.findByHandleOrAccount(query);
+        if (!match) {
+          sendJson(res, 404, { error: `No account found matching "${query.trim()}"` });
+          return;
+        }
+        sendJson(res, 200, { user: match });
+        return;
+      }
+
+      // 3d. Users: Directory of active accounts (@username + 10-digit account numbers)
+      if (path === '/api/users/directory' && method === 'GET') {
+        const users = await authService.listPublicDirectory();
+        sendJson(res, 200, { users });
         return;
       }
 
@@ -229,7 +263,7 @@ export function createApiServer() {
           return;
         }
 
-        const currencies: CurrencyCode[] = ['NGN', 'USDC', 'USD', 'BTC', 'ETH'];
+        const currencies: CurrencyCode[] = ['NGN', 'USDC', 'USD', 'GHS', 'EUR', 'GBP', 'KES', 'ZAR', 'BTC', 'ETH'];
         const balances = [];
         for (const cur of currencies) {
           const acc = await ledgerService.getUserAccount(userId, cur);
@@ -295,6 +329,128 @@ export function createApiServer() {
 
         const bal = await ledgerService.getAccountBalance(userAccount.id);
         sendJson(res, 200, { success: true, transaction: tx, balance: bal });
+        return;
+      }
+
+      // 8b. P2P Transfer Plan Creation (by @username or 10-digit account number)
+      if (path === '/api/transfers/p2p/plan' && method === 'POST') {
+        const body = await parseJsonBody<any>(req);
+        try {
+          const senderId = String(body.senderUserId || '').trim();
+          const recipientQuery = String(body.recipientQuery || '').trim();
+          const currency: CurrencyCode = body.currency || 'NGN';
+          const amountMinor = BigInt(body.amountMinor || '0');
+
+          if (!senderId || !recipientQuery) {
+            sendJson(res, 400, { error: 'senderUserId and recipientQuery are required' });
+            return;
+          }
+          if (amountMinor <= 0n) {
+            sendJson(res, 400, { error: 'Transfer amount must be positive' });
+            return;
+          }
+
+          const sender = await authService.getUserById(senderId);
+          if (!sender) {
+            sendJson(res, 404, { error: 'Sender account not found' });
+            return;
+          }
+
+          const recipient = await authService.findByHandleOrAccount(recipientQuery);
+          if (!recipient) {
+            sendJson(res, 404, { error: `No recipient found for "${recipientQuery}"` });
+            return;
+          }
+          if (recipient.id === sender.id) {
+            sendJson(res, 400, { error: 'Cannot send funds to your own account' });
+            return;
+          }
+
+          const senderAcc = await ledgerService.getUserAccount(sender.id, currency);
+          const senderBal = await ledgerService.getAccountBalance(senderAcc.id);
+          if (senderBal.balanceMinor < amountMinor) {
+            sendJson(res, 400, {
+              error: `Insufficient ${currency} balance (${senderBal.formatted} available)`
+            });
+            return;
+          }
+
+          const limitCheck = await complianceService.checkLimits(sender, amountMinor, currency);
+          if (!limitCheck.allowed) {
+            sendJson(res, 403, { error: limitCheck.reason });
+            return;
+          }
+
+          const sanctions = complianceService.screenSanctions(recipient.fullName);
+          if (!sanctions.passed) {
+            sendJson(res, 403, { error: `Sanctions block: ${sanctions.reason}` });
+            return;
+          }
+
+          const formattedAmt = formatCurrency(amountMinor, currency);
+          const plan = await actionPlanService.createPlan({
+            userId: sender.id,
+            intent: 'P2P_TRANSFER',
+            title: `Send ${formattedAmt} to @${recipient.username} (${recipient.accountNumber})`,
+            summary: `Instant internal transfer of ${formattedAmt} from ${sender.fullName} to ${recipient.fullName} (@${recipient.username}, Acct ${recipient.accountNumber})`,
+            fromCurrency: currency,
+            fromAmountMinor: amountMinor,
+            toCurrency: currency,
+            toAmountEstimatedMinor: amountMinor,
+            totalFeeMinor: 0n,
+            feeCurrency: currency,
+            effectiveRateDisplay: `1 ${currency} = 1 ${currency} (Zero Fee P2P)`,
+            estimatedSettlementSeconds: 1,
+            steps: [
+              {
+                stepNumber: 1,
+                title: 'Internal Ledger Settlement',
+                description: `Transfer ${formattedAmt} atomically to @${recipient.username} (Acct ${recipient.accountNumber})`,
+                type: 'TRANSFER_SETTLE',
+                fromCurrency: currency,
+                fromAmountMinor: amountMinor,
+                toCurrency: currency,
+                toAmountMinor: amountMinor,
+                providerId: 'internal-ledger',
+                estimatedDurationSeconds: 1,
+                recipientUserId: recipient.id,
+                recipientUsername: recipient.username,
+                recipientAccountNumber: recipient.accountNumber,
+                recipientName: recipient.fullName
+              }
+            ],
+            risks: [
+              {
+                category: 'PLATFORM',
+                severity: 'LOW',
+                headline: 'Irreversible Instant Settlement',
+                description: 'Verify the recipient @username and 10-digit account number before confirming with your PIN & passkey.'
+              }
+            ]
+          });
+
+          sendJson(res, 200, {
+            success: true,
+            recipient,
+            actionPlan: {
+              planId: plan.id,
+              title: plan.title,
+              summary: plan.summary,
+              fromCurrency: plan.fromCurrency,
+              fromAmountFormatted: formatCurrency(plan.fromAmountMinor, plan.fromCurrency),
+              toCurrency: plan.toCurrency,
+              toAmountEstimatedFormatted: formatCurrency(plan.toAmountEstimatedMinor, plan.toCurrency),
+              feeFormatted: formatCurrency(plan.totalFeeMinor, plan.feeCurrency),
+              effectiveRate: plan.effectiveRateDisplay,
+              planHash: plan.planHash,
+              expiresAt: plan.expiresAt,
+              risks: plan.risks,
+              disclaimers: plan.disclaimers
+            }
+          });
+        } catch (err: any) {
+          sendJson(res, 400, { error: err.message });
+        }
         return;
       }
 

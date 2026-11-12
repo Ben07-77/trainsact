@@ -880,11 +880,12 @@
           🌙 Dark
         </button>
 
-        <select id="select-mock-user" title="Switch Mock Profile" class="text-[10px] font-mono theme-card border px-2 py-1 rounded-full font-bold cursor-pointer max-w-[115px] truncate">
-          <option value="folake" selected>👤 Folake</option>
-          <option value="amaka">👤 Amaka</option>
-          <option value="kwame">👤 Kwame</option>
+        <select id="select-mock-user" title="Switch Account (Tab-Independent)" class="text-[10px] font-mono theme-card border px-2 py-1 rounded-full font-bold cursor-pointer max-w-[118px] truncate">
+          <option value="folake" selected>👤 Folake (@folake)</option>
+          <option value="amaka">👤 Amaka (@amaka)</option>
+          <option value="kwame">👤 Kwame (@kwame)</option>
           <option value="tobi">👤 Tobi (L1)</option>
+          <option value="__create__">+ New Account...</option>
         </select>
 
         <select id="select-country-corridor" title="Display Currency" class="text-[10px] font-mono theme-card border px-2 py-1 rounded-full font-bold theme-text-accent cursor-pointer">
@@ -935,8 +936,8 @@
       <!-- ========================================================================= -->
       <div id="page-home" class="app-page space-y-4">
 
-        <!-- Signature Balance Card (Engraved Treasury Banknote Edition) -->
-        <div class="banknote-card p-3.5 sm:p-4 guilloche-bg">
+        <!-- Signature Balance Card (Engraved Treasury Banknote Edition — Clickable for All Assets & Balances) -->
+        <div id="home-balance-card" class="banknote-card p-3.5 sm:p-4 guilloche-bg cursor-pointer" title="Tap anywhere on note to view all assets &amp; balances">
           <!-- Subtle Tactile Cotton-Ink Micro-Dot Grain across Outer Margin -->
           <div class="vault-dot-bumps opacity-35" aria-hidden="true"></div>
 
@@ -970,10 +971,13 @@
                 <div class="min-w-0">
                   <div class="flex items-center space-x-1.5">
                     <span class="font-bold theme-text-accent text-[10px] truncate" id="note-account-owner">Folake Adeyemi</span>
-                    <span id="note-serial-no" class="hidden sm:inline theme-text-muted text-[8.5px]">@folake</span>
+                    <span id="note-serial-no" class="theme-text-muted text-[8.5px] font-bold">@folake</span>
                     <span class="vault-vip-tier text-[6.5px] font-mono font-extrabold px-1.5 py-0.5 rounded tracking-widest whitespace-nowrap">◆ VIP NOTE</span>
                   </div>
-                  <span class="banknote-serial text-[7.5px] leading-none block mt-0.5">№ TR 2026-884105</span>
+                  <div class="flex items-center space-x-1.5 mt-0.5">
+                    <span class="banknote-serial text-[7.5px] leading-none" id="note-account-number">ACCT 3020001001</span>
+                    <button type="button" id="btn-copy-account-number" class="text-[7px] font-mono px-1.5 py-0.5 rounded theme-soft border hover:border-[#FF6B00] theme-text-accent font-bold" title="Copy account number &amp; handle">Copy</button>
+                  </div>
                 </div>
               </div>
               <button id="btn-toggle-currency" class="theme-text-accent hover:underline font-bold text-[10.5px] flex items-center gap-1 flex-shrink-0">
@@ -996,7 +1000,7 @@
                   </h2>
                 </div>
                 <p id="secondary-balance-display" class="text-[10px] font-mono theme-text-muted mt-1 truncate">
-                  Approx. $328.95 USD equivalent
+                  Approx. $328.95 USD &bull; Tap note for all assets &rsaquo;
                 </p>
               </div>
 
@@ -1143,10 +1147,10 @@
           <button class="btn-back-home btn-glass text-[11px] font-mono px-3 py-1">&larr; Home</button>
         </div>
 
-        <!-- Mode Toggle: Bank/Mobile vs @Username -->
+        <!-- Mode Toggle: Bank/Mobile vs @Username / Account # -->
         <div class="theme-tint p-1 rounded-full border flex text-xs font-mono">
           <button id="btn-send-mode-rail" class="flex-1 py-1.5 rounded-full theme-card font-bold theme-text-accent shadow-xs">🌍 Bank &amp; Mobile</button>
-          <button id="btn-send-mode-username" class="flex-1 py-1.5 rounded-full theme-text-muted font-bold">@Username (Preview)</button>
+          <button id="btn-send-mode-username" class="flex-1 py-1.5 rounded-full theme-text-muted font-bold">@Username / Acct #</button>
         </div>
 
         <!-- Bank / Mobile Transfer View -->
@@ -1212,22 +1216,52 @@
           </button>
         </div>
 
-        <!-- @Username Transfer View (Preview ahead of backend handle migration) -->
+        <!-- @Username / Account Number P2P Transfer View (Live PostgreSQL Double-Entry Ledger) -->
         <div id="section-send-username" class="theme-card border-2 rounded-2xl p-4 space-y-3 font-mono text-xs hidden">
           <div class="flex justify-between items-center">
-            <span class="font-serif font-bold text-sm theme-text-main">Send by @Username</span>
-            <span class="text-[9px] vault-orange-pill px-2 py-0.5 rounded-full font-bold">NEXT UP</span>
+            <div>
+              <span class="font-serif font-bold text-sm theme-text-main block">Send to @Username or Acct #</span>
+              <span class="text-[9px] theme-text-muted font-mono">Your info: <strong id="p2p-my-info" class="theme-text-accent">@folake · 3020001001</strong></span>
+            </div>
+            <span class="text-[9px] theme-badge-accent border px-2 py-0.5 rounded-full font-bold">LIVE POSTGRES</span>
           </div>
-          <p class="text-[11px] theme-text-muted font-sans leading-relaxed">
-            Instant zero-fee transfers between trAInsact users (`@folake` &rarr; `@amaka`, `@kwame`, or `@tobi`). Full database handle registry lands right after Task 3.
-          </p>
+
+          <div id="p2p-directory-chips" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+            <button type="button" class="btn-glass py-1.5 px-2 text-[10px] btn-pick-handle truncate" data-handle="@amaka">@amaka · 1002</button>
+            <button type="button" class="btn-glass py-1.5 px-2 text-[10px] btn-pick-handle truncate" data-handle="@kwame">@kwame · 1003</button>
+            <button type="button" class="btn-glass py-1.5 px-2 text-[10px] btn-pick-handle truncate" data-handle="@tobi">@tobi · 1004</button>
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="text-[10px] font-bold theme-text-main block">1. Recipient @Username or 10-Digit Account #</label>
+            <div class="flex gap-2">
+              <input id="input-username-recipient" type="text" placeholder="@amaka or 3020001002" class="theme-input flex-1 p-2.5 rounded-xl border text-xs">
+              <button type="button" id="btn-verify-p2p-recipient" class="btn-glass px-3 text-[10px]">Verify</button>
+            </div>
+            <div id="username-preview-msg" class="text-[10px] theme-text-accent font-sans hidden"></div>
+          </div>
+
           <div class="grid grid-cols-3 gap-2">
-            <button type="button" class="btn-glass py-2 text-[10px] btn-pick-handle" data-handle="@amaka">@amaka</button>
-            <button type="button" class="btn-glass py-2 text-[10px] btn-pick-handle" data-handle="@kwame">@kwame</button>
-            <button type="button" class="btn-glass py-2 text-[10px] btn-pick-handle" data-handle="@tobi">@tobi</button>
+            <div>
+              <label class="text-[10px] font-bold theme-text-main block mb-1">2. Asset</label>
+              <select id="select-p2p-currency" class="theme-input w-full p-2.5 rounded-xl border text-xs font-bold">
+                <option value="NGN" selected>NGN (₦)</option>
+                <option value="USDC">USDC ($)</option>
+                <option value="USD">USD ($)</option>
+                <option value="GHS">GHS (₵)</option>
+                <option value="EUR">EUR (€)</option>
+                <option value="GBP">GBP (£)</option>
+              </select>
+            </div>
+            <div class="col-span-2">
+              <label class="text-[10px] font-bold theme-text-main block mb-1">3. Amount</label>
+              <input id="input-p2p-amount" type="number" min="0.01" step="any" value="5000" class="theme-input w-full p-2.5 rounded-xl border text-xs font-bold">
+            </div>
           </div>
-          <input id="input-username-recipient" type="text" placeholder="@username (e.g. @amaka)" class="theme-input w-full p-2.5 rounded-xl border text-xs">
-          <div id="username-preview-msg" class="text-[10px] theme-text-accent hidden"></div>
+
+          <button id="btn-submit-p2p" class="btn-glass-primary w-full py-3 text-xs font-mono uppercase tracking-wider">
+            Preview P2P Transfer (Zero Fee)
+          </button>
         </div>
       </div>
 
@@ -1709,6 +1743,69 @@
       </div>
     </div>
 
+    <!-- Assets & Balances Modal (Triggered by clicking Balance Card) -->
+    <div id="modal-assets" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 hidden">
+      <div class="theme-card border-2 rounded-t-3xl sm:rounded-2xl w-full max-w-md max-h-[85vh] p-5 flex flex-col shadow-2xl space-y-3">
+        <div class="flex justify-between items-start border-b border-current/10 pb-3">
+          <div class="min-w-0 pr-2">
+            <span class="text-[9px] font-mono theme-text-accent uppercase tracking-widest font-bold block">POSTGRESQL ASSET LEDGER</span>
+            <h3 class="font-serif font-bold text-base theme-text-main">Your Assets &amp; Balances</h3>
+            <p id="assets-modal-owner-meta" class="text-[10px] font-mono theme-text-muted mt-0.5 truncate">@folake &bull; Acct 3020001001</p>
+          </div>
+          <div class="flex items-center space-x-1.5 flex-shrink-0">
+            <button id="btn-refresh-assets-modal" class="btn-glass text-[10px] font-mono px-2.5 py-1" title="Sync fresh balances from database">↻ Sync</button>
+            <button id="btn-close-assets" class="btn-glass text-xs font-mono px-2.5 py-1">✕</button>
+          </div>
+        </div>
+
+        <div class="theme-soft border rounded-xl p-3 flex justify-between items-center font-mono">
+          <div>
+            <span class="text-[9px] theme-text-muted uppercase block">Combined Est. Value</span>
+            <span id="assets-modal-total" class="font-serif font-black text-lg theme-text-main">₦500,000.00</span>
+          </div>
+          <button id="btn-assets-open-tab" class="btn-glass text-[10px] px-2.5 py-1">Open Other Account Tab ↗</button>
+        </div>
+
+        <div id="assets-modal-list" class="flex-1 overflow-y-auto custom-scroll space-y-2 pr-0.5 font-mono text-xs">
+          <!-- Populated dynamically with all live PostgreSQL wallet balances -->
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-current/10 font-mono">
+          <button id="btn-assets-deposit" class="btn-glass-primary py-2.5 text-xs">+ Add Mock Funds</button>
+          <button id="btn-assets-send-p2p" class="btn-glass py-2.5 text-xs">&rarr; Send by @Username</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Create New Test Account Modal (Persisted in PostgreSQL for Multi-Tab Testing) -->
+    <div id="modal-new-account" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+      <div class="theme-card border-2 rounded-2xl w-full max-w-sm p-5 space-y-3 shadow-2xl font-mono text-xs">
+        <div class="flex justify-between items-center border-b border-current/10 pb-2">
+          <div>
+            <h3 class="font-serif font-bold text-base theme-text-main">Create Test Account</h3>
+            <p class="text-[10px] theme-text-muted">Saved to PostgreSQL with unique @handle &amp; Acct #</p>
+          </div>
+          <button id="btn-close-new-account" class="btn-glass text-xs px-2.5 py-1">✕</button>
+        </div>
+        <div class="space-y-2">
+          <input id="reg-fullname" type="text" placeholder="Full Name (e.g. Chidi Obi)" class="theme-input w-full p-2.5 rounded-xl border">
+          <input id="reg-username" type="text" placeholder="Username (e.g. @chidi)" class="theme-input w-full p-2.5 rounded-xl border">
+          <input id="reg-pin" type="password" maxlength="4" value="1234" placeholder="4-digit PIN (default 1234)" class="theme-input w-full p-2.5 rounded-xl border">
+          <div class="grid grid-cols-2 gap-2">
+            <select id="reg-currency" class="theme-input p-2.5 rounded-xl border font-bold">
+              <option value="NGN" selected>NGN Starter</option>
+              <option value="USDC">USDC Starter</option>
+              <option value="USD">USD Starter</option>
+              <option value="GHS">GHS Starter</option>
+            </select>
+            <input id="reg-deposit" type="number" value="100000" placeholder="Initial deposit" class="theme-input p-2.5 rounded-xl border">
+          </div>
+        </div>
+        <div id="reg-error" class="text-[10px] text-rose-500 hidden"></div>
+        <button id="btn-create-account-submit" class="btn-glass-primary w-full py-2.5 text-xs uppercase tracking-wider">Create &amp; Switch Tab Here</button>
+      </div>
+    </div>
+
     <!-- AI Gateway Info Drawer -->
     <div id="drawer-ai-settings" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-end justify-center p-0 hidden">
       <div class="theme-card border-t-2 rounded-t-3xl w-full max-w-md max-h-[80vh] p-6 flex flex-col shadow-2xl space-y-3">
@@ -1753,60 +1850,123 @@
 
     const LIVE_RATES = {
       USD: 1.00,
+      USDC: 1.00,
       NGN: 1520.00,
       EUR: 0.925,
       GBP: 0.781,
       GHS: 15.80,
       KES: 130.00,
-      ZAR: 18.20
+      ZAR: 18.20,
+      BTC: 1 / 95000,
+      ETH: 1 / 3200
+    };
+
+    const ASSET_DECIMALS = {
+      BTC: 8,
+      ETH: 8
+    };
+
+    const ASSET_LABELS = {
+      NGN: 'Nigerian Naira',
+      USDC: 'Digital US Dollar (USDC)',
+      USD: 'US Dollar Account',
+      GHS: 'Ghanaian Cedi',
+      EUR: 'Euro Account',
+      GBP: 'British Pound',
+      KES: 'Kenyan Shilling',
+      ZAR: 'South African Rand',
+      BTC: 'Bitcoin Vault',
+      ETH: 'Ethereum Vault'
     };
 
     const CURRENCY_SYMBOLS = {
-      NGN: '₦', USD: '$', EUR: '€', GBP: '£', GHS: 'GH₵', KES: 'KSh ', ZAR: 'R '
+      NGN: '₦', USD: '$', USDC: 'USDC ', EUR: '€', GBP: '£', GHS: 'GH₵', KES: 'KSh ', ZAR: 'R ', BTC: '₿', ETH: 'Ξ'
     };
 
     const CURRENCY_FLAGS = {
-      NGN: '🇳🇬', USD: '🇺🇸', EUR: '🇪🇺', GBP: '🇬🇧', GHS: '🇬🇭', KES: '🇰🇪', ZAR: '🇿🇦'
+      NGN: '🇳🇬', USD: '🇺🇸', USDC: '💵', EUR: '🇪🇺', GBP: '🇬🇧', GHS: '🇬🇭', KES: '🇰🇪', ZAR: '🇿🇦', BTC: '₿', ETH: 'Ξ'
     };
 
     const MOCK_PROFILES = {
       folake: {
+        username: 'folake',
         handle: '@folake',
+        accountNumber: '3020001001',
         email: 'folake@trainsact.com',
         phone: '+2348031234567',
         fullName: 'Folake Adeyemi',
         pin: '1234',
         tier: 2,
+        defaultCorridor: 'NGN',
         initialDeposit: { amountMinor: '50000000', currency: 'NGN' }
       },
       amaka: {
+        username: 'amaka',
         handle: '@amaka',
+        accountNumber: '3020001002',
         email: 'amaka@trainsact.com',
         phone: '+2348029876543',
         fullName: 'Amaka Okafor',
         pin: '1234',
         tier: 2,
+        defaultCorridor: 'USD',
         initialDeposit: { amountMinor: '25000', currency: 'USDC' }
       },
       kwame: {
+        username: 'kwame',
         handle: '@kwame',
+        accountNumber: '3020001003',
         email: 'kwame@trainsact.com',
         phone: '+233241234567',
         fullName: 'Kwame Mensah',
         pin: '1234',
         tier: 2,
+        defaultCorridor: 'GHS',
         initialDeposit: { amountMinor: '500000', currency: 'GHS' }
       },
       tobi: {
+        username: 'tobi',
         handle: '@tobi',
+        accountNumber: '3020001004',
         email: 'tobi@trainsact.com',
         phone: '+2348011223344',
         fullName: 'Tobi Adewale',
         pin: '1234',
         tier: 1,
+        defaultCorridor: 'NGN',
         initialDeposit: null
       }
     };
+
+    function saveCustomProfileRegistry(key, profile) {
+      MOCK_PROFILES[key] = profile;
+      try {
+        const stored = JSON.parse(localStorage.getItem('trainsact_custom_profiles') || '{}');
+        stored[key] = profile;
+        localStorage.setItem('trainsact_custom_profiles', JSON.stringify(stored));
+      } catch {}
+    }
+
+    function hydrateCustomProfilesFromStorage() {
+      try {
+        const stored = JSON.parse(localStorage.getItem('trainsact_custom_profiles') || '{}');
+        const select = document.getElementById('select-mock-user');
+        const createOpt = select?.querySelector('option[value="__create__"]');
+        Object.entries(stored).forEach(([key, prof]) => {
+          MOCK_PROFILES[key] = prof;
+          if (select && !select.querySelector(`option[value="${key}"]`)) {
+            const opt = document.createElement('option');
+            opt.value = key;
+            opt.textContent = `👤 ${prof.fullName.split(' ')[0]} (@${prof.username})`;
+            if (createOpt) select.insertBefore(opt, createOpt);
+            else select.appendChild(opt);
+          }
+        });
+      } catch {}
+    }
+
+    let currentProfileKey = 'folake';
+    let totalPortfolioUsd = 0;
 
     // =========================================================================
     // THEME ENGINE (Classic Paper <-> Obsidian Dark & Ember Orange)
@@ -1885,7 +2045,21 @@
     // AUTH & USER PROFILE SWITCHER
     // =========================================================================
     async function loadMockUser(profileKey = 'folake') {
-      const profile = MOCK_PROFILES[profileKey] || MOCK_PROFILES.folake;
+      const resolvedKey = MOCK_PROFILES[profileKey] ? profileKey : 'folake';
+      const profile = MOCK_PROFILES[resolvedKey];
+      currentProfileKey = resolvedKey;
+      try {
+        sessionStorage.setItem('trainsact_tab_profile', resolvedKey);
+        const url = new URL(window.location.href);
+        url.searchParams.set('user', resolvedKey);
+        window.history.replaceState({}, '', url.toString());
+      } catch {}
+
+      const selectEl = document.getElementById('select-mock-user');
+      if (selectEl && selectEl.value !== resolvedKey) {
+        selectEl.value = resolvedKey;
+      }
+
       try {
         const regRes = await fetch(`${API_URL}/auth/register`, {
           method: 'POST',
@@ -1894,6 +2068,8 @@
             email: profile.email,
             phone: profile.phone,
             fullName: profile.fullName,
+            username: profile.username,
+            accountNumber: profile.accountNumber,
             pin: profile.pin
           })
         });
@@ -1926,7 +2102,12 @@
           const loginRes = await fetch(`${API_URL}/auth/login`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email: profile.email, pin: profile.pin })
+            body: JSON.stringify({
+              email: profile.email,
+              pin: profile.pin,
+              preferredUsername: profile.username,
+              preferredAccountNumber: profile.accountNumber
+            })
           });
           const loginData = await loginRes.json();
           currentUser = loginData.user;
@@ -1936,13 +2117,27 @@
           await ensureBrowserDeviceKey(currentUser);
           const ownerElem = document.getElementById('note-account-owner');
           const serialElem = document.getElementById('note-serial-no');
+          const acctElem = document.getElementById('note-account-number');
           const endorseElem = document.getElementById('note-endorsement');
+          const p2pMyInfo = document.getElementById('p2p-my-info');
+          const handleDisplay = currentUser.username ? `@${currentUser.username}` : profile.handle;
+          const acctDisplay = currentUser.accountNumber || profile.accountNumber || '3020001001';
+
           if (ownerElem) ownerElem.innerText = currentUser.fullName;
-          if (serialElem) serialElem.innerText = profile.handle;
+          if (serialElem) serialElem.innerText = handleDisplay;
+          if (acctElem) acctElem.innerText = `ACCT ${acctDisplay}`;
           if (endorseElem) endorseElem.innerHTML = `Owner: <em>${escapeHtml(currentUser.fullName)}</em>`;
+          if (p2pMyInfo) p2pMyInfo.innerText = `${handleDisplay} · ${acctDisplay}`;
+
+          if (profile.defaultCorridor) {
+            selectedCorridor = profile.defaultCorridor;
+            const corrSelect = document.getElementById('select-country-corridor');
+            if (corrSelect) corrSelect.value = selectedCorridor;
+          }
         }
 
         await refreshBalances();
+        await refreshDirectoryChips();
         if (currentPage === 'vault') renderVaultPage();
         if (currentPage === 'markets') renderActivePortfolio();
         if (currentPage === 'ledger') renderLedgerOrTrustTab(activeLedgerTab);
@@ -1969,6 +2164,17 @@
       } catch {}
     }
 
+    function minorToMajorNumber(balanceMinorStr, currency) {
+      const decimals = ASSET_DECIMALS[currency] ?? 2;
+      return Number(BigInt(balanceMinorStr || '0')) / Math.pow(10, decimals);
+    }
+
+    function assetUsdValue(balanceMinorStr, currency) {
+      const major = minorToMajorNumber(balanceMinorStr, currency);
+      const ratePerUsd = LIVE_RATES[currency] || 1;
+      return major / ratePerUsd;
+    }
+
     async function refreshBalances() {
       if (!currentUser) return;
       try {
@@ -1980,14 +2186,17 @@
         const usdcAcc = cachedBalances.find(b => b.currency === 'USDC');
         const btcAcc = cachedBalances.find(b => b.currency === 'BTC');
 
-        const rawNgnMinor = BigInt(ngnAcc?.balanceMinor || '0');
-        baseRawNgnBalance = Number(rawNgnMinor) / 100;
+        baseRawNgnBalance = minorToMajorNumber(ngnAcc?.balanceMinor || '0', 'NGN');
+        totalPortfolioUsd = cachedBalances.reduce((acc, item) => acc + assetUsdValue(item.balanceMinor, item.currency), 0);
 
         document.getElementById('sub-balance-usdc').innerText = usdcAcc?.formatted || 'USDC 0.00';
         document.getElementById('sub-balance-btc').innerText = btcAcc?.formatted || '₿0.000000';
 
         updateCorridorView();
         renderActivePortfolio();
+        if (!document.getElementById('modal-assets')?.classList.contains('hidden')) {
+          renderAssetsModalContents();
+        }
       } catch (err) {
         console.error('Failed to refresh balances:', err);
       }
@@ -1995,19 +2204,22 @@
 
     function updateCorridorView() {
       const c = selectedCorridor;
-      const rateToUsd = baseRawNgnBalance / LIVE_RATES.NGN;
-      const convertedValue = rateToUsd * LIVE_RATES[c];
+      const rateToUsd = totalPortfolioUsd;
+      const convertedValue = rateToUsd * (LIVE_RATES[c] || 1);
       const symbol = CURRENCY_SYMBOLS[c] || '';
       const flag = CURRENCY_FLAGS[c] || '🌐';
 
+      const activeWallet = cachedBalances.find(b => b.currency === c);
       document.getElementById('note-country-flag').innerText = flag;
       document.getElementById('total-balance-display').innerText =
         `${symbol}${convertedValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
       document.getElementById('secondary-balance-display').innerText =
-        `Approx. $${rateToUsd.toFixed(2)} USD equivalent`;
-      document.getElementById('sub-balance-ngn').innerText =
-        `${symbol}${convertedValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-      document.getElementById('label-sub-currency').innerText = `LOCAL ${c}`;
+        `Approx. $${rateToUsd.toFixed(2)} USD • Tap note for all assets ›`;
+
+      const localFallback = cachedBalances.find(b => b.currency === 'NGN');
+      const localCard = activeWallet || localFallback;
+      document.getElementById('sub-balance-ngn').innerText = localCard?.formatted || `${symbol}0.00`;
+      document.getElementById('label-sub-currency').innerText = `LOCAL ${localCard?.currency || c}`;
 
       document.getElementById('conv-usd').innerText = `$${rateToUsd.toFixed(2)}`;
       document.getElementById('conv-eur').innerText = `€${(rateToUsd * LIVE_RATES.EUR).toFixed(2)}`;
@@ -2100,56 +2312,119 @@
       }
 
       if (data.actionPlan) {
-        const plan = data.actionPlan;
-        pendingPlanToConfirm = plan;
-
-        html += `
-          <div class="theme-card rounded-2xl p-4 border-2 border-[#FF6B00] shadow-md space-y-3">
-            <div class="flex justify-between items-center border-b border-current/10 pb-2">
-              <div>
-                <span class="text-[9px] font-mono uppercase tracking-widest theme-text-accent font-bold block">PAYMENT PREVIEW</span>
-                <h4 class="font-serif font-bold theme-text-main text-sm">${plan.title}</h4>
-              </div>
-              <span class="text-[9px] font-mono vault-orange-pill px-2 py-0.5 rounded-full font-bold">60s Lock</span>
-            </div>
-
-            <div class="theme-soft p-3 rounded-xl border font-mono text-xs flex justify-between items-center">
-              <div>
-                <span class="text-[9px] theme-text-muted block uppercase font-bold">You Send</span>
-                <span class="theme-text-main text-sm font-bold">${plan.fromCurrency} ${Number(plan.fromAmount).toLocaleString()}</span>
-              </div>
-              <span class="theme-text-accent text-base font-bold">&rarr;</span>
-              <div class="text-right">
-                <span class="text-[9px] theme-text-muted block uppercase font-bold">Estimated</span>
-                <span class="theme-text-accent text-sm font-bold">${plan.toAmountEstimated} ${plan.toCurrency}</span>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2 text-center text-[10px] font-mono py-2 theme-soft rounded-xl border">
-              <div>
-                <span class="theme-text-muted block">Total Fee</span>
-                <span class="font-bold theme-text-main">${plan.feeCurrency} ${plan.fee}</span>
-              </div>
-              <div>
-                <span class="theme-text-muted block">Est. Arrival</span>
-                <span class="font-bold theme-text-accent">~25s (Simulated)</span>
-              </div>
-            </div>
-
-            <div class="text-[10px] theme-text-muted font-sans leading-tight">
-              ⚠️ Values carry market, counterparty, de-peg, and liquidity risks.
-            </div>
-
-            <button onclick="openPinModal('${plan.planId}')" class="btn-glass-primary w-full py-2.5 text-xs font-mono uppercase tracking-wider">
-              Approve with Passkey &amp; PIN
-            </button>
-          </div>
-        `;
+        html += buildActionPlanCardHtml(data.actionPlan);
       }
 
       html += `</div></div>`;
       chatBox.innerHTML += html;
       chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function buildActionPlanCardHtml(plan) {
+      pendingPlanToConfirm = plan;
+      const fromDisplay = plan.fromAmountFormatted || `${escapeHtml(plan.fromCurrency)} ${Number(plan.fromAmount || 0).toLocaleString()}`;
+      const toDisplay = plan.toAmountEstimatedFormatted || `${escapeHtml(plan.toAmountEstimated || '0')} ${escapeHtml(plan.toCurrency)}`;
+      const feeDisplay = plan.feeFormatted || `${escapeHtml(plan.feeCurrency || plan.fromCurrency)} ${escapeHtml(plan.fee ?? '0')}`;
+      const arrivalLabel = plan.effectiveRate && plan.effectiveRate.includes('P2P') ? 'Instant (Ledger)' : '~25s (Simulated)';
+
+      return `
+        <div class="theme-card rounded-2xl p-4 border-2 border-[#FF6B00] shadow-md space-y-3">
+          <div class="flex justify-between items-center border-b border-current/10 pb-2">
+            <div>
+              <span class="text-[9px] font-mono uppercase tracking-widest theme-text-accent font-bold block">PAYMENT PREVIEW</span>
+              <h4 class="font-serif font-bold theme-text-main text-sm">${escapeHtml(plan.title)}</h4>
+            </div>
+            <span class="text-[9px] font-mono vault-orange-pill px-2 py-0.5 rounded-full font-bold">60s Lock</span>
+          </div>
+
+          <div class="theme-soft p-3 rounded-xl border font-mono text-xs flex justify-between items-center">
+            <div>
+              <span class="text-[9px] theme-text-muted block uppercase font-bold">You Send</span>
+              <span class="theme-text-main text-sm font-bold">${fromDisplay}</span>
+            </div>
+            <span class="theme-text-accent text-base font-bold">&rarr;</span>
+            <div class="text-right">
+              <span class="text-[9px] theme-text-muted block uppercase font-bold">Recipient Gets</span>
+              <span class="theme-text-accent text-sm font-bold">${toDisplay}</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 text-center text-[10px] font-mono py-2 theme-soft rounded-xl border">
+            <div>
+              <span class="theme-text-muted block">Total Fee</span>
+              <span class="font-bold theme-text-main">${feeDisplay}</span>
+            </div>
+            <div>
+              <span class="theme-text-muted block">Est. Arrival</span>
+              <span class="font-bold theme-text-accent">${arrivalLabel}</span>
+            </div>
+          </div>
+
+          <div class="text-[10px] theme-text-muted font-sans leading-tight">
+            ⚠️ Double-check account details. Execution requires your PIN &amp; P-256 browser passkey signature.
+          </div>
+
+          <button onclick="openPinModal('${escapeHtml(plan.planId)}')" class="btn-glass-primary w-full py-2.5 text-xs font-mono uppercase tracking-wider">
+            Approve with Passkey &amp; PIN
+          </button>
+        </div>
+      `;
+    }
+
+    // Balance Card -> Click to Open All Assets & Balances Modal
+    function renderAssetsModalContents() {
+      const list = document.getElementById('assets-modal-list');
+      const totalEl = document.getElementById('assets-modal-total');
+      const metaEl = document.getElementById('assets-modal-owner-meta');
+      if (!list || !currentUser) return;
+
+      const handle = currentUser.username ? `@${currentUser.username}` : '@user';
+      const acct = currentUser.accountNumber || '3020001001';
+      if (metaEl) metaEl.innerText = `${currentUser.fullName} • ${handle} • Acct ${acct}`;
+
+      const sym = CURRENCY_SYMBOLS[selectedCorridor] || '';
+      const totalDisplayVal = totalPortfolioUsd * (LIVE_RATES[selectedCorridor] || 1);
+      if (totalEl) {
+        totalEl.innerText = `${sym}${totalDisplayVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      }
+
+      const sorted = [...cachedBalances].sort((a, b) => {
+        const aNonZero = BigInt(a.balanceMinor || '0') > 0n ? 1 : 0;
+        const bNonZero = BigInt(b.balanceMinor || '0') > 0n ? 1 : 0;
+        if (aNonZero !== bNonZero) return bNonZero - aNonZero;
+        return assetUsdValue(b.balanceMinor, b.currency) - assetUsdValue(a.balanceMinor, a.currency);
+      });
+
+      list.innerHTML = sorted.map(b => {
+        const hasBal = BigInt(b.balanceMinor || '0') > 0n;
+        const usdVal = assetUsdValue(b.balanceMinor, b.currency);
+        return `
+          <div class="${hasBal ? 'theme-card border-2 border-[#16A34A]/45' : 'theme-soft border opacity-80'} rounded-xl p-3 flex justify-between items-center">
+            <div class="flex items-center space-x-2.5 min-w-0">
+              <span class="w-8 h-8 rounded-full theme-soft border flex items-center justify-center text-sm flex-shrink-0">${CURRENCY_FLAGS[b.currency] || '💠'}</span>
+              <div class="min-w-0">
+                <div class="flex items-center space-x-1.5">
+                  <span class="font-bold theme-text-main text-xs">${escapeHtml(b.currency)}</span>
+                  ${hasBal ? '<span class="text-[8px] theme-badge-accent border px-1.5 py-0.5 rounded font-bold">HOLDING</span>' : ''}
+                </div>
+                <span class="text-[10px] theme-text-muted block truncate">${escapeHtml(ASSET_LABELS[b.currency] || b.currency)}</span>
+              </div>
+            </div>
+            <div class="text-right flex-shrink-0 pl-2">
+              <span class="font-bold ${hasBal ? 'theme-text-accent' : 'theme-text-muted'} text-xs block">${escapeHtml(b.formatted)}</span>
+              <span class="text-[9px] theme-text-muted block">&asymp; $${usdVal.toFixed(2)} USD</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function openAssetsModal() {
+      const modal = document.getElementById('modal-assets');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      await refreshBalances();
+      renderAssetsModalContents();
     }
 
     function escapeHtml(str) {
@@ -2330,8 +2605,48 @@
     document.getElementById('btn-open-vault-shortcut')?.addEventListener('click', () => navigateToPage('vault'));
     document.getElementById('btn-chip-click')?.addEventListener('click', () => navigateToPage('vault'));
 
+    // Click Home Balance Card -> Open Assets & Balances Modal (ignores inner action buttons / EMV chip)
+    document.getElementById('home-balance-card')?.addEventListener('click', (e) => {
+      if (e.target.closest('button, #btn-chip-click')) return;
+      openAssetsModal();
+    });
+
+    document.getElementById('btn-copy-account-number')?.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const handle = currentUser?.username ? `@${currentUser.username}` : '';
+      const acct = currentUser?.accountNumber || '';
+      const btn = document.getElementById('btn-copy-account-number');
+      try {
+        await navigator.clipboard?.writeText(`${acct} (${handle})`);
+      } catch {}
+      if (btn) {
+        btn.innerText = 'Copied!';
+        setTimeout(() => { btn.innerText = 'Copy'; }, 1400);
+      }
+    });
+
+    document.getElementById('btn-close-assets')?.addEventListener('click', () => {
+      document.getElementById('modal-assets')?.classList.add('hidden');
+    });
+    document.getElementById('btn-refresh-assets-modal')?.addEventListener('click', openAssetsModal);
+    document.getElementById('btn-assets-deposit')?.addEventListener('click', () => {
+      document.getElementById('modal-assets')?.classList.add('hidden');
+      document.getElementById('modal-deposit')?.classList.remove('hidden');
+    });
+    document.getElementById('btn-assets-send-p2p')?.addEventListener('click', () => {
+      document.getElementById('modal-assets')?.classList.add('hidden');
+      navigateToPage('transfer');
+      document.getElementById('btn-send-mode-username')?.click();
+    });
+    document.getElementById('btn-assets-open-tab')?.addEventListener('click', () => {
+      const nextKey = currentProfileKey === 'amaka' ? 'folake' : 'amaka';
+      const url = new URL(window.location.href);
+      url.searchParams.set('user', nextKey);
+      window.open(url.toString(), '_blank');
+    });
+
     // =========================================================================
-    // SEND PAGE (Bank/Mobile + @Username Preview)
+    // SEND PAGE (Bank/Mobile + Live PostgreSQL @Username / Account # P2P)
     // =========================================================================
     const btnSendModeRail = document.getElementById('btn-send-mode-rail');
     const btnSendModeUsername = document.getElementById('btn-send-mode-username');
@@ -2349,18 +2664,128 @@
       secSendRail.classList.add('hidden');
       btnSendModeUsername.className = 'flex-1 py-1.5 rounded-full theme-card font-bold theme-text-accent shadow-xs';
       btnSendModeRail.className = 'flex-1 py-1.5 rounded-full theme-text-muted font-bold';
+      refreshDirectoryChips();
     });
 
-    document.querySelectorAll('.btn-pick-handle').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const input = document.getElementById('input-username-recipient');
-        const msg = document.getElementById('username-preview-msg');
-        if (input) input.value = btn.dataset.handle;
+    async function resolveP2pRecipient(query) {
+      const msg = document.getElementById('username-preview-msg');
+      const trimmed = (query || '').trim();
+      if (!trimmed) {
+        if (msg) msg.classList.add('hidden');
+        return null;
+      }
+      try {
+        const res = await fetch(`${API_URL}/users/resolve?query=${encodeURIComponent(trimmed)}`);
+        const data = await res.json();
+        if (!res.ok || !data.user) {
+          if (msg) {
+            msg.className = 'text-[10px] text-rose-500 font-sans';
+            msg.innerText = data.error || `No user found for "${trimmed}"`;
+            msg.classList.remove('hidden');
+          }
+          return null;
+        }
+        const u = data.user;
         if (msg) {
-          msg.innerText = `Selected ${btn.dataset.handle}. Direct user-to-user settlement routes via double-entry ledger once the @username migration is enabled.`;
+          msg.className = 'text-[10px] text-emerald-500 font-bold font-mono';
+          msg.innerText = `✓ Verified: ${u.fullName} (@${u.username} · Acct ${u.accountNumber})`;
           msg.classList.remove('hidden');
         }
-      });
+        return u;
+      } catch {
+        return null;
+      }
+    }
+
+    async function refreshDirectoryChips() {
+      const container = document.getElementById('p2p-directory-chips');
+      if (!container) return;
+      try {
+        const res = await fetch(`${API_URL}/users/directory`);
+        const data = await res.json();
+        const others = (data.users || []).filter(u => !currentUser || u.id !== currentUser.id).slice(0, 6);
+        if (others.length === 0) return;
+
+        container.innerHTML = others.map(u => `
+          <button type="button" class="btn-glass py-1.5 px-2 text-[10px] btn-pick-handle truncate" data-handle="@${escapeHtml(u.username)}">
+            @${escapeHtml(u.username)} &middot; ${escapeHtml((u.accountNumber || '').slice(-4))}
+          </button>
+        `).join('');
+
+        container.querySelectorAll('.btn-pick-handle').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const input = document.getElementById('input-username-recipient');
+            if (input) input.value = btn.dataset.handle;
+            resolveP2pRecipient(btn.dataset.handle);
+          });
+        });
+      } catch {}
+    }
+
+    document.getElementById('btn-verify-p2p-recipient')?.addEventListener('click', () => {
+      const val = document.getElementById('input-username-recipient')?.value || '';
+      resolveP2pRecipient(val);
+    });
+
+    document.getElementById('btn-submit-p2p')?.addEventListener('click', async () => {
+      if (!currentUser) return;
+      const recipientQuery = (document.getElementById('input-username-recipient')?.value || '').trim();
+      const currency = document.getElementById('select-p2p-currency')?.value || 'NGN';
+      const amountVal = parseFloat(document.getElementById('input-p2p-amount')?.value || '0');
+      const msg = document.getElementById('username-preview-msg');
+
+      if (!recipientQuery || amountVal <= 0) {
+        if (msg) {
+          msg.className = 'text-[10px] text-rose-500 font-sans';
+          msg.innerText = 'Enter a valid recipient (@username or account number) and amount.';
+          msg.classList.remove('hidden');
+        }
+        return;
+      }
+
+      const decimals = ASSET_DECIMALS[currency] ?? 2;
+      const amountMinor = Math.round(amountVal * Math.pow(10, decimals)).toString();
+
+      try {
+        const res = await fetch(`${API_URL}/transfers/p2p/plan`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            senderUserId: currentUser.id,
+            recipientQuery,
+            currency,
+            amountMinor
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.actionPlan) {
+          if (msg) {
+            msg.className = 'text-[10px] text-rose-500 font-sans';
+            msg.innerText = data.error || 'Could not create transfer plan.';
+            msg.classList.remove('hidden');
+          }
+          return;
+        }
+
+        navigateToPage('home');
+        const chatBox = document.getElementById('chat-messages');
+        if (chatBox) {
+          chatBox.innerHTML += `
+            <div class="flex items-start space-x-2">
+              <div class="w-7 h-7 rounded-full border theme-badge-accent flex items-center justify-center font-serif font-black text-xs flex-shrink-0 mt-0.5">§</div>
+              <div class="space-y-2 max-w-[90%]">${buildActionPlanCardHtml(data.actionPlan)}</div>
+            </div>
+          `;
+          chatBox.scrollTop = chatBox.scrollHeight;
+        }
+        openPinModal();
+      } catch (err) {
+        if (msg) {
+          msg.className = 'text-[10px] text-rose-500 font-sans';
+          msg.innerText = err.message || 'Transfer request failed.';
+          msg.classList.remove('hidden');
+        }
+      }
     });
 
     const inputTransferAmount = document.getElementById('input-transfer-amount');
@@ -2938,10 +3363,73 @@
     document.getElementById('btn-open-ai-settings')?.addEventListener('click', () => drawerAiSettings.classList.remove('hidden'));
     document.getElementById('btn-close-ai-settings')?.addEventListener('click', () => drawerAiSettings.classList.add('hidden'));
 
+    // Create Custom Test Account Modal (PostgreSQL-backed @username & Acct #)
+    const modalNewAccount = document.getElementById('modal-new-account');
+    document.getElementById('btn-close-new-account')?.addEventListener('click', () => {
+      modalNewAccount?.classList.add('hidden');
+      const sel = document.getElementById('select-mock-user');
+      if (sel) sel.value = currentProfileKey;
+    });
+
+    document.getElementById('btn-create-account-submit')?.addEventListener('click', async () => {
+      const fullName = (document.getElementById('reg-fullname')?.value || '').trim();
+      const rawUser = (document.getElementById('reg-username')?.value || '').trim().replace(/^@+/, '').toLowerCase();
+      const pin = (document.getElementById('reg-pin')?.value || '1234').trim();
+      const currency = document.getElementById('reg-currency')?.value || 'NGN';
+      const initialAmt = parseFloat(document.getElementById('reg-deposit')?.value || '0') || 0;
+      const errEl = document.getElementById('reg-error');
+
+      if (!fullName || !rawUser || pin.length !== 4) {
+        if (errEl) {
+          errEl.innerText = 'Provide full name, @username, and 4-digit PIN.';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      const key = rawUser.replace(/[^a-z0-9_]/g, '') || `user_${Date.now()}`;
+      const randomSuffix = Math.floor(10000000 + Math.random() * 89999999);
+      const profile = {
+        username: key,
+        handle: `@${key}`,
+        accountNumber: `30${randomSuffix}`,
+        email: `${key}@trainsact.com`,
+        phone: `+23480${randomSuffix}`,
+        fullName,
+        pin,
+        tier: 2,
+        defaultCorridor: currency === 'USDC' ? 'USD' : currency,
+        initialDeposit: initialAmt > 0
+          ? { amountMinor: Math.round(initialAmt * 100).toString(), currency }
+          : null
+      };
+
+      saveCustomProfileRegistry(key, profile);
+      hydrateCustomProfilesFromStorage();
+      modalNewAccount?.classList.add('hidden');
+      if (errEl) errEl.classList.add('hidden');
+      await loadMockUser(key);
+    });
+
+    window.addEventListener('focus', () => {
+      if (currentUser) refreshBalances();
+      if (currentPage === 'ledger' && currentUser) renderLedgerOrTrustTab(activeLedgerTab);
+    });
+
     window.addEventListener('DOMContentLoaded', async () => {
+      hydrateCustomProfilesFromStorage();
       await loadFeatureFlags();
-      await loadMockUser('folake');
-      document.getElementById('select-mock-user')?.addEventListener('change', (e) => loadMockUser(e.target.value));
+      const params = new URLSearchParams(window.location.search);
+      const tabUser = params.get('user') || sessionStorage.getItem('trainsact_tab_profile') || 'folake';
+      await loadMockUser(tabUser);
+
+      document.getElementById('select-mock-user')?.addEventListener('change', (e) => {
+        if (e.target.value === '__create__') {
+          modalNewAccount?.classList.remove('hidden');
+          return;
+        }
+        loadMockUser(e.target.value);
+      });
       navigateToPage('home');
     });
   </script>
