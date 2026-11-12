@@ -2211,38 +2211,36 @@
       const badge = document.getElementById('p2p-avail-balance');
       if (!sel || !badge) return;
       const curr = sel.value || 'NGN';
-      const entry = cachedBalances.find(b => b.currency === curr);
-      badge.innerText = `Avail: ${entry?.formatted || `${CURRENCY_SYMBOLS[curr] || ''}0.00`}`;
+      const unifiedInTarget = totalPortfolioUsd * (LIVE_RATES[curr] || 1);
+      const sym = CURRENCY_SYMBOLS[curr] || '';
+      badge.innerText = `Unified: ~${sym}${unifiedInTarget.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     }
 
     function updateCorridorView() {
       const c = selectedCorridor;
       const activeWallet = cachedBalances.find(b => b.currency === c);
-      const walletMinor = BigInt(activeWallet?.balanceMinor || '0');
-      const walletMajor = minorToMajorNumber(walletMinor.toString(), c);
-      const walletUsd = walletMajor / (LIVE_RATES[c] || 1);
+      const unifiedDisplayVal = totalPortfolioUsd * (LIVE_RATES[c] || 1);
       const symbol = CURRENCY_SYMBOLS[c] || '';
       const flag = CURRENCY_FLAGS[c] || '🌐';
 
       const balLabel = document.getElementById('home-balance-label');
-      if (balLabel) balLabel.innerHTML = `&#9670; Available ${escapeHtml(c)} Balance &#9670;`;
+      if (balLabel) balLabel.innerHTML = `&#9670; Unified Balance (${escapeHtml(c)}) &#9670;`;
 
       document.getElementById('note-country-flag').innerText = flag;
       document.getElementById('total-balance-display').innerText =
-        activeWallet?.formatted || `${symbol}0.00`;
+        `${symbol}${unifiedDisplayVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
       document.getElementById('secondary-balance-display').innerText =
-        `All Assets Total: ≈ $${totalPortfolioUsd.toFixed(2)} USD • Tap note for all assets ›`;
+        `Direct ${c}: ${activeWallet?.formatted || `${symbol}0.00`} • Auto-converts any asset ›`;
 
       const localFallback = cachedBalances.find(b => b.currency === 'NGN');
       const localCard = activeWallet || localFallback;
       document.getElementById('sub-balance-ngn').innerText = localCard?.formatted || `${symbol}0.00`;
-      document.getElementById('label-sub-currency').innerText = `LOCAL ${localCard?.currency || c}`;
+      document.getElementById('label-sub-currency').innerText = `DIRECT ${localCard?.currency || c}`;
 
-      const convUsd = totalPortfolioUsd > 0 ? totalPortfolioUsd : walletUsd;
-      document.getElementById('conv-usd').innerText = `$${convUsd.toFixed(2)}`;
-      document.getElementById('conv-eur').innerText = `€${(convUsd * LIVE_RATES.EUR).toFixed(2)}`;
-      document.getElementById('conv-gbp').innerText = `£${(convUsd * LIVE_RATES.GBP).toFixed(2)}`;
-      document.getElementById('conv-ghs').innerText = `GH₵${(convUsd * LIVE_RATES.GHS).toFixed(2)}`;
+      document.getElementById('conv-usd').innerText = `$${totalPortfolioUsd.toFixed(2)}`;
+      document.getElementById('conv-eur').innerText = `€${(totalPortfolioUsd * LIVE_RATES.EUR).toFixed(2)}`;
+      document.getElementById('conv-gbp').innerText = `£${(totalPortfolioUsd * LIVE_RATES.GBP).toFixed(2)}`;
+      document.getElementById('conv-ghs').innerText = `GH₵${(totalPortfolioUsd * LIVE_RATES.GHS).toFixed(2)}`;
     }
 
     document.getElementById('select-country-corridor').addEventListener('change', (e) => {
@@ -2343,7 +2341,9 @@
       const fromDisplay = plan.fromAmountFormatted || `${escapeHtml(plan.fromCurrency)} ${Number(plan.fromAmount || 0).toLocaleString()}`;
       const toDisplay = plan.toAmountEstimatedFormatted || `${escapeHtml(plan.toAmountEstimated || '0')} ${escapeHtml(plan.toCurrency)}`;
       const feeDisplay = plan.feeFormatted || `${escapeHtml(plan.feeCurrency || plan.fromCurrency)} ${escapeHtml(plan.fee ?? '0')}`;
-      const arrivalLabel = plan.effectiveRate && plan.effectiveRate.includes('P2P') ? 'Instant (Ledger)' : '~25s (Simulated)';
+      const arrivalLabel = plan.effectiveRate && (plan.effectiveRate.includes('P2P') || plan.effectiveRate.includes('Unified'))
+        ? 'Instant (Ledger)'
+        : '~25s (Simulated)';
 
       return `
         <div class="theme-card rounded-2xl p-4 border-2 border-[#FF6B00] shadow-md space-y-3">
@@ -2354,6 +2354,13 @@
             </div>
             <span class="text-[9px] font-mono vault-orange-pill px-2 py-0.5 rounded-full font-bold">60s Lock</span>
           </div>
+
+          ${plan.fundingSummary ? `
+            <div class="theme-tint px-3 py-1.5 rounded-lg border text-[10px] font-mono">
+              <span class="theme-text-muted font-bold">UNIFIED AUTO-SOURCE:</span>
+              <span class="theme-text-accent font-bold ml-1">${escapeHtml(plan.fundingSummary)}</span>
+            </div>
+          ` : ''}
 
           <div class="theme-soft p-3 rounded-xl border font-mono text-xs flex justify-between items-center">
             <div>

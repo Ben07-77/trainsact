@@ -262,4 +262,104 @@ describe('User Handles, 10-Digit Account Numbers & Real Multi-Account P2P Transf
     assert.equal(val.valid, false);
     assert.match(val.reason || '', /signature mismatch/i);
   });
+
+  test('unified balance auto-converts across currencies: $500 USD only sends ₦200,000 NGN cleanly in PostgreSQL', async () => {
+    const usdHolderKeys = generateDeviceKeyPair();
+    const regUsd = await (
+      await fetch(`${baseUrl}/api/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'usd.only@trainsact.com',
+          phone: '+2348055551111',
+          fullName: 'Unified USD Sender',
+          username: 'usd_sender',
+          accountNumber: '3020007771',
+          pin: '1234',
+          initialDevicePublicKey: usdHolderKeys.publicKey
+        })
+      })
+    ).json();
+    const sender = regUsd.user;
+    const senderKeyId = sender.deviceKeys[0].id;
+
+    const regRec = await (
+      await fetch(`${baseUrl}/api/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'ngn.rec@trainsact.com',
+          phone: '+2348055552222',
+          fullName: 'NGN Receiver',
+          username: 'ngn_receiver',
+          accountNumber: '3020007772',
+          pin: '1234'
+        })
+      })
+    ).json();
+    const recipient = regRec.user;
+
+    // Upgrade sender to Tier 2 and fund ONLY $500.00 USD (0 NGN!)
+    await fetch(`${baseUrl}/api/user/kyc/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: sender.id, documentType: 'BVN', documentNumber: '22334455667' })
+    });
+    await fetch(`${baseUrl}/api/deposit/mock`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: sender.id, amountMinor: '50000', currency: 'USD' })
+    });
+
+    // Send ₦200,000 NGN (20,000,000 kobo) while NGN balance is 0!
+    const planRes = await fetch(`${baseUrl}/api/transfers/p2p/plan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        senderUserId: sender.id,
+        recipientQuery: '@ngn_receiver',
+        currency: 'NGN',
+        amountMinor: '20000000'
+      })
+    });
+    assert.equal(planRes.status, 200);
+    const planData = await planRes.json();
+    assert.equal(planData.fundingSources[0].sourceCurrency, 'USD');
+
+    const sig = signPlanWithDeviceKey(planData.actionPlan.planHash, usdHolderKeys.privateKey);
+    const confirmRes = await fetch(`${baseUrl}/api/action-plans/confirm`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId: sender.id,
+        planId: planData.actionPlan.planId,
+        pin: '1234',
+        clientAuth: {
+          planId: planData.actionPlan.planId,
+          planHash: planData.actionPlan.planHash,
+          deviceKeyId: senderKeyId,
+          clientSignature: sig
+        },
+        idempotencyKey: `uni_p2p_${Date.now()}`
+      })
+    });
+    assert.equal(confirmRes.status, 200);
+    const confirmData = await confirmRes.json();
+    assert.equal(confirmData.success, true);
+
+    // Sender USD drops from $500.00 (50000) by $131.58 (13158) -> $368.42 (36842)
+    const senderBalRes = await (await fetch(`${baseUrl}/api/balances?userId=${sender.id}`)).json();
+    const senderUsd = senderBalRes.balances.find((b: any) => b.currency === 'USD');
+    const senderNgn = senderBalRes.balances.find((b: any) => b.currency === 'NGN');
+    assert.equal(senderUsd.balanceMinor, '36842');
+    assert.equal(senderNgn.balanceMinor, '0');
+
+    // Recipient receives full ₦200,000.00 NGN (20000000)
+    const recBalRes = await (await fetch(`${baseUrl}/api/balances?userId=${recipient.id}`)).json();
+    const recNgn = recBalRes.balances.find((b: any) => b.currency === 'NGN');
+    assert.equal(recNgn.balanceMinor, '20000000');
+
+    const audit = await ledgerService.auditReconciliation();
+    assert.equal(audit.reconciled, true);
+  });
 });

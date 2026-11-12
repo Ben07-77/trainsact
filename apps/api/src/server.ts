@@ -10,6 +10,7 @@ import { agentService } from './modules/agent/agent.service.ts';
 import { complianceService } from './modules/compliance/compliance.service.ts';
 import { payeesService } from './modules/compliance/payees.service.ts';
 import { reconciliationService } from './modules/ledger/reconciliation.service.ts';
+import { unifiedBalanceService } from './modules/ledger/unified-balance.service.ts';
 import { webhookInboxService } from './modules/providers/webhook-inbox.service.ts';
 import { cardService } from './modules/cards/card.service.ts';
 import { marketService } from './modules/markets/market.service.ts';
@@ -366,11 +367,10 @@ export function createApiServer() {
             return;
           }
 
-          const senderAcc = await ledgerService.getUserAccount(sender.id, currency);
-          const senderBal = await ledgerService.getAccountBalance(senderAcc.id);
-          if (senderBal.balanceMinor < amountMinor) {
+          const funding = await unifiedBalanceService.planFunding(sender.id, currency, amountMinor);
+          if (!funding.sufficient) {
             sendJson(res, 400, {
-              error: `Insufficient ${currency} balance (${senderBal.formatted} available)`
+              error: `Insufficient unified balance across all assets (${funding.totalUnifiedFormatted} available, needed ${formatCurrency(amountMinor, currency)})`
             });
             return;
           }
@@ -388,43 +388,53 @@ export function createApiServer() {
           }
 
           const formattedAmt = formatCurrency(amountMinor, currency);
+          const fundingSummary = funding.legs
+            .map((leg) =>
+              leg.isConversion
+                ? `${leg.sourceFormatted} -> ${leg.targetCoveredFormatted}`
+                : `${leg.sourceFormatted} direct`
+            )
+            .join(' + ');
+
           const plan = await actionPlanService.createPlan({
             userId: sender.id,
             intent: 'P2P_TRANSFER',
             title: `Send ${formattedAmt} to @${recipient.username} (${recipient.accountNumber})`,
-            summary: `Instant internal transfer of ${formattedAmt} from ${sender.fullName} to ${recipient.fullName} (@${recipient.username}, Acct ${recipient.accountNumber})`,
+            summary: `Unified instant transfer of ${formattedAmt} to ${recipient.fullName} (@${recipient.username}, Acct ${recipient.accountNumber}). Funded via: ${fundingSummary}`,
             fromCurrency: currency,
             fromAmountMinor: amountMinor,
             toCurrency: currency,
             toAmountEstimatedMinor: amountMinor,
             totalFeeMinor: 0n,
             feeCurrency: currency,
-            effectiveRateDisplay: `1 ${currency} = 1 ${currency} (Zero Fee P2P)`,
+            effectiveRateDisplay: `Unified Auto-FX (${fundingSummary})`,
             estimatedSettlementSeconds: 1,
-            steps: [
-              {
-                stepNumber: 1,
-                title: 'Internal Ledger Settlement',
-                description: `Transfer ${formattedAmt} atomically to @${recipient.username} (Acct ${recipient.accountNumber})`,
-                type: 'TRANSFER_SETTLE',
-                fromCurrency: currency,
-                fromAmountMinor: amountMinor,
-                toCurrency: currency,
-                toAmountMinor: amountMinor,
-                providerId: 'internal-ledger',
-                estimatedDurationSeconds: 1,
-                recipientUserId: recipient.id,
-                recipientUsername: recipient.username,
-                recipientAccountNumber: recipient.accountNumber,
-                recipientName: recipient.fullName
-              }
-            ],
+            steps: funding.legs.map((leg, idx) => ({
+              stepNumber: idx + 1,
+              title: leg.isConversion
+                ? `Auto-convert ${leg.sourceFormatted} to ${leg.targetCoveredFormatted}`
+                : `Internal Ledger Settlement (${leg.sourceFormatted})`,
+              description: leg.isConversion
+                ? `Draw ${leg.sourceFormatted} from unified balance -> ${leg.targetCoveredFormatted} for @${recipient.username}`
+                : `Transfer ${leg.sourceFormatted} directly to @${recipient.username} (Acct ${recipient.accountNumber})`,
+              type: leg.isConversion ? 'EXECUTE_CONVERSION' : 'TRANSFER_SETTLE',
+              fromCurrency: leg.sourceCurrency,
+              fromAmountMinor: leg.sourceAmountMinor,
+              toCurrency: currency,
+              toAmountMinor: leg.targetCoveredMinor,
+              providerId: leg.isConversion ? 'unified-fx-pool' : 'internal-ledger',
+              estimatedDurationSeconds: 1,
+              recipientUserId: recipient.id,
+              recipientUsername: recipient.username,
+              recipientAccountNumber: recipient.accountNumber,
+              recipientName: recipient.fullName
+            })),
             risks: [
               {
                 category: 'PLATFORM',
                 severity: 'LOW',
                 headline: 'Irreversible Instant Settlement',
-                description: 'Verify the recipient @username and 10-digit account number before confirming with your PIN & passkey.'
+                description: 'Verify the recipient @username, 10-digit account number, and auto-conversion breakdown before confirming with your PIN & passkey.'
               }
             ]
           });
@@ -432,6 +442,12 @@ export function createApiServer() {
           sendJson(res, 200, {
             success: true,
             recipient,
+            fundingSources: funding.legs.map((l) => ({
+              sourceCurrency: l.sourceCurrency,
+              sourceFormatted: l.sourceFormatted,
+              targetCoveredFormatted: l.targetCoveredFormatted,
+              isConversion: l.isConversion
+            })),
             actionPlan: {
               planId: plan.id,
               title: plan.title,
@@ -442,6 +458,7 @@ export function createApiServer() {
               toAmountEstimatedFormatted: formatCurrency(plan.toAmountEstimatedMinor, plan.toCurrency),
               feeFormatted: formatCurrency(plan.totalFeeMinor, plan.feeCurrency),
               effectiveRate: plan.effectiveRateDisplay,
+              fundingSummary,
               planHash: plan.planHash,
               expiresAt: plan.expiresAt,
               risks: plan.risks,

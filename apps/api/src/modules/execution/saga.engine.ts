@@ -10,7 +10,8 @@ import type {
 } from '../../../../../packages/shared/src/types/index.ts';
 import { safeJsonStringify } from '../../../../../packages/shared/src/crypto.ts';
 import { getDb } from '../../db/kysely.ts';
-import { ledgerService } from '../ledger/ledger.service.ts';
+import { ledgerService, type PostEntryInput } from '../ledger/ledger.service.ts';
+import { unifiedBalanceService } from '../ledger/unified-balance.service.ts';
 import { complianceService } from '../compliance/compliance.service.ts';
 import { providerRegistry } from '../providers/registry.ts';
 import { actionPlanService } from '../action-plan/action-plan.service.ts';
@@ -595,16 +596,55 @@ export class SagaEngine {
             throw new Error('Cannot send P2P transfer to the same account');
           }
 
-          const senderAccount = await ledgerService.getUserAccount(ctx.plan.userId, ctx.plan.fromCurrency);
           const recipientAccount = await ledgerService.getUserAccount(recipientUserId, ctx.plan.toCurrency);
           const recipientLabel = transferStep?.recipientUsername
             ? `@${transferStep.recipientUsername}`
             : transferStep?.recipientName || recipientUserId;
 
+          const entries: PostEntryInput[] = [];
+          for (const step of ctx.plan.steps) {
+            const senderAccount = await ledgerService.getUserAccount(ctx.plan.userId, step.fromCurrency);
+            entries.push({
+              accountId: senderAccount.id,
+              entryType: 'CREDIT',
+              amountMinor: step.fromAmountMinor,
+              currency: step.fromCurrency,
+              description: `Unified debit for P2P transfer to ${recipientLabel}`
+            });
+
+            if (step.fromCurrency !== ctx.plan.toCurrency) {
+              const targetPortion = step.toAmountMinor ?? step.fromAmountMinor;
+              const treasuryFrom = await ledgerService.getSystemAccount('TREASURY', step.fromCurrency);
+              const treasuryTo = await ledgerService.getSystemAccount('TREASURY', ctx.plan.toCurrency);
+              entries.push({
+                accountId: treasuryFrom.id,
+                entryType: 'DEBIT',
+                amountMinor: step.fromAmountMinor,
+                currency: step.fromCurrency,
+                description: `Unified FX inward (${step.fromCurrency} -> ${ctx.plan.toCurrency})`
+              });
+              entries.push({
+                accountId: treasuryTo.id,
+                entryType: 'CREDIT',
+                amountMinor: targetPortion,
+                currency: ctx.plan.toCurrency,
+                description: `Unified FX outward (${step.fromCurrency} -> ${ctx.plan.toCurrency})`
+              });
+            }
+          }
+
+          entries.push({
+            accountId: recipientAccount.id,
+            entryType: 'DEBIT',
+            amountMinor: ctx.plan.toAmountEstimatedMinor,
+            currency: ctx.plan.toCurrency,
+            description: `P2P credit from user ${ctx.plan.userId}`
+          });
+
           const tx = await ledgerService.postTransaction({
             idempotencyKey: `${ctx.idempotencyKey}_p2p_settle`,
             reference: `P2P-${ctx.plan.id.slice(0, 8)}`,
-            description: `P2P transfer to ${recipientLabel} (${transferStep?.recipientAccountNumber || 'account'})`,
+            description: `Unified P2P transfer to ${recipientLabel} (${transferStep?.recipientAccountNumber || 'account'})`,
             metadata: {
               planId: ctx.plan.id,
               senderUserId: ctx.plan.userId,
@@ -612,22 +652,7 @@ export class SagaEngine {
               recipientUsername: transferStep?.recipientUsername,
               recipientAccountNumber: transferStep?.recipientAccountNumber
             },
-            entries: [
-              {
-                accountId: senderAccount.id,
-                entryType: 'CREDIT',
-                amountMinor: ctx.plan.fromAmountMinor,
-                currency: ctx.plan.fromCurrency,
-                description: `P2P send to ${recipientLabel}`
-              },
-              {
-                accountId: recipientAccount.id,
-                entryType: 'DEBIT',
-                amountMinor: ctx.plan.toAmountEstimatedMinor,
-                currency: ctx.plan.toCurrency,
-                description: `P2P credit from user ${ctx.plan.userId}`
-              }
-            ]
+            entries
           });
 
           ctx.stepData.p2pTxId = tx.id;
@@ -644,6 +669,71 @@ export class SagaEngine {
       name: 'HOLD_FUNDS_IN_ESCROW',
       execute: async (ctx) => {
         const userAccount = await ledgerService.getUserAccount(ctx.plan.userId, ctx.plan.fromCurrency);
+        const currentBal = await ledgerService.getAccountBalance(userAccount.id);
+
+        // Unified balance auto-sourcing: if direct fromCurrency is short, convert automatically from funded user assets
+        if (currentBal.balanceMinor < ctx.plan.fromAmountMinor) {
+          const funding = await unifiedBalanceService.planFunding(
+            ctx.plan.userId,
+            ctx.plan.fromCurrency,
+            ctx.plan.fromAmountMinor
+          );
+          if (!funding.sufficient) {
+            throw new Error(
+              `Insufficient unified balance across all assets (${funding.totalUnifiedFormatted} equivalent available)`
+            );
+          }
+
+          const conversionLegs = funding.legs.filter((l) => l.isConversion);
+          if (conversionLegs.length > 0) {
+            const rebalanceEntries: PostEntryInput[] = [];
+            const treasuryTo = await ledgerService.getSystemAccount('TREASURY', ctx.plan.fromCurrency);
+            let totalTopUpMinor = 0n;
+
+            for (const leg of conversionLegs) {
+              const srcAcc = await ledgerService.getUserAccount(ctx.plan.userId, leg.sourceCurrency);
+              const treasuryFrom = await ledgerService.getSystemAccount('TREASURY', leg.sourceCurrency);
+              rebalanceEntries.push({
+                accountId: srcAcc.id,
+                entryType: 'CREDIT',
+                amountMinor: leg.sourceAmountMinor,
+                currency: leg.sourceCurrency,
+                description: `Unified auto-convert to ${ctx.plan.fromCurrency}`
+              });
+              rebalanceEntries.push({
+                accountId: treasuryFrom.id,
+                entryType: 'DEBIT',
+                amountMinor: leg.sourceAmountMinor,
+                currency: leg.sourceCurrency,
+                description: `Unified FX pool inward (${leg.sourceCurrency})`
+              });
+              totalTopUpMinor += leg.targetCoveredMinor;
+            }
+
+            rebalanceEntries.push({
+              accountId: treasuryTo.id,
+              entryType: 'CREDIT',
+              amountMinor: totalTopUpMinor,
+              currency: ctx.plan.fromCurrency,
+              description: `Unified FX pool outward (${ctx.plan.fromCurrency})`
+            });
+            rebalanceEntries.push({
+              accountId: userAccount.id,
+              entryType: 'DEBIT',
+              amountMinor: totalTopUpMinor,
+              currency: ctx.plan.fromCurrency,
+              description: `Unified balance auto-sourced in ${ctx.plan.fromCurrency}`
+            });
+
+            await ledgerService.postTransaction({
+              idempotencyKey: `${ctx.idempotencyKey}_step0_unified_rebalance`,
+              reference: `UNI-${ctx.plan.id.slice(0, 8)}`,
+              description: `Unified multi-asset auto-conversion for ${ctx.plan.title}`,
+              entries: rebalanceEntries
+            });
+          }
+        }
+
         const escrowAccount = await ledgerService.getSystemAccount('ESCROW', ctx.plan.fromCurrency);
 
         const tx = await ledgerService.postTransaction({
