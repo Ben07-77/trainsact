@@ -393,21 +393,100 @@
     .btn-glass-primary:hover { transform: translateY(-1.5px); filter: brightness(1.08); }
     .btn-glass-primary:active { transform: translateY(1px); }
 
-    /* Vault ATM Card: Real ISO/IEC 7810 ID-1 Proportions (85.6mm x 53.98mm => 1.586:1), 4s Golden Glass Glow */
-    .vault-atm-card {
-      position: relative;
+    /* Vault ATM Card: 3D Click-to-Flip Scene + Real ISO/IEC 7810 ID-1 Proportions (85.6mm x 53.98mm => 1.586:1) */
+    .vault-card-scene {
       width: 100%;
       max-width: 382px;
       aspect-ratio: 1.586 / 1;
       margin-left: auto;
       margin-right: auto;
+      perspective: 1200px;
+    }
+    .vault-card-flipper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+      transition: transform 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+      user-select: none;
+    }
+    .vault-card-flipper:hover {
+      transform: translateY(-2px) rotateY(4deg);
+    }
+    .vault-card-flipper.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .vault-card-flipper.is-flipped:hover {
+      transform: translateY(-2px) rotateY(176deg);
+    }
+    .vault-atm-card {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      aspect-ratio: 1.586 / 1;
       padding: 17px 22px 16px 18px;
       border-radius: 14px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       overflow: hidden;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
       animation: vaultGoldenGlow 4s ease-in-out infinite;
+    }
+    .vault-atm-card-front {
+      transform: rotateY(0deg);
+    }
+    .vault-atm-card-back {
+      transform: rotateY(180deg);
+      padding: 14px 18px 14px 22px;
+    }
+    .vault-magstripe {
+      height: 30px;
+      margin-left: -22px;
+      margin-right: -18px;
+      margin-top: 4px;
+      background:
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.04) 0, rgba(255, 255, 255, 0.04) 1px, transparent 1px, transparent 3px),
+        linear-gradient(90deg, #101613 0%, #24382A 38%, #3C2F12 68%, #101613 100%);
+      border-top: 1px solid rgba(180, 132, 24, 0.45);
+      border-bottom: 1px solid rgba(180, 132, 24, 0.45);
+    }
+    html[data-theme="obsidian"] .vault-magstripe {
+      background:
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.04) 0, rgba(255, 255, 255, 0.04) 1px, transparent 1px, transparent 3px),
+        linear-gradient(90deg, #040507 0%, #1C2029 40%, #3A1C09 74%, #05070A 100%);
+      border-top: 1px solid rgba(255, 138, 43, 0.55);
+      border-bottom: 1px solid rgba(255, 138, 43, 0.55);
+    }
+    .vault-sig-strip {
+      background: repeating-linear-gradient(
+        -28deg,
+        rgba(255, 252, 240, 0.94) 0px,
+        rgba(255, 252, 240, 0.94) 6px,
+        rgba(218, 228, 214, 0.85) 6px,
+        rgba(218, 228, 214, 0.85) 8px
+      );
+      color: #143A22;
+      border: 1px solid rgba(28, 79, 44, 0.35);
+    }
+    html[data-theme="obsidian"] .vault-sig-strip {
+      background: repeating-linear-gradient(
+        -28deg,
+        rgba(255, 247, 237, 0.92) 0px,
+        rgba(255, 247, 237, 0.92) 6px,
+        rgba(253, 218, 185, 0.80) 6px,
+        rgba(253, 218, 185, 0.80) 8px
+      );
+      color: #1F1209;
+      border: 1px solid rgba(255, 138, 43, 0.50);
+    }
+    .vault-atm-card-back .vault-money-thread {
+      right: auto;
+      left: 12px;
     }
     .vault-atm-card .emv-chip {
       width: 38px;
@@ -1177,95 +1256,150 @@
           </button>
         </div>
 
-        <!-- Vault Card: Real ISO ID-1 ATM Card Proportions (1.586:1) | Full-Card Tactile Dots, Engraved Portrait & Banknote Pattern in Both Modes -->
-        <div id="vault-atm-card" class="vault-atm-card">
-          <!-- Whole-Card Tactile 3D Embossed Dot Bumps Layer -->
-          <div class="vault-dot-bumps" aria-hidden="true"></div>
+        <!-- Vault Card: 3D Interactive Click-to-Flip ID-1 ATM Card (Front + Back) -->
+        <div class="space-y-1.5">
+          <div class="vault-card-scene">
+            <div id="vault-atm-card" class="vault-card-flipper" role="button" tabindex="0" aria-pressed="false" aria-label="Vault ATM Card — tap to flip between front and back">
 
-          <!-- Banknote Security Strip (Light Mode), Engraved Inner Frame, Corner Guilloche & Microprint (Both Modes) -->
-          <div class="vault-money-only vault-money-thread" aria-hidden="true"></div>
-          <div class="vault-inner-frame absolute inset-1.5 rounded-[11px] border pointer-events-none z-0" aria-hidden="true"></div>
-          <div class="vault-microprint microprint-border absolute top-[7px] left-3.5 right-6 text-[5.5px] leading-none pointer-events-none z-10 text-center">
-            ★ TRAINSACT TREASURY NOTE · SERIES 2026 · ENGRAVED INTAGLIO ★
-          </div>
+              <!-- FRONT FACE -->
+              <div class="vault-atm-card vault-atm-card-front">
+                <!-- Whole-Card Tactile 3D Embossed Dot Bumps Layer -->
+                <div class="vault-dot-bumps" aria-hidden="true"></div>
 
-          <!-- Corner Engraved Guilloche Shields (Both Modes) -->
-          <svg class="vault-guilloche-corner absolute -left-3 -bottom-3 w-14 h-14 pointer-events-none z-0" viewBox="0 0 80 80" fill="none">
-            <circle cx="40" cy="40" r="34" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 2"/>
-            <circle cx="40" cy="40" r="24" stroke="currentColor" stroke-width="1"/>
-            <circle cx="40" cy="40" r="14" stroke="currentColor" stroke-width="0.8"/>
-          </svg>
+                <!-- Banknote Security Strip (Light Mode), Engraved Inner Frame, Corner Guilloche & Microprint (Both Modes) -->
+                <div class="vault-money-only vault-money-thread" aria-hidden="true"></div>
+                <div class="vault-inner-frame absolute inset-1.5 rounded-[11px] border pointer-events-none z-0" aria-hidden="true"></div>
+                <div class="vault-microprint microprint-border absolute top-[7px] left-3.5 right-6 text-[5.5px] leading-none pointer-events-none z-10 text-center">
+                  ★ TRAINSACT TREASURY NOTE · SERIES 2026 · ENGRAVED INTAGLIO ★
+                </div>
 
-          <!-- Faint Classical Engraved Banknote Portrait Watermark (Visible in Both Light & Dark Modes) -->
-          <svg class="vault-portrait-watermark absolute right-7 top-1/2 -translate-y-1/2 w-28 h-32 pointer-events-none select-none z-0" viewBox="0 0 120 140" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <ellipse cx="60" cy="70" rx="52" ry="62" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2 2"/>
-            <ellipse cx="60" cy="70" rx="45" ry="55" stroke="currentColor" stroke-width="0.7"/>
-            <path d="M18 42 H102 M15 52 H105 M13 62 H107 M12 72 H108 M13 82 H107 M16 92 H104 M20 102 H100" stroke="currentColor" stroke-width="0.4" opacity="0.5"/>
-            <path d="M60 28 C48 28 42 36 42 48 C42 56 44 62 48 67 C49 72 49 76 46 79 C36 83 27 94 25 113 C35 120 47 124 60 124 C73 124 85 120 95 113 C93 94 84 83 74 79 C71 76 71 72 72 67 C76 62 78 56 78 48 C78 36 72 28 60 28 Z" fill="currentColor" fill-opacity="0.26" stroke="currentColor" stroke-width="1"/>
-            <path d="M46 41 C49 32 56 30 63 31 C70 32 75 37 75 46 M49 49 H55 M65 49 H71 M59.5 49 V57 L57 59 M56 62.5 H64" stroke="currentColor" stroke-width="0.85" stroke-linecap="round" opacity="0.75"/>
-            <path d="M41 84 L55 98 L60 88 L65 98 L79 84 M47 93 L55 104 M73 93 L65 104" stroke="currentColor" stroke-width="0.85" opacity="0.8"/>
-          </svg>
+                <!-- Corner Engraved Guilloche Shields (Both Modes) -->
+                <svg class="vault-guilloche-corner absolute -left-3 -bottom-3 w-14 h-14 pointer-events-none z-0" viewBox="0 0 80 80" fill="none">
+                  <circle cx="40" cy="40" r="34" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 2"/>
+                  <circle cx="40" cy="40" r="24" stroke="currentColor" stroke-width="1"/>
+                  <circle cx="40" cy="40" r="14" stroke="currentColor" stroke-width="0.8"/>
+                </svg>
 
-          <!-- Top Header Row: Title + Banknote Serial + Compact Status Pill -->
-          <div class="flex justify-between items-start relative z-10 pr-1.5">
-            <div class="min-w-0">
-              <div class="flex items-center space-x-1.5">
-                <span class="vault-card-led w-2 h-2 rounded-full flex-shrink-0"></span>
-                <span class="vault-card-title font-serif italic font-bold text-xs tracking-wide whitespace-nowrap">trAInsact VAULT NOTE</span>
+                <!-- Faint Classical Engraved Banknote Portrait Watermark (Visible in Both Light & Dark Modes) -->
+                <svg class="vault-portrait-watermark absolute right-7 top-1/2 -translate-y-1/2 w-28 h-32 pointer-events-none select-none z-0" viewBox="0 0 120 140" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <ellipse cx="60" cy="70" rx="52" ry="62" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2 2"/>
+                  <ellipse cx="60" cy="70" rx="45" ry="55" stroke="currentColor" stroke-width="0.7"/>
+                  <path d="M18 42 H102 M15 52 H105 M13 62 H107 M12 72 H108 M13 82 H107 M16 92 H104 M20 102 H100" stroke="currentColor" stroke-width="0.4" opacity="0.5"/>
+                  <path d="M60 28 C48 28 42 36 42 48 C42 56 44 62 48 67 C49 72 49 76 46 79 C36 83 27 94 25 113 C35 120 47 124 60 124 C73 124 85 120 95 113 C93 94 84 83 74 79 C71 76 71 72 72 67 C76 62 78 56 78 48 C78 36 72 28 60 28 Z" fill="currentColor" fill-opacity="0.26" stroke="currentColor" stroke-width="1"/>
+                  <path d="M46 41 C49 32 56 30 63 31 C70 32 75 37 75 46 M49 49 H55 M65 49 H71 M59.5 49 V57 L57 59 M56 62.5 H64" stroke="currentColor" stroke-width="0.85" stroke-linecap="round" opacity="0.75"/>
+                  <path d="M41 84 L55 98 L60 88 L65 98 L79 84 M47 93 L55 104 M73 93 L65 104" stroke="currentColor" stroke-width="0.85" opacity="0.8"/>
+                </svg>
+
+                <!-- Top Header Row: Title + Banknote Serial + Compact Status Pill -->
+                <div class="flex justify-between items-start relative z-10 pr-1.5">
+                  <div class="min-w-0">
+                    <div class="flex items-center space-x-1.5">
+                      <span class="vault-card-led w-2 h-2 rounded-full flex-shrink-0"></span>
+                      <span class="vault-card-title font-serif italic font-bold text-xs tracking-wide whitespace-nowrap">trAInsact VAULT NOTE</span>
+                    </div>
+                    <span class="vault-money-only vault-letterpress-serial text-[8px] leading-none mt-0.5 block">№ TR 5399-8841-NG</span>
+                  </div>
+                  <span id="vault-card-mode-badge" class="vault-card-badge text-[8px] px-2 py-0.5 rounded-full font-mono font-bold whitespace-nowrap flex-shrink-0">
+                    SIMULATED
+                  </span>
+                </div>
+
+                <!-- Middle Band: EMV Chip + Contactless + Engraved Seal / Series -->
+                <div class="flex items-center justify-between relative z-10 pr-2">
+                  <div class="flex items-center space-x-2.5">
+                    <div class="emv-chip">
+                      <div class="emv-chip-center-pin"></div>
+                    </div>
+                    <svg class="vault-card-accent w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                      <path d="M5 12.5a8.5 8.5 0 0 1 0-1"></path>
+                      <path d="M8.5 15a5 5 0 0 0 0-6"></path>
+                      <path d="M12 17.5a8.5 8.5 0 0 0 0-11"></path>
+                      <path d="M15.5 20a12 12 0 0 0 0-16"></path>
+                    </svg>
+                  </div>
+                  <div class="flex items-center space-x-1.5">
+                    <span class="vault-money-only vault-treasury-seal w-6 h-6 rounded-full flex items-center justify-center font-serif font-black text-[9px]" title="24K Treasury Foil Seal">★§★</span>
+                    <span class="vault-vip-tier text-[7px] font-mono font-extrabold px-1.5 py-0.5 rounded tracking-widest whitespace-nowrap">◆ VIP</span>
+                    <span class="vault-card-label font-mono text-[8.5px] tracking-[0.14em] whitespace-nowrap">SERIES 2026</span>
+                  </div>
+                </div>
+
+                <!-- PAN Row -->
+                <div class="flex items-center justify-between relative z-10 pr-2">
+                  <div class="vault-card-pan font-mono text-[15px] sm:text-base font-bold tracking-[0.18em] leading-none whitespace-nowrap">
+                    5399 &bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull; 8841
+                  </div>
+                </div>
+
+                <!-- Card Metadata Footer -->
+                <div class="vault-card-divider grid grid-cols-3 gap-1.5 pt-2 border-t font-mono text-[9px] leading-tight relative z-10 pr-2">
+                  <div>
+                    <span class="vault-card-label text-[7px] block">PROTECTION</span>
+                    <span class="vault-card-accent font-bold whitespace-nowrap">P-256 Passkey</span>
+                  </div>
+                  <div>
+                    <span class="vault-card-label text-[7px] block">STEP-UP</span>
+                    <span class="vault-card-value font-bold whitespace-nowrap">&ge; ₦500k / $350</span>
+                  </div>
+                  <div class="text-right">
+                    <span class="vault-card-label text-[7px] block">CARD RAIL</span>
+                    <span class="vault-card-value font-bold whitespace-nowrap">Test Mode</span>
+                  </div>
+                </div>
+
+                <div class="vault-microprint microprint-border absolute bottom-[6px] left-3.5 right-6 text-[5.5px] leading-none pointer-events-none z-10 text-center">
+                  ★ DOUBLE-ENTRY PROTECTED ★ PASSKEY AUTHORIZED ONLY ★
+                </div>
               </div>
-              <span class="vault-money-only vault-letterpress-serial text-[8px] leading-none mt-0.5 block">№ TR 5399-8841-NG</span>
-            </div>
-            <span id="vault-card-mode-badge" class="vault-card-badge text-[8px] px-2 py-0.5 rounded-full font-mono font-bold whitespace-nowrap flex-shrink-0">
-              SIMULATED
-            </span>
-          </div>
 
-          <!-- Middle Band: EMV Chip + Contactless + Engraved Seal / Series -->
-          <div class="flex items-center justify-between relative z-10 pr-2">
-            <div class="flex items-center space-x-2.5">
-              <div class="emv-chip">
-                <div class="emv-chip-center-pin"></div>
+              <!-- BACK FACE -->
+              <div class="vault-atm-card vault-atm-card-back">
+                <!-- Whole-Card Tactile Dots + Mirrored Security Strip + Frame -->
+                <div class="vault-dot-bumps" aria-hidden="true"></div>
+                <div class="vault-money-only vault-money-thread" aria-hidden="true"></div>
+                <div class="vault-inner-frame absolute inset-1.5 rounded-[11px] border pointer-events-none z-0" aria-hidden="true"></div>
+
+                <!-- Microprint Header -->
+                <div class="vault-microprint microprint-border -mt-1.5 pb-0.5 text-[5.5px] leading-none pointer-events-none z-10 flex justify-between pl-4">
+                  <span>PRIVATE RESERVE VAULT</span>
+                  <span>FOR AUTHORIZED HOLDER ONLY</span>
+                </div>
+
+                <!-- Full-Width HiCo Magnetic Stripe -->
+                <div class="vault-magstripe relative z-10 flex items-center justify-end px-4">
+                  <span class="text-[7px] font-mono tracking-[0.22em] text-amber-200/70 uppercase">TRAINSACT HICO ENCLAVE</span>
+                </div>
+
+                <!-- Signature Panel & Recessed Simulated CVV -->
+                <div class="relative z-10 flex items-center gap-2 pl-2">
+                  <div class="vault-sig-strip flex-1 rounded-md px-2.5 py-1 flex items-center justify-between min-w-0">
+                    <span id="vault-card-back-holder" class="font-serif italic font-semibold text-xs truncate">Folake Adeyemi</span>
+                    <span class="text-[6.5px] font-mono opacity-65 tracking-widest uppercase ml-2 flex-shrink-0">AUTH SIG</span>
+                  </div>
+                  <div class="vault-card-badge rounded-md px-2.5 py-1 text-center flex-shrink-0">
+                    <span class="text-[6px] font-mono block leading-none opacity-80">CVV (SIM)</span>
+                    <span class="font-mono font-extrabold text-[11px] tracking-widest">•••</span>
+                  </div>
+                </div>
+
+                <!-- Back Hologram Crest & Security Notice Footer -->
+                <div class="vault-card-divider pt-2 border-t flex items-center justify-between gap-2 relative z-10 pl-2">
+                  <div class="flex items-center space-x-2 min-w-0">
+                    <span class="vault-treasury-seal w-7 h-7 rounded-full flex items-center justify-center font-serif font-black text-[9px] flex-shrink-0" title="24K Security Hologram">§</span>
+                    <div class="min-w-0 font-mono leading-tight">
+                      <span id="vault-card-back-handle" class="vault-card-accent font-bold text-[9px] block truncate">@folake &bull; TIER 2</span>
+                      <span class="vault-card-label text-[7px] block truncate">Double-entry ledger &bull; Zero seed phrases</span>
+                    </div>
+                  </div>
+                  <span class="vault-vip-tier text-[7px] font-mono font-extrabold px-2 py-0.5 rounded tracking-widest whitespace-nowrap flex-shrink-0">TAP TO FLIP &#8634;</span>
+                </div>
               </div>
-              <svg class="vault-card-accent w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                <path d="M5 12.5a8.5 8.5 0 0 1 0-1"></path>
-                <path d="M8.5 15a5 5 0 0 0 0-6"></path>
-                <path d="M12 17.5a8.5 8.5 0 0 0 0-11"></path>
-                <path d="M15.5 20a12 12 0 0 0 0-16"></path>
-              </svg>
-            </div>
-            <div class="flex items-center space-x-1.5">
-              <span class="vault-money-only vault-treasury-seal w-6 h-6 rounded-full flex items-center justify-center font-serif font-black text-[9px]" title="24K Treasury Foil Seal">★§★</span>
-              <span class="vault-vip-tier text-[7px] font-mono font-extrabold px-1.5 py-0.5 rounded tracking-widest whitespace-nowrap">◆ VIP</span>
-              <span class="vault-card-label font-mono text-[8.5px] tracking-[0.14em] whitespace-nowrap">SERIES 2026</span>
-            </div>
-          </div>
 
-          <!-- PAN Row -->
-          <div class="flex items-center justify-between relative z-10 pr-2">
-            <div class="vault-card-pan font-mono text-[15px] sm:text-base font-bold tracking-[0.18em] leading-none whitespace-nowrap">
-              5399 &bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull; 8841
             </div>
           </div>
-
-          <!-- Card Metadata Footer -->
-          <div class="vault-card-divider grid grid-cols-3 gap-1.5 pt-2 border-t font-mono text-[9px] leading-tight relative z-10 pr-2">
-            <div>
-              <span class="vault-card-label text-[7px] block">PROTECTION</span>
-              <span class="vault-card-accent font-bold whitespace-nowrap">P-256 Passkey</span>
-            </div>
-            <div>
-              <span class="vault-card-label text-[7px] block">STEP-UP</span>
-              <span class="vault-card-value font-bold whitespace-nowrap">&ge; ₦500k / $350</span>
-            </div>
-            <div class="text-right">
-              <span class="vault-card-label text-[7px] block">CARD RAIL</span>
-              <span class="vault-card-value font-bold whitespace-nowrap">Test Mode</span>
-            </div>
-          </div>
-
-          <div class="vault-microprint microprint-border absolute bottom-[6px] left-3.5 right-6 text-[5.5px] leading-none pointer-events-none z-10 text-center">
-            ★ DOUBLE-ENTRY PROTECTED ★ PASSKEY AUTHORIZED ONLY ★
-          </div>
+          <p class="text-center text-[9px] font-mono theme-text-muted opacity-80">
+            Tap card to flip front &harr; back
+          </p>
         </div>
 
         <!-- Vault Security Status Tiles (Follows Paper / Dark theme cleanly) -->
@@ -2278,11 +2412,36 @@
     // =========================================================================
     // SECURE VAULT PAGE (Dark Metallic Card + Theme-Responsive Security Cards)
     // =========================================================================
+    const vaultCardEl = document.getElementById('vault-atm-card');
+    if (vaultCardEl) {
+      const toggleVaultCardFlip = () => {
+        const flipped = vaultCardEl.classList.toggle('is-flipped');
+        vaultCardEl.setAttribute('aria-pressed', flipped ? 'true' : 'false');
+      };
+      vaultCardEl.addEventListener('click', toggleVaultCardFlip);
+      vaultCardEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          toggleVaultCardFlip();
+        }
+      });
+    }
+
     async function renderVaultPage() {
       const secPanel = document.getElementById('vault-security-panel');
       const cardsArea = document.getElementById('vault-cards-area');
       const badge = document.getElementById('vault-card-mode-badge');
       if (!secPanel || !cardsArea || !currentUser) return;
+
+      const backHolderEl = document.getElementById('vault-card-back-holder');
+      const backHandleEl = document.getElementById('vault-card-back-handle');
+      if (backHolderEl) backHolderEl.innerText = currentUser.fullName || 'Folake Adeyemi';
+      if (backHandleEl) {
+        const profKey = document.getElementById('select-mock-user')?.value || 'folake';
+        const prof = MOCK_PROFILES[profKey] || MOCK_PROFILES.folake;
+        const tier = Math.max(Number(currentUser.kycTier || 1), Number(prof.tier || 1));
+        backHandleEl.innerText = `${prof.handle || '@user'} • TIER ${tier}`;
+      }
 
       const keyEntry = deviceKeyStore.get(currentUser.id);
       const keyLabel = keyEntry ? keyEntry.deviceKeyId : 'Pending Browser Key';
