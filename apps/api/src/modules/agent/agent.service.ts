@@ -285,14 +285,21 @@ export class AgentService {
       lower.includes('transfer abroad')
     ) {
       toolCallsExecuted.push('create_action_plan');
-      const destCurr = lower.includes('ghana') ? 'GHS' : (lower.includes('uk') || lower.includes('london') ? 'GBP' : 'USD');
+      const destCurr = lower.includes('ghana') ? 'GHS' : (lower.includes('uk') || lower.includes('london') || lower.includes('gbp') ? 'GBP' : 'USD');
+      let parsedPayoutAmount = '50000';
+      const payoutMatch = lower.match(/(?:₦|ngn)?\s*([0-9][0-9,]*)/);
+      if (payoutMatch && payoutMatch[1] && payoutMatch[1].replace(/,/g, '') !== '0') {
+        parsedPayoutAmount = payoutMatch[1].replace(/,/g, '');
+      }
+      const payoutMinor = toMinorUnits(parsedPayoutAmount, 'NGN');
+
       const actionPlan = await agentToolExecutor.executeTool('create_action_plan', {
         userId, // Injected strictly from session
         intent: 'INTERNATIONAL_PAYOUT',
         title: 'Cross-Border Payment Routing',
         summary: 'Route local currency via stablecoin liquidity rails for international payout',
         fromCurrency: 'NGN',
-        fromAmountMinor: (20_000_000n).toString(),
+        fromAmountMinor: payoutMinor.toString(),
         toCurrency: destCurr
       });
 

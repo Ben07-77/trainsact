@@ -993,7 +993,7 @@
               </div>
 
               <div class="text-center flex-1 min-w-0">
-                <span class="text-[8.5px] font-mono uppercase tracking-[0.18em] theme-text-muted block mb-0.5">&#9670; Available Treasury Balance &#9670;</span>
+                <span id="home-balance-label" class="text-[8.5px] font-mono uppercase tracking-[0.18em] theme-text-muted block mb-0.5">&#9670; Available NGN Balance &#9670;</span>
                 <div class="inline-block pb-1 accounting-double-line max-w-full">
                   <h2 id="total-balance-display" style="color: var(--card-text);" class="font-serif font-black text-2xl sm:text-3xl tracking-tight truncate">
                     ₦500,000.00
@@ -1254,7 +1254,10 @@
               </select>
             </div>
             <div class="col-span-2">
-              <label class="text-[10px] font-bold theme-text-main block mb-1">3. Amount</label>
+              <div class="flex justify-between items-center mb-1">
+                <label class="text-[10px] font-bold theme-text-main">3. Amount</label>
+                <span id="p2p-avail-balance" class="text-[9px] font-bold theme-text-accent">Avail: ₦0.00</span>
+              </div>
               <input id="input-p2p-amount" type="number" min="0.01" step="any" value="5000" class="theme-input w-full p-2.5 rounded-xl border text-xs font-bold">
             </div>
           </div>
@@ -1909,7 +1912,7 @@
         fullName: 'Amaka Okafor',
         pin: '1234',
         tier: 2,
-        defaultCorridor: 'USD',
+        defaultCorridor: 'NGN',
         initialDeposit: { amountMinor: '25000', currency: 'USDC' }
       },
       kwame: {
@@ -2193,6 +2196,7 @@
         document.getElementById('sub-balance-btc').innerText = btcAcc?.formatted || '₿0.000000';
 
         updateCorridorView();
+        updateP2pAvailableBadge();
         renderActivePortfolio();
         if (!document.getElementById('modal-assets')?.classList.contains('hidden')) {
           renderAssetsModalContents();
@@ -2202,29 +2206,43 @@
       }
     }
 
+    function updateP2pAvailableBadge() {
+      const sel = document.getElementById('select-p2p-currency');
+      const badge = document.getElementById('p2p-avail-balance');
+      if (!sel || !badge) return;
+      const curr = sel.value || 'NGN';
+      const entry = cachedBalances.find(b => b.currency === curr);
+      badge.innerText = `Avail: ${entry?.formatted || `${CURRENCY_SYMBOLS[curr] || ''}0.00`}`;
+    }
+
     function updateCorridorView() {
       const c = selectedCorridor;
-      const rateToUsd = totalPortfolioUsd;
-      const convertedValue = rateToUsd * (LIVE_RATES[c] || 1);
+      const activeWallet = cachedBalances.find(b => b.currency === c);
+      const walletMinor = BigInt(activeWallet?.balanceMinor || '0');
+      const walletMajor = minorToMajorNumber(walletMinor.toString(), c);
+      const walletUsd = walletMajor / (LIVE_RATES[c] || 1);
       const symbol = CURRENCY_SYMBOLS[c] || '';
       const flag = CURRENCY_FLAGS[c] || '🌐';
 
-      const activeWallet = cachedBalances.find(b => b.currency === c);
+      const balLabel = document.getElementById('home-balance-label');
+      if (balLabel) balLabel.innerHTML = `&#9670; Available ${escapeHtml(c)} Balance &#9670;`;
+
       document.getElementById('note-country-flag').innerText = flag;
       document.getElementById('total-balance-display').innerText =
-        `${symbol}${convertedValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        activeWallet?.formatted || `${symbol}0.00`;
       document.getElementById('secondary-balance-display').innerText =
-        `Approx. $${rateToUsd.toFixed(2)} USD • Tap note for all assets ›`;
+        `All Assets Total: ≈ $${totalPortfolioUsd.toFixed(2)} USD • Tap note for all assets ›`;
 
       const localFallback = cachedBalances.find(b => b.currency === 'NGN');
       const localCard = activeWallet || localFallback;
       document.getElementById('sub-balance-ngn').innerText = localCard?.formatted || `${symbol}0.00`;
       document.getElementById('label-sub-currency').innerText = `LOCAL ${localCard?.currency || c}`;
 
-      document.getElementById('conv-usd').innerText = `$${rateToUsd.toFixed(2)}`;
-      document.getElementById('conv-eur').innerText = `€${(rateToUsd * LIVE_RATES.EUR).toFixed(2)}`;
-      document.getElementById('conv-gbp').innerText = `£${(rateToUsd * LIVE_RATES.GBP).toFixed(2)}`;
-      document.getElementById('conv-ghs').innerText = `GH₵${(rateToUsd * LIVE_RATES.GHS).toFixed(2)}`;
+      const convUsd = totalPortfolioUsd > 0 ? totalPortfolioUsd : walletUsd;
+      document.getElementById('conv-usd').innerText = `$${convUsd.toFixed(2)}`;
+      document.getElementById('conv-eur').innerText = `€${(convUsd * LIVE_RATES.EUR).toFixed(2)}`;
+      document.getElementById('conv-gbp').innerText = `£${(convUsd * LIVE_RATES.GBP).toFixed(2)}`;
+      document.getElementById('conv-ghs').innerText = `GH₵${(convUsd * LIVE_RATES.GHS).toFixed(2)}`;
     }
 
     document.getElementById('select-country-corridor').addEventListener('change', (e) => {
@@ -2722,6 +2740,7 @@
       } catch {}
     }
 
+    document.getElementById('select-p2p-currency')?.addEventListener('change', updateP2pAvailableBadge);
     document.getElementById('btn-verify-p2p-recipient')?.addEventListener('click', () => {
       const val = document.getElementById('input-username-recipient')?.value || '';
       resolveP2pRecipient(val);
