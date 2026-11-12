@@ -68,13 +68,13 @@
       --ticker-bg: #121926;
       --scroll-thumb: #C4B7A2;
       --chat-grid: linear-gradient(to right, rgba(216, 206, 190, 0.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(216, 206, 190, 0.28) 1px, transparent 1px);
-      --card-bg: linear-gradient(135deg, #F5FAF6 0%, #EBF5EE 50%, #F5FAF6 100%);
-      --card-border: #23733A;
-      --card-frame: inset 0 0 0 3px #F5FAF6, inset 0 0 0 5px rgba(35, 115, 58, 0.34);
-      --card-inner-bg: rgba(255, 255, 255, 0.88);
-      --card-text: #12381E;
-      --card-box-bg: rgba(255, 255, 255, 0.92);
-      --card-box-border: rgba(35, 115, 58, 0.28);
+      --card-bg: linear-gradient(135deg, #EEF4E4 0%, #E0ECD8 35%, #F8F3DE 68%, #E3EDE0 100%);
+      --card-border: #1C4F2C;
+      --card-frame: inset 0 0 0 3px #F4F7ED, inset 0 0 0 4.5px rgba(180, 132, 24, 0.48), inset 0 0 0 6px rgba(28, 79, 44, 0.34);
+      --card-inner-bg: rgba(247, 250, 241, 0.72);
+      --card-text: #0F311A;
+      --card-box-bg: rgba(255, 255, 255, 0.74);
+      --card-box-border: rgba(28, 79, 44, 0.30);
       --card-thread-border: rgba(35, 115, 58, 0.35);
       --card-thread-bg: linear-gradient(180deg, rgba(30, 215, 96, 0.16) 0%, rgba(37, 99, 235, 0.18) 50%, rgba(30, 215, 96, 0.16) 100%);
       --btn-glass-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(246, 250, 248, 0.85) 100%);
@@ -109,13 +109,13 @@
       --ticker-bg: #07090D;
       --scroll-thumb: #334155;
       --chat-grid: linear-gradient(to right, rgba(255, 107, 0, 0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 107, 0, 0.04) 1px, transparent 1px);
-      --card-bg: linear-gradient(135deg, #131822 0%, #1C1612 52%, #11151E 100%);
+      --card-bg: linear-gradient(135deg, #0D1119 0%, #1C140E 48%, #0B0F17 100%);
       --card-border: #FF6B00;
-      --card-frame: inset 0 0 0 2px rgba(255, 107, 0, 0.22), inset 0 0 0 4px rgba(255, 255, 255, 0.04);
-      --card-inner-bg: rgba(17, 22, 31, 0.92);
+      --card-frame: inset 0 0 0 2px rgba(255, 107, 0, 0.26), inset 0 0 0 4px rgba(245, 206, 98, 0.08);
+      --card-inner-bg: rgba(14, 19, 28, 0.76);
       --card-text: #FFF7ED;
-      --card-box-bg: rgba(26, 33, 46, 0.9);
-      --card-box-border: rgba(255, 107, 0, 0.28);
+      --card-box-bg: rgba(24, 31, 44, 0.78);
+      --card-box-border: rgba(255, 107, 0, 0.30);
       --card-thread-border: rgba(255, 107, 0, 0.38);
       --card-thread-bg: linear-gradient(180deg, rgba(255, 107, 0, 0.25) 0%, rgba(251, 146, 60, 0.35) 50%, rgba(255, 107, 0, 0.2) 100%);
       --btn-glass-bg: linear-gradient(180deg, rgba(31, 39, 54, 0.96) 0%, rgba(20, 26, 37, 0.98) 100%);
@@ -201,10 +201,14 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-    /* Signature Banknote Card (VIP Heavy-Stock & Brushed Obsidian Edition) */
+    /* Signature Banknote Card (Engraved Treasury Note Edition) */
     .banknote-card {
       position: relative;
-      background: var(--card-bg);
+      background:
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.20) 0, rgba(255, 255, 255, 0.20) 1px, transparent 1px, transparent 3px),
+        repeating-linear-gradient(30deg, rgba(28, 79, 44, 0.05) 0, rgba(28, 79, 44, 0.05) 1.5px, transparent 0, transparent 7px),
+        repeating-linear-gradient(-30deg, rgba(28, 79, 44, 0.05) 0, rgba(28, 79, 44, 0.05) 1.5px, transparent 0, transparent 7px),
+        var(--card-bg);
       border: 2px solid var(--card-border);
       box-shadow:
         0 20px 44px -10px rgba(0, 0, 0, 0.24),
@@ -218,6 +222,8 @@
     html[data-theme="obsidian"] .banknote-card {
       background:
         repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.018) 0, rgba(255, 255, 255, 0.018) 1px, transparent 1px, transparent 3px),
+        repeating-linear-gradient(30deg, rgba(255, 122, 26, 0.05) 0, rgba(255, 122, 26, 0.05) 1.5px, transparent 0, transparent 7px),
+        repeating-linear-gradient(-30deg, rgba(255, 122, 26, 0.05) 0, rgba(255, 122, 26, 0.05) 1.5px, transparent 0, transparent 7px),
         var(--card-bg);
       box-shadow:
         0 24px 52px -10px rgba(0, 0, 0, 0.78),
@@ -226,19 +232,78 @@
         var(--card-frame);
     }
 
+    .banknote-inner-plate {
+      background:
+        radial-gradient(ellipse at 50% 42%, rgba(255, 252, 232, 0.42) 0%, transparent 65%),
+        repeating-linear-gradient(30deg, rgba(28, 79, 44, 0.028) 0, rgba(28, 79, 44, 0.028) 1px, transparent 0, transparent 9px),
+        repeating-linear-gradient(-30deg, rgba(28, 79, 44, 0.028) 0, rgba(28, 79, 44, 0.028) 1px, transparent 0, transparent 9px),
+        var(--card-inner-bg);
+      border-color: var(--card-box-border);
+      box-shadow: inset 0 0 0 1px rgba(180, 132, 24, 0.26);
+    }
+    html[data-theme="obsidian"] .banknote-inner-plate {
+      background:
+        radial-gradient(ellipse at 50% 42%, rgba(255, 122, 26, 0.10) 0%, transparent 65%),
+        repeating-linear-gradient(30deg, rgba(255, 122, 26, 0.032) 0, rgba(255, 122, 26, 0.032) 1px, transparent 0, transparent 9px),
+        repeating-linear-gradient(-30deg, rgba(255, 122, 26, 0.032) 0, rgba(255, 122, 26, 0.032) 1px, transparent 0, transparent 9px),
+        var(--card-inner-bg);
+      box-shadow: inset 0 0 0 1px rgba(255, 138, 43, 0.18);
+    }
+
+    .banknote-corner-medallion {
+      border: 1.5px dashed var(--card-border);
+      color: var(--card-border);
+      background: radial-gradient(circle, rgba(212, 158, 36, 0.18) 0%, rgba(255, 255, 255, 0.35) 100%);
+    }
+    html[data-theme="obsidian"] .banknote-corner-medallion {
+      background: radial-gradient(circle, rgba(255, 107, 0, 0.22) 0%, rgba(12, 16, 24, 0.85) 100%);
+    }
+
+    .banknote-serial {
+      color: #B91C1C;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800;
+      letter-spacing: 0.11em;
+      text-shadow: 0 0 1px rgba(185, 28, 28, 0.22);
+    }
+    html[data-theme="obsidian"] .banknote-serial {
+      color: #FB923C;
+      text-shadow: 0 0 6px rgba(255, 107, 0, 0.25);
+    }
+
+    .banknote-rosette {
+      color: #1C4F2C;
+      opacity: 0.12;
+      pointer-events: none;
+    }
+    html[data-theme="obsidian"] .banknote-rosette {
+      color: #FF8C32;
+      opacity: 0.14;
+    }
+
+    .banknote-treasury-stamp {
+      border: 1px dashed rgba(185, 28, 28, 0.45);
+      color: rgba(185, 28, 28, 0.72);
+      transform: rotate(-3deg);
+    }
+    html[data-theme="obsidian"] .banknote-treasury-stamp {
+      border-color: rgba(251, 146, 60, 0.45);
+      color: rgba(251, 146, 60, 0.80);
+    }
+
     /* Security Thread Ribbon anchored ON TOP of the banknote inner panel edge cleanly */
     .security-thread {
       position: absolute;
-      right: 6px;
+      right: 8px;
       top: 0;
       bottom: 0;
-      width: 5px;
-      background: linear-gradient(
+      width: 6px;
+      background: repeating-linear-gradient(
         180deg,
-        rgba(37, 99, 235, 0.25) 0%,
-        rgba(16, 185, 129, 0.48) 35%,
-        rgba(59, 130, 246, 0.55) 65%,
-        rgba(16, 185, 129, 0.3) 100%
+        rgba(28, 120, 72, 0.45) 0px,
+        rgba(245, 206, 98, 0.68) 9px,
+        rgba(37, 99, 235, 0.48) 18px,
+        rgba(28, 120, 72, 0.45) 27px
       );
       border-left: 1px dashed rgba(37, 99, 235, 0.65);
       border-right: 1px dashed rgba(16, 185, 129, 0.65);
@@ -844,36 +909,61 @@
       <!-- ========================================================================= -->
       <div id="page-home" class="app-page space-y-4">
 
-        <!-- Signature Balance Card -->
-        <div class="banknote-card p-4 guilloche-bg">
-          <div class="microprint-border pb-1.5 pr-4">
-            ★ TRAINSACT WALLET ★ PROTECTED DOUBLE-ENTRY ★ GLOBAL PAYMENTS ★ ZERO SEED PHRASES ★
+        <!-- Signature Balance Card (Engraved Treasury Banknote Edition) -->
+        <div class="banknote-card p-3.5 sm:p-4 guilloche-bg">
+          <!-- Subtle Tactile Cotton-Ink Micro-Dot Grain across Outer Margin -->
+          <div class="vault-dot-bumps opacity-35" aria-hidden="true"></div>
+
+          <!-- 4 Corner Banknote Guilloche Rosettes -->
+          <div class="banknote-corner-medallion absolute top-2 left-2 w-4 h-4 rounded-full flex items-center justify-center font-serif font-black text-[7px] pointer-events-none z-10" aria-hidden="true">§</div>
+          <div class="banknote-corner-medallion absolute top-2 right-2 w-4 h-4 rounded-full flex items-center justify-center font-serif font-black text-[7px] pointer-events-none z-10" aria-hidden="true">§</div>
+          <div class="banknote-corner-medallion absolute bottom-2 left-2 w-4 h-4 rounded-full flex items-center justify-center font-serif font-black text-[7px] pointer-events-none z-10" aria-hidden="true">§</div>
+          <div class="banknote-corner-medallion absolute bottom-2 right-2 w-4 h-4 rounded-full flex items-center justify-center font-serif font-black text-[7px] pointer-events-none z-10" aria-hidden="true">§</div>
+
+          <div class="microprint-border pb-1.5 px-5 text-center relative z-10 text-[6.5px]">
+            ★ TRAINSACT TREASURY NOTE · DOUBLE-ENTRY LEDGER · ZERO SEED PHRASES ★
           </div>
 
-          <div style="background: var(--card-inner-bg); border-color: var(--card-box-border);" class="p-3.5 rounded-xl border relative z-10 backdrop-blur-xs overflow-hidden">
+          <div class="banknote-inner-plate p-3.5 rounded-xl border relative z-10 backdrop-blur-xs overflow-hidden">
             <div class="security-thread"></div>
-            <!-- Top Row -->
-            <div style="border-color: var(--card-box-border);" class="flex justify-between items-center pb-2 border-b text-[10px] font-mono">
-              <div class="flex items-center space-x-2">
-                <span id="note-country-flag" class="text-sm">🇳🇬</span>
-                <span class="font-bold theme-text-accent text-[10px]" id="note-account-owner">Folake Adeyemi</span>
-                <span id="note-serial-no" class="hidden sm:inline theme-text-muted text-[9px]">@folake</span>
-                <span class="vault-vip-tier text-[7px] font-mono font-extrabold px-1.5 py-0.5 rounded tracking-widest whitespace-nowrap">◆ VIP</span>
+
+            <!-- Engraved Wavy Lathe Security Guilloche Curves & Center Spirograph Rosette Watermark -->
+            <svg class="banknote-rosette absolute inset-x-0 top-10 w-full h-24 z-0" viewBox="0 0 360 100" fill="none" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 30 Q 45 10, 90 30 T 180 30 T 270 30 T 360 30" stroke="currentColor" stroke-width="0.9" stroke-dasharray="3 2"/>
+              <path d="M0 50 Q 45 70, 90 50 T 180 50 T 270 50 T 360 50" stroke="currentColor" stroke-width="0.7"/>
+              <path d="M0 70 Q 45 50, 90 70 T 180 70 T 270 70 T 360 70" stroke="currentColor" stroke-width="0.9" stroke-dasharray="3 2"/>
+              <circle cx="180" cy="50" r="42" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2"/>
+              <circle cx="180" cy="50" r="32" stroke="currentColor" stroke-width="0.8"/>
+              <circle cx="180" cy="50" r="22" stroke="currentColor" stroke-width="0.6" stroke-dasharray="1.5 1.5"/>
+            </svg>
+
+            <!-- Top Treasury Crest Bar + Letterpress Banknote Serial -->
+            <div style="border-color: var(--card-box-border);" class="flex justify-between items-center pb-2 border-b text-[10px] font-mono relative z-10 pr-2">
+              <div class="flex items-center space-x-1.5 min-w-0">
+                <span id="note-country-flag" class="text-xs font-extrabold px-1.5 py-0.5 rounded border border-current/25 bg-current/5">🇳🇬</span>
+                <div class="min-w-0">
+                  <div class="flex items-center space-x-1.5">
+                    <span class="font-bold theme-text-accent text-[10px] truncate" id="note-account-owner">Folake Adeyemi</span>
+                    <span id="note-serial-no" class="hidden sm:inline theme-text-muted text-[8.5px]">@folake</span>
+                    <span class="vault-vip-tier text-[6.5px] font-mono font-extrabold px-1.5 py-0.5 rounded tracking-widest whitespace-nowrap">◆ VIP NOTE</span>
+                  </div>
+                  <span class="banknote-serial text-[7.5px] leading-none block mt-0.5">№ TR 2026-884105</span>
+                </div>
               </div>
-              <button id="btn-toggle-currency" class="theme-text-accent hover:underline font-bold text-[11px] flex items-center gap-1">
+              <button id="btn-toggle-currency" class="theme-text-accent hover:underline font-bold text-[10.5px] flex items-center gap-1 flex-shrink-0">
                 <span id="toggle-currency-label">View in USD</span>
                 <span>&rarr;</span>
               </button>
             </div>
 
             <!-- Main Balance Row -->
-            <div class="flex items-center justify-between my-3 gap-2">
+            <div class="flex items-center justify-between my-3 gap-2 relative z-10 pr-2">
               <div id="btn-chip-click" class="emv-chip cursor-pointer hover:scale-105 transition" title="Open Secure Vault">
                 <div class="emv-chip-center-pin"></div>
               </div>
 
               <div class="text-center flex-1 min-w-0">
-                <span class="text-[9px] font-mono uppercase tracking-widest theme-text-muted block mb-0.5">Available Balance</span>
+                <span class="text-[8.5px] font-mono uppercase tracking-[0.18em] theme-text-muted block mb-0.5">&#9670; Available Treasury Balance &#9670;</span>
                 <div class="inline-block pb-1 accounting-double-line max-w-full">
                   <h2 id="total-balance-display" style="color: var(--card-text);" class="font-serif font-black text-2xl sm:text-3xl tracking-tight truncate">
                     ₦500,000.00
@@ -884,13 +974,13 @@
                 </p>
               </div>
 
-              <div class="w-9 h-9 rounded-full gold-foil-seal flex items-center justify-center text-[#5C3D00] font-serif font-black text-xs shadow-sm flex-shrink-0" title="Verified Wallet Seal">
+              <div class="w-9 h-9 rounded-full gold-foil-seal flex items-center justify-center text-[#5C3D00] font-serif font-black text-xs shadow-sm flex-shrink-0" title="Verified Treasury Wallet Seal">
                 §
               </div>
             </div>
 
             <!-- Multi-Currency Equivalent Strip (Clean 4 Columns) -->
-            <div style="background: var(--card-box-bg); border-color: var(--card-box-border);" class="rounded-xl p-2 border mt-2">
+            <div style="background: var(--card-box-bg); border-color: var(--card-box-border);" class="rounded-xl p-2 border mt-2 relative z-10 mr-1.5">
               <div class="flex justify-between items-center text-[9px] font-mono font-bold theme-text-muted pb-1 mb-1 border-b border-current/10">
                 <span>INSTANT VALUE CONVERTER</span>
                 <span class="theme-text-accent">SIMULATED</span>
@@ -916,7 +1006,7 @@
             </div>
 
             <!-- Sub-Wallets Breakdown (Fixed min-w-0 so BTC/USDC never overflow!) -->
-            <div class="grid grid-cols-3 gap-2 mt-2.5 text-left font-mono">
+            <div class="grid grid-cols-3 gap-2 mt-2.5 text-left font-mono relative z-10 mr-1.5">
               <div style="background: var(--card-box-bg); border-color: var(--card-box-border);" class="min-w-0 rounded-lg p-2 border">
                 <span class="text-[8px] theme-text-muted block font-bold truncate" id="label-sub-currency">LOCAL NGN</span>
                 <span id="sub-balance-ngn" class="text-[11px] font-bold theme-text-main block truncate mt-0.5">₦500,000.00</span>
@@ -933,9 +1023,10 @@
               </div>
             </div>
 
-            <!-- Card Footer -->
-            <div class="flex justify-between items-center pt-2 mt-1 text-[8px] font-mono theme-text-muted uppercase tracking-wider">
+            <!-- Banknote Signature & Treasury Stamp Footer -->
+            <div class="flex justify-between items-center pt-2.5 mt-1.5 border-t border-current/10 text-[8px] font-mono theme-text-muted uppercase tracking-wider relative z-10 pr-2">
               <span id="note-endorsement">Owner: <em>F. Adeyemi</em></span>
+              <span class="banknote-treasury-stamp text-[6.5px] font-extrabold px-1.5 py-0.5 rounded tracking-widest hidden sm:inline-block">TREASURY AUDITED</span>
               <span class="font-bold theme-text-accent" id="note-serial-bottom">PASSKEY PROTECTED</span>
             </div>
           </div>
@@ -944,8 +1035,22 @@
           <div class="grid grid-cols-4 gap-2 mt-3 relative z-10">
             <button id="btn-quick-deposit" class="btn-glass-primary py-2 text-[11px] font-mono">+ Deposit</button>
             <button id="btn-quick-send" class="btn-glass py-2 text-[11px] font-mono">&rarr; Send</button>
-            <button id="btn-open-market-panel" class="btn-glass py-2 text-[11px] font-mono">📈 Invest</button>
-            <button id="btn-open-vault-shortcut" class="btn-glass py-2 text-[11px] font-mono">🔒 Vault</button>
+            <button id="btn-open-market-panel" class="btn-glass py-2 text-[11px] font-mono gap-1">
+              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 16l5.5-5.5 4 3 6.5-7" /><path d="M16 6.5h4v4" />
+              </svg>
+              <span>Invest</span>
+            </button>
+            <button id="btn-open-vault-shortcut" class="btn-glass py-2 text-[11px] font-mono gap-1">
+              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3.5l7 3v5.5c0 4.3-3 7.5-7 8.5-4-1-7-4.2-7-8.5V6.5l7-3z" /><circle cx="12" cy="11.5" r="2" />
+              </svg>
+              <span>Vault</span>
+            </button>
+          </div>
+
+          <div class="microprint-border pt-2 px-5 text-center relative z-10 text-[6px]">
+            ★ SERIES 2026 · DOUBLE-ENTRY CURRENCY NOTE · PASSKEY AUTHORIZED ★
           </div>
         </div>
 

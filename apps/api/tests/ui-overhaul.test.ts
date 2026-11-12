@@ -89,6 +89,11 @@ describe('Dark & Orange Mode + Simplified UI & Vault Overhaul', () => {
     assert.ok(html.includes('vault-money-thread'));
     assert.ok(html.includes('vault-treasury-seal'));
     assert.ok(html.includes('vault-letterpress-serial'));
+    assert.ok(html.includes('banknote-inner-plate'));
+    assert.ok(html.includes('banknote-corner-medallion'));
+    assert.ok(html.includes('banknote-rosette'));
+    assert.ok(html.includes('banknote-serial'));
+    assert.ok(html.includes('TREASURY AUDITED'));
     assert.ok(html.includes('id="vault-security-panel" class="theme-card'));
     assert.ok(html.includes('z-index: 15;'));
 
