@@ -7,7 +7,7 @@ import { safeJsonStringify } from '../../../../../packages/shared/src/crypto.ts'
 import type { AgentChatResponse, ChatMessage } from './agent.service.ts';
 
 export const OPENROUTER_API_ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
-export const DEFAULT_OPENROUTER_MODEL = 'anthropic/claude-sonnet-4.5';
+export const DEFAULT_OPENROUTER_MODEL = 'anthropic/claude-haiku-5.5';
 export const MAX_OPENROUTER_TOOL_TURNS = 5;
 
 const OPENROUTER_SYSTEM_PROMPT = `You are trAInsact's intelligent money guide and financial routing agent powered by Claude.
