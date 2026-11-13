@@ -362,4 +362,114 @@ describe('User Handles, 10-Digit Account Numbers & Real Multi-Account P2P Transf
     const audit = await ledgerService.auditReconciliation();
     assert.equal(audit.reconciled, true);
   });
+
+  test('serves Mini Online Store simulation (/store) and settles USDC shopper order to @bazaar in NGN', async () => {
+    const pageRes = await fetch(`${baseUrl}/store`);
+    assert.equal(pageRes.status, 200);
+    const html = await pageRes.text();
+    assert.match(html, /trAInsact Bazaar/);
+    assert.match(html, /1-Time Burner Card|1-Time Disposable Burner Card/);
+
+    const shopperKeys = generateDeviceKeyPair();
+
+    const bazaarReg = await (await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'merchant@bazaar.trainsact.com',
+        phone: '+2348099900011',
+        fullName: 'trAInsact Global Bazaar',
+        username: 'bazaar',
+        accountNumber: '3020009001',
+        pin: '1234'
+      })
+    })).json();
+    const bazaar = bazaarReg.user;
+    await fetch(`${baseUrl}/api/user/kyc/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: bazaar.id, documentType: 'BVN', documentNumber: '22334455667' })
+    });
+
+    const shopperReg = await (await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'store_shopper@trainsact.com',
+        phone: '+2348099900012',
+        fullName: 'Store Shopper',
+        username: 'shopper1',
+        pin: '1234'
+      })
+    })).json();
+    const shopper = shopperReg.user;
+    await fetch(`${baseUrl}/api/user/kyc/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: shopper.id, documentType: 'BVN', documentNumber: '22334455667' })
+    });
+
+    const dkRes = await (await fetch(`${baseUrl}/api/auth/device-keys`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId: shopper.id,
+        publicKey: shopperKeys.publicKey,
+        algorithm: 'ED25519',
+        deviceName: 'Store Test Device Key'
+      })
+    })).json();
+    const shopperKeyId = dkRes.deviceKey.id;
+
+    // Shopper holds USDC 250.00 only
+    await fetch(`${baseUrl}/api/deposit/mock`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: shopper.id, amountMinor: '25000', currency: 'USDC' })
+    });
+
+    // Buys Lagos Fresh Pantry Bundle (₦38,500.00 = 3850000 kobo)
+    const planRes = await fetch(`${baseUrl}/api/transfers/p2p/plan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        senderUserId: shopper.id,
+        recipientQuery: '@bazaar',
+        currency: 'NGN',
+        amountMinor: '3850000',
+        note: 'Bazaar: Lagos Fresh Pantry Bundle'
+      })
+    });
+    assert.equal(planRes.status, 200);
+    const planData = await planRes.json();
+    assert.equal(planData.fundingSources[0].sourceCurrency, 'USDC');
+
+    const sig = signPlanWithDeviceKey(planData.actionPlan.planHash, shopperKeys.privateKey);
+    const confirmRes = await fetch(`${baseUrl}/api/action-plans/confirm`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId: shopper.id,
+        planId: planData.actionPlan.planId,
+        pin: '1234',
+        clientAuth: {
+          planId: planData.actionPlan.planId,
+          planHash: planData.actionPlan.planHash,
+          deviceKeyId: shopperKeyId,
+          clientSignature: sig
+        },
+        idempotencyKey: `store_order_${Date.now()}`
+      })
+    });
+    assert.equal(confirmRes.status, 200);
+    const confirmData = await confirmRes.json();
+    assert.equal(confirmData.success, true);
+
+    const bazaarBalRes = await (await fetch(`${baseUrl}/api/balances?userId=${bazaar.id}`)).json();
+    const bazaarNgn = bazaarBalRes.balances.find((b: any) => b.currency === 'NGN');
+    assert.equal(bazaarNgn.balanceMinor, '3850000');
+
+    const audit2 = await ledgerService.auditReconciliation();
+    assert.equal(audit2.reconciled, true);
+  });
 });

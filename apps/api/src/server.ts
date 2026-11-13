@@ -107,6 +107,22 @@ export function createApiServer() {
         return;
       }
 
+      // Store Simulation Static Route (/store)
+      if ((path === '/store' || path === '/store.html') && method === 'GET') {
+        const storePaths = [
+          join(process.cwd(), 'apps', 'mobile', 'public', 'store.html'),
+          join(process.cwd(), '..', 'mobile', 'public', 'store.html'),
+          join(process.cwd(), 'public', 'store.html')
+        ];
+        const storeHtmlPath = storePaths.find(p => existsSync(p));
+        if (storeHtmlPath) {
+          const content = readFileSync(storeHtmlPath, 'utf8');
+          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+          res.end(content);
+          return;
+        }
+      }
+
       // Root & App Static Route: Serve Mobile Web UI
       if (!path.startsWith('/api') && method === 'GET') {
         const potentialPaths = [

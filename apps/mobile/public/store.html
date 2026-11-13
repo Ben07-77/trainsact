@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>trAInsact Bazaar — Mini Online Store Simulation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,700;1,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap');
+
+    :root, html[data-theme="paper"] {
+      --bg-app: #ECEAE3;
+      --bg-surface: #FFFFFF;
+      --bg-tint: #F5F2EA;
+      --border-main: #D7D2C6;
+      --border-accent: #1C4F2C;
+      --text-main: #18231B;
+      --text-muted: #5E6A61;
+      --text-accent: #1C4F2C;
+      --badge-bg: rgba(28, 79, 44, 0.10);
+      --badge-border: rgba(28, 79, 44, 0.30);
+      --btn-grad: linear-gradient(135deg, #1E6B3A, #144A26);
+      --btn-shadow: rgba(28, 79, 44, 0.25);
+      --card-surface: #FFFFFF;
+      --input-bg: #FAF8F2;
+    }
+
+    html[data-theme="dark"] {
+      --bg-app: #070A0F;
+      --bg-surface: #0F141E;
+      --bg-tint: #151C2A;
+      --border-main: rgba(255, 107, 0, 0.22);
+      --border-accent: #FF6B00;
+      --text-main: #F8FAFC;
+      --text-muted: #94A3B8;
+      --text-accent: #FF8A2B;
+      --badge-bg: rgba(255, 107, 0, 0.14);
+      --badge-border: rgba(255, 107, 0, 0.42);
+      --btn-grad: linear-gradient(135deg, #FF7A18, #D94E00);
+      --btn-shadow: rgba(255, 107, 0, 0.28);
+      --card-surface: #111824;
+      --input-bg: #0A0E17;
+    }
+
+    body {
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .font-serif { font-family: 'Newsreader', Georgia, serif; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+    .theme-surface { background: var(--bg-surface); border-color: var(--border-main); }
+    .theme-card { background: var(--card-surface); border-color: var(--border-main); }
+    .theme-tint { background: var(--bg-tint); border-color: var(--border-main); }
+    .theme-text-main { color: var(--text-main); }
+    .theme-text-muted { color: var(--text-muted); }
+    .theme-text-accent { color: var(--text-accent); }
+    .theme-badge-accent { background: var(--badge-bg); border-color: var(--badge-border); color: var(--text-accent); }
+    .theme-input { background: var(--input-bg); border-color: var(--border-main); color: var(--text-main); }
+
+    .btn-primary {
+      background: var(--btn-grad);
+      color: #FFFFFF;
+      font-weight: 700;
+      box-shadow: 0 8px 20px -4px var(--btn-shadow);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .btn-primary:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-soft {
+      background: var(--bg-tint);
+      border: 1px solid var(--border-main);
+      color: var(--text-main);
+      font-weight: 600;
+      transition: border-color 0.15s ease, transform 0.14s ease;
+    }
+    .btn-soft:hover { border-color: var(--border-accent); }
+
+    .burner-card-preview {
+      position: relative;
+      border-radius: 16px;
+      padding: 16px;
+      color: #F8FAFC;
+      background: linear-gradient(135deg, #160F1D 0%, #2B170A 55%, #0D111A 100%);
+      border: 1.5px solid rgba(255, 107, 0, 0.55);
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+    }
+    .burner-card-preview.is-burned {
+      filter: grayscale(0.85);
+      opacity: 0.72;
+      border-color: #EF4444;
+    }
+    .burner-stamp {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 10, 12, 0.62);
+      backdrop-filter: blur(2px);
+      z-index: 10;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Store Navigation Bar -->
+  <header class="theme-surface border-b sticky top-0 z-30 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl theme-badge-accent border flex items-center justify-center font-serif font-black text-xl">
+          🛍️
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-serif font-bold text-lg tracking-tight leading-none">trAInsact Bazaar</h1>
+            <span class="text-[9px] font-mono font-bold px-2 py-0.5 rounded-full theme-badge-accent border uppercase">Store Simulation</span>
+          </div>
+          <p class="text-[11px] font-mono theme-text-muted mt-0.5">
+            Merchant: <strong class="theme-text-accent">@bazaar</strong> · Acct <span class="font-bold">3020009001</span> · Live PostgreSQL Ledger
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Shopper Selector -->
+        <div class="flex items-center gap-1.5 theme-tint border rounded-full px-3 py-1.5">
+          <span class="text-[10px] font-mono theme-text-muted">Paying as:</span>
+          <select id="select-shopper" class="bg-transparent text-xs font-mono font-bold theme-text-accent outline-none cursor-pointer">
+            <option value="folake">👤 Folake (@folake)</option>
+            <option value="amaka">👤 Amaka (@amaka)</option>
+            <option value="kwame">👤 Kwame (@kwame)</option>
+            <option value="tobi">👤 Tobi (@tobi)</option>
+          </select>
+        </div>
+
+        <button id="btn-toggle-theme" class="btn-soft px-3 py-1.5 rounded-full text-xs font-mono" title="Switch Paper / Obsidian Dark theme">
+          🌗 Theme
+        </button>
+
+        <a id="link-back-wallet" href="/?user=folake" target="_blank" rel="noopener" class="btn-soft px-3 py-1.5 rounded-full text-xs font-mono">
+          Wallet Tab ↗
+        </a>
+
+        <button id="btn-open-cart" class="btn-primary px-4 py-1.5 rounded-full text-xs font-mono flex items-center gap-1.5">
+          <span>🛒 Cart</span>
+          <span id="cart-count-pill" class="bg-white/20 px-1.5 py-0.5 rounded-full text-[10px]">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Shopper Unified Wallet & Store Vault Status Strip -->
+    <div class="theme-tint border-t px-4 py-2">
+      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="theme-text-muted">Your Unified Buying Power:</span>
+          <strong id="shopper-unified-power" class="theme-text-accent text-xs">$0.00 USD (₦0.00)</strong>
+          <span class="theme-text-muted">|</span>
+          <span id="shopper-assets-strip" class="flex flex-wrap gap-1.5"></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="theme-text-muted">Store Vault (@bazaar):</span>
+          <strong id="merchant-vault-strip" class="text-emerald-400">₦0.00</strong>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Storefront Content -->
+  <main class="max-w-6xl w-full mx-auto px-4 py-6 space-y-6 flex-1">
+
+    <!-- Concept Callout Banner -->
+    <section class="theme-surface border rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="space-y-1">
+        <span class="text-[10px] font-mono font-bold theme-text-accent uppercase tracking-widest">
+          END-TO-END PAYMENT SANDBOX
+        </span>
+        <h2 class="font-serif font-bold text-xl sm:text-2xl theme-text-main">
+          Shop in ANY currency — pay automatically from ANY asset you hold.
+        </h2>
+        <p class="text-xs theme-text-muted max-w-2xl leading-relaxed">
+          Every purchase here hits the real double-entry PostgreSQL ledger: test <strong>Unified Cross-Currency Auto-Conversion</strong> (e.g., buy NGN or EUR with USDC/USD), inspect signed <strong>ActionPlans + PIN &amp; Passkey</strong>, try <strong>1-Time Burner Cards</strong> that auto-burn on first use, or preview <strong>Phone QR Checkout</strong>.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2 flex-shrink-0">
+        <button id="btn-scenario-usdc-ngn" class="btn-soft px-3 py-2 rounded-xl text-[11px] font-mono text-left">
+          ⚡ Quick Scenario: Amaka (USDC) buys ₦38.5k Groceries
+        </button>
+        <button id="btn-scenario-burner" class="btn-soft px-3 py-2 rounded-xl text-[11px] font-mono text-left">
+          🔥 Quick Scenario: Test 1-Time Burner Card
+        </button>
+      </div>
+    </section>
+
+    <!-- Product Grid + Custom Invoice Card -->
+    <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="product-grid"></section>
+
+    <!-- Custom Multi-Currency Invoice Builder -->
+    <section class="theme-surface border rounded-2xl p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="text-[10px] font-mono font-bold theme-text-accent uppercase tracking-wider">CUSTOM CHECKOUT SIMULATOR</span>
+          <h3 class="font-serif font-bold text-lg theme-text-main">Create Any Custom Store Bill (Test Any Edge Case)</h3>
+        </div>
+        <span class="text-[10px] font-mono theme-text-muted">e.g. type 200000 NGN while holding USD only</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+        <div class="sm:col-span-2">
+          <label class="text-[10px] font-mono theme-text-muted block mb-1">Item / Merchant Description</label>
+          <input id="custom-item-name" type="text" value="Custom Merchant Test Order" class="theme-input w-full px-3 py-2 rounded-xl border text-xs font-mono" />
+        </div>
+        <div>
+          <label class="text-[10px] font-mono theme-text-muted block mb-1">Currency &amp; Amount</label>
+          <div class="flex gap-1.5">
+            <select id="custom-item-currency" class="theme-input px-2.5 py-2 rounded-xl border text-xs font-mono font-bold">
+              <option value="NGN" selected>NGN</option>
+              <option value="USD">USD</option>
+              <option value="USDC">USDC</option>
+              <option value="EUR">EUR</option>
+              <option value="GBP">GBP</option>
+              <option value="GHS">GHS</option>
+            </select>
+            <input id="custom-item-amount" type="number" step="any" min="0.01" value="200000" class="theme-input w-full px-3 py-2 rounded-xl border text-xs font-mono font-bold" />
+          </div>
+        </div>
+        <button id="btn-custom-checkout" class="btn-primary py-2.5 px-4 rounded-xl text-xs font-mono">
+          Pay Custom Bill →
+        </button>
+      </div>
+    </section>
+
+    <!-- Verified Store Order Receipts -->
+    <section class="theme-surface border rounded-2xl p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-mono font-bold theme-text-accent uppercase tracking-wider">SETTLEMENT LOG</span>
+          <h3 class="font-serif font-bold text-lg theme-text-main">Completed Store Orders &amp; Ledger Receipts</h3>
+        </div>
+        <button id="btn-refresh-balances" class="btn-soft px-3 py-1.5 rounded-lg text-[11px] font-mono">↻ Refresh Ledgers</button>
+      </div>
+      <div id="order-receipts-list" class="space-y-2 text-xs font-mono">
+        <div class="theme-tint border rounded-xl p-4 text-center theme-text-muted">
+          No store purchases made in this session yet — pick any item above and check out!
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Cart & Checkout Drawer Modal -->
+  <div id="checkout-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="theme-surface border-2 rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden my-auto">
+      <!-- Modal Header -->
+      <div class="theme-tint border-b px-5 py-3.5 flex items-center justify-between">
+        <div>
+          <span class="text-[9px] font-mono font-bold theme-text-accent uppercase tracking-widest block">TRAINSACT BAZAAR CHECKOUT</span>
+          <h3 class="font-serif font-bold text-lg theme-text-main">Order Review &amp; Payment Method</h3>
+        </div>
+        <button id="btn-close-modal" class="btn-soft px-3 py-1 rounded-full text-xs font-mono">✕ Close</button>
+      </div>
+
+      <div class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+        <!-- Cart Items + Settlement Currency Switcher -->
+        <div class="theme-tint border rounded-xl p-3.5 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-current/10 pb-2">
+            <span class="text-xs font-mono font-bold">Items in Checkout (<span id="modal-item-count">0</span>)</span>
+            <div class="flex items-center gap-1.5 text-[11px] font-mono">
+              <span class="theme-text-muted">Merchant settles in:</span>
+              <select id="select-settlement-currency" class="theme-input border px-2 py-1 rounded-lg font-bold">
+                <option value="NGN">NGN (₦)</option>
+                <option value="USD">USD ($)</option>
+                <option value="USDC">USDC</option>
+                <option value="EUR">EUR (€)</option>
+                <option value="GBP">GBP (£)</option>
+                <option value="GHS">GHS (₵)</option>
+              </select>
+            </div>
+          </div>
+          <div id="modal-cart-items" class="space-y-1.5 text-xs font-mono"></div>
+          <div class="flex items-center justify-between pt-2 border-t border-current/10">
+            <span class="text-xs font-mono theme-text-muted">Total Due to @bazaar:</span>
+            <strong id="modal-total-due" class="text-base font-mono theme-text-accent">₦0.00</strong>
+          </div>
+        </div>
+
+        <!-- 3 Payment Rail Tabs -->
+        <div class="grid grid-cols-3 gap-2 text-xs font-mono">
+          <button class="rail-tab btn-primary py-2.5 px-2 rounded-xl text-[11px]" data-rail="unified">
+            ⚡ trAInsact Unified Pay
+          </button>
+          <button class="rail-tab btn-soft py-2.5 px-2 rounded-xl text-[11px]" data-rail="burner">
+            🔥 1-Time Burner Card
+          </button>
+          <button class="rail-tab btn-soft py-2.5 px-2 rounded-xl text-[11px]" data-rail="qr">
+            📱 Phone QR Pay
+          </button>
+        </div>
+
+        <!-- Rail Content Area -->
+        <div id="rail-panel-container" class="theme-card border rounded-xl p-4 space-y-3"></div>
+
+        <!-- Live Execution Status / Error Banner -->
+        <div id="checkout-feedback" class="hidden rounded-xl border p-3 text-xs font-mono"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = window.location.origin + '/api';
+
+    // Exact BigInt USD ratios matching apps/api/src/modules/ledger/unified-balance.service.ts
+    const MINOR_TO_USD_RATIO = {
+      USD:  { num: 1n, den: 100n, decimals: 2, symbol: '$' },
+      USDC: { num: 1n, den: 100n, decimals: 2, symbol: 'USDC ' },
+      NGN:  { num: 1n, den: 152000n, decimals: 2, symbol: '₦' },
+      EUR:  { num: 10n, den: 925n, decimals: 2, symbol: '€' },
+      GBP:  { num: 10n, den: 781n, decimals: 2, symbol: '£' },
+      GHS:  { num: 1n, den: 1580n, decimals: 2, symbol: 'GH₵' },
+      KES:  { num: 1n, den: 13000n, decimals: 2, symbol: 'KSh ' },
+      ZAR:  { num: 1n, den: 1820n, decimals: 2, symbol: 'R' },
+      BTC:  { num: 95000n, den: 100000000n, decimals: 8, symbol: '₿' },
+      ETH:  { num: 3200n, den: 100000000n, decimals: 8, symbol: 'Ξ' }
+    };
+
+    const MOCK_PROFILES = {
+      folake: { username: 'folake', accountNumber: '3020001001', email: 'folake@trainsact.com', phone: '+2348031234567', fullName: 'Folake Adeyemi', pin: '1234', tier: 2, initialDeposit: { amountMinor: '50000000', currency: 'NGN' } },
+      amaka:  { username: 'amaka',  accountNumber: '3020001002', email: 'amaka@trainsact.com',  phone: '+2348029876543', fullName: 'Amaka Okafor',   pin: '1234', tier: 2, initialDeposit: { amountMinor: '25000', currency: 'USDC' } },
+      kwame:  { username: 'kwame',  accountNumber: '3020001003', email: 'kwame@trainsact.com',  phone: '+233241234567',  fullName: 'Kwame Mensah',   pin: '1234', tier: 2, initialDeposit: { amountMinor: '500000', currency: 'GHS' } },
+      tobi:   { username: 'tobi',   accountNumber: '3020001004', email: 'tobi@trainsact.com',   phone: '+2348011223344', fullName: 'Tobi Adewale',   pin: '1234', tier: 1, initialDeposit: null }
+    };
+
+    const MERCHANT_PROFILE = {
+      username: 'bazaar',
+      accountNumber: '3020009001',
+      email: 'merchant@bazaar.trainsact.com',
+      phone: '+2348099900011',
+      fullName: 'trAInsact Global Bazaar',
+      pin: '1234',
+      tier: 2
+    };
+
+    const CATALOG = [
+      { id: 'sku_groceries', name: 'Lagos Fresh Pantry Bundle', category: 'Everyday Local', currency: 'NGN', amountMinor: '3850000', desc: 'Fits cleanly inside the ₦50,000 1-Time Burner Card cap.', badge: 'NGN ₦38.5k' },
+      { id: 'sku_ai', name: 'Claude & Pro AI API Credits', category: 'SaaS Subscription', currency: 'USD', amountMinor: '19900', desc: 'USD digital merchant — tests auto-conversion from NGN, USDC, or GBP.', badge: 'USD $199' },
+      { id: 'sku_sony', name: 'Sony WH-1000XM5 Studio ANC', category: 'Flagship Audio', currency: 'NGN', amountMinor: '42000000', desc: 'High-value NGN order — triggers Unified multi-asset & Step-Up checks.', badge: 'NGN ₦420k' },
+      { id: 'sku_ledger', name: 'Ledger Stax Hardware Signer', category: 'Self-Custody', currency: 'USDC', amountMinor: '27900', desc: 'On-chain Digital Dollar merchant checkout without touching gas manually.', badge: 'USDC 279' },
+      { id: 'sku_rimowa', name: 'Rimowa Classic Cabin Silver', category: 'Travel Luxury', currency: 'EUR', amountMinor: '64000', desc: 'European duty-free billing in Euros — settled instantly via Unified FX.', badge: 'EUR €640' },
+      { id: 'sku_matcha', name: 'Harrods Ceremonial Matcha Tin', category: 'UK Gourmet', currency: 'GBP', amountMinor: '4200', desc: 'UK Pound merchant checkout auto-sourced from your active wallets.', badge: 'GBP £42' }
+    ];
+
+    let shopperUser = null;
+    let merchantUser = null;
+    let shopperProfileKey = 'folake';
+    let shopperBalances = [];
+    let cart = [];
+    let activeRail = 'unified';
+    let currentPlan = null;
+    let currentBurnerCard = null;
+    let appFeatureFlags = { enableLabs: false };
+    const deviceKeyStore = new Map();
+    const completedOrders = [];
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function convertMinor(amountMinorStr, fromCurr, toCurr) {
+      const amt = BigInt(amountMinorStr || '0');
+      if (fromCurr === toCurr) return amt;
+      const from = MINOR_TO_USD_RATIO[fromCurr];
+      const to = MINOR_TO_USD_RATIO[toCurr];
+      if (!from || !to) return amt;
+      const numer = amt * from.num * to.den;
+      const denom = from.den * to.num;
+      return (numer + denom - 1n) / denom;
+    }
+
+    function formatMinor(amountMinorBigInt, currency) {
+      const meta = MINOR_TO_USD_RATIO[currency] || { decimals: 2, symbol: `${currency} ` };
+      const neg = amountMinorBigInt < 0n;
+      const abs = neg ? -amountMinorBigInt : amountMinorBigInt;
+      const factor = 10n ** BigInt(meta.decimals);
+      const whole = abs / factor;
+      const frac = (abs % factor).toString().padStart(meta.decimals, '0');
+      const wholeFmt = whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      return `${neg ? '-' : ''}${meta.symbol}${wholeFmt}.${frac}`;
+    }
+
+    function toMinorUnits(humanStr, currency) {
+      const meta = MINOR_TO_USD_RATIO[currency] || { decimals: 2 };
+      const cleaned = String(humanStr || '0').trim().replace(/,/g, '');
+      const parts = cleaned.split('.');
+      const whole = parts[0] || '0';
+      const frac = (parts[1] || '').padEnd(meta.decimals, '0').slice(0, meta.decimals);
+      return (BigInt(whole || '0') * (10n ** BigInt(meta.decimals)) + BigInt(frac || '0')).toString();
+    }
+
+    async function ensureUser(profile) {
+      const regRes = await fetch(`${API_URL}/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: profile.email,
+          phone: profile.phone,
+          fullName: profile.fullName,
+          username: profile.username,
+          accountNumber: profile.accountNumber,
+          pin: profile.pin
+        })
+      });
+      const regData = await regRes.json();
+      if (regRes.ok && regData.user) {
+        const user = regData.user;
+        if (profile.tier >= 2) {
+          await fetch(`${API_URL}/user/kyc/verify`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId: user.id, documentType: 'BVN', documentNumber: '22334455667' })
+          });
+        }
+        if (profile.initialDeposit) {
+          await fetch(`${API_URL}/deposit/mock`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              userId: user.id,
+              amountMinor: profile.initialDeposit.amountMinor,
+              currency: profile.initialDeposit.currency
+            })
+          });
+        }
+        return user;
+      }
+
+      const loginRes = await fetch(`${API_URL}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: profile.email,
+          pin: profile.pin,
+          preferredUsername: profile.username,
+          preferredAccountNumber: profile.accountNumber
+        })
+      });
+      const loginData = await loginRes.json();
+      return loginData.user;
+    }
+
+    async function ensureBrowserDeviceKey(user) {
+      if (!user || !window.crypto?.subtle) return null;
+      if (deviceKeyStore.has(user.id)) return deviceKeyStore.get(user.id);
+
+      const keyPair = await window.crypto.subtle.generateKey(
+        { name: 'ECDSA', namedCurve: 'P-256' },
+        false,
+        ['sign', 'verify']
+      );
+      const jwk = await window.crypto.subtle.exportKey('jwk', keyPair.publicKey);
+      const res = await fetch(`${API_URL}/auth/device-keys`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: user.id,
+          publicKey: JSON.stringify(jwk),
+          algorithm: 'ECDSA_P256',
+          deviceName: 'trAInsact Bazaar Browser Key'
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.deviceKey) {
+        const entry = { deviceKeyId: data.deviceKey.id, keyPair };
+        deviceKeyStore.set(user.id, entry);
+        return entry;
+      }
+      return null;
+    }
+
+    async function signPlanHash(userId, planId, planHash) {
+      const entry = deviceKeyStore.get(userId);
+      if (!entry) return null;
+      const encoded = new TextEncoder().encode(planHash);
+      const sigBuffer = await window.crypto.subtle.sign(
+        { name: 'ECDSA', hash: 'SHA-256' },
+        entry.keyPair.privateKey,
+        encoded
+      );
+      const hex = Array.from(new Uint8Array(sigBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+      return {
+        planId,
+        planHash,
+        deviceKeyId: entry.deviceKeyId,
+        clientSignature: hex
+      };
+    }
+
+    function hydrateCustomProfiles() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('trainsact_custom_profiles') || '{}');
+        const select = document.getElementById('select-shopper');
+        Object.entries(saved).forEach(([key, prof]) => {
+          MOCK_PROFILES[key] = prof;
+          if (select && !select.querySelector(`option[value="${key}"]`)) {
+            const opt = document.createElement('option');
+            opt.value = key;
+            opt.textContent = `👤 ${prof.fullName.split(' ')[0]} (@${prof.username})`;
+            select.appendChild(opt);
+          }
+        });
+      } catch {}
+    }
+
+    async function refreshAllBalances() {
+      if (shopperUser) {
+        const res = await fetch(`${API_URL}/balances?userId=${encodeURIComponent(shopperUser.id)}`);
+        const data = await res.json();
+        shopperBalances = data.balances || [];
+
+        let totalUsdCents = 0n;
+        const nonZero = [];
+        for (const b of shopperBalances) {
+          const bal = BigInt(b.balanceMinor || '0');
+          if (bal > 0n) {
+            nonZero.push(`${b.currency} ${formatMinor(bal, b.currency)}`);
+            totalUsdCents += convertMinor(b.balanceMinor, b.currency, 'USD');
+          }
+        }
+        const totalNgnKobo = convertMinor(totalUsdCents.toString(), 'USD', 'NGN');
+        document.getElementById('shopper-unified-power').innerText =
+          `${formatMinor(totalUsdCents, 'USD')} (≈ ${formatMinor(totalNgnKobo, 'NGN')})`;
+
+        const strip = document.getElementById('shopper-assets-strip');
+        strip.innerHTML = nonZero.length
+          ? nonZero.map(label => `<span class="px-2 py-0.5 rounded theme-badge-accent border text-[10px]">${escapeHtml(label)}</span>`).join('')
+          : `<span class="text-rose-400">All balances 0 — switch to Folake/Amaka or deposit in Wallet Tab</span>`;
+      }
+
+      if (merchantUser) {
+        const mRes = await fetch(`${API_URL}/balances?userId=${encodeURIComponent(merchantUser.id)}`);
+        const mData = await mRes.json();
+        const mBalances = (mData.balances || []).filter(b => BigInt(b.balanceMinor || '0') > 0n);
+        const mEl = document.getElementById('merchant-vault-strip');
+        mEl.innerText = mBalances.length
+          ? mBalances.map(b => `${formatMinor(BigInt(b.balanceMinor), b.currency)} ${b.currency}`).join(' · ')
+          : '₦0.00 NGN';
+      }
+    }
+
+    async function selectShopper(profileKey) {
+      shopperProfileKey = MOCK_PROFILES[profileKey] ? profileKey : 'folake';
+      const select = document.getElementById('select-shopper');
+      if (select) select.value = shopperProfileKey;
+      const walletLink = document.getElementById('link-back-wallet');
+      if (walletLink) walletLink.href = `/?user=${encodeURIComponent(shopperProfileKey)}`;
+
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('user', shopperProfileKey);
+        window.history.replaceState({}, '', url.toString());
+      } catch {}
+
+      shopperUser = await ensureUser(MOCK_PROFILES[shopperProfileKey]);
+      await ensureBrowserDeviceKey(shopperUser);
+      await refreshAllBalances();
+    }
+
+    function renderCatalog() {
+      const grid = document.getElementById('product-grid');
+      grid.innerHTML = CATALOG.map(item => `
+        <article class="theme-card border rounded-2xl p-4 flex flex-col justify-between space-y-3">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-mono theme-text-muted uppercase tracking-wider">${escapeHtml(item.category)}</span>
+              <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full theme-badge-accent border">${escapeHtml(item.badge)}</span>
+            </div>
+            <h3 class="font-serif font-bold text-lg leading-snug theme-text-main">${escapeHtml(item.name)}</h3>
+            <p class="text-xs theme-text-muted leading-relaxed">${escapeHtml(item.desc)}</p>
+          </div>
+          <div class="pt-3 border-t border-current/10 flex items-center justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-mono theme-text-muted block">Price</span>
+              <strong class="font-mono text-base theme-text-main">${escapeHtml(formatMinor(BigInt(item.amountMinor), item.currency))}</strong>
+            </div>
+            <div class="flex gap-1.5">
+              <button class="btn-add-cart btn-soft px-3 py-2 rounded-xl text-[11px] font-mono" data-sku="${item.id}">+ Cart</button>
+              <button class="btn-buy-now btn-primary px-3 py-2 rounded-xl text-[11px] font-mono" data-sku="${item.id}">Buy Now</button>
+            </div>
+          </div>
+        </article>
+      `).join('');
+
+      grid.querySelectorAll('.btn-add-cart').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = CATALOG.find(p => p.id === btn.dataset.sku);
+          if (!item) return;
+          cart.push({ ...item });
+          updateCartBadge();
+          btn.innerText = '✓ Added';
+          setTimeout(() => { btn.innerText = '+ Cart'; }, 900);
+        });
+      });
+
+      grid.querySelectorAll('.btn-buy-now').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = CATALOG.find(p => p.id === btn.dataset.sku);
+          if (!item) return;
+          cart = [{ ...item }];
+          updateCartBadge();
+          openCheckoutModal(item.currency);
+        });
+      });
+    }
+
+    function updateCartBadge() {
+      document.getElementById('cart-count-pill').innerText = String(cart.length);
+    }
+
+    function computeCartSettlementTotal(settlementCurrency) {
+      let totalMinor = 0n;
+      for (const item of cart) {
+        totalMinor += convertMinor(item.amountMinor, item.currency, settlementCurrency);
+      }
+      return totalMinor;
+    }
+
+    function openCheckoutModal(defaultCurrency) {
+      if (cart.length === 0) {
+        alert('Your cart is empty — pick any item or create a custom invoice.');
+        return;
+      }
+      const sel = document.getElementById('select-settlement-currency');
+      if (defaultCurrency && sel) sel.value = defaultCurrency;
+      currentPlan = null;
+      document.getElementById('checkout-feedback').classList.add('hidden');
+      document.getElementById('checkout-modal').classList.remove('hidden');
+      renderCartSummaryInModal();
+      switchRail('unified');
+    }
+
+    function renderCartSummaryInModal() {
+      const settlementCurr = document.getElementById('select-settlement-currency').value || 'NGN';
+      document.getElementById('modal-item-count').innerText = String(cart.length);
+
+      const listEl = document.getElementById('modal-cart-items');
+      listEl.innerHTML = cart.map((item, idx) => {
+        const converted = convertMinor(item.amountMinor, item.currency, settlementCurr);
+        const fxNote = item.currency !== settlementCurr
+          ? `<span class="theme-text-muted">(≈ ${escapeHtml(formatMinor(converted, settlementCurr))})</span>`
+          : '';
+        return `
+          <div class="flex items-center justify-between gap-2">
+            <span class="truncate">${escapeHtml(item.name)}</span>
+            <div class="flex items-center gap-2 flex-shrink-0">
+              <strong>${escapeHtml(formatMinor(BigInt(item.amountMinor), item.currency))}</strong>
+              ${fxNote}
+              <button class="btn-remove-cart-item text-rose-400 hover:underline" data-idx="${idx}" title="Remove">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('.btn-remove-cart-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          cart.splice(Number(btn.dataset.idx), 1);
+          updateCartBadge();
+          if (cart.length === 0) {
+            document.getElementById('checkout-modal').classList.add('hidden');
+            return;
+          }
+          renderCartSummaryInModal();
+          switchRail(activeRail);
+        });
+      });
+
+      const totalMinor = computeCartSettlementTotal(settlementCurr);
+      document.getElementById('modal-total-due').innerText = `${formatMinor(totalMinor, settlementCurr)} ${settlementCurr}`;
+    }
+
+    function showFeedback(type, html) {
+      const box = document.getElementById('checkout-feedback');
+      box.classList.remove('hidden', 'border-rose-500/40', 'bg-rose-500/10', 'text-rose-300', 'border-emerald-500/40', 'bg-emerald-500/10', 'text-emerald-300');
+      if (type === 'error') {
+        box.classList.add('border-rose-500/40', 'bg-rose-500/10', 'text-rose-300');
+      } else {
+        box.classList.add('border-emerald-500/40', 'bg-emerald-500/10', 'text-emerald-300');
+      }
+      box.innerHTML = html;
+    }
+
+    async function requestMerchantActionPlan(noteSuffix = '') {
+      const settlementCurr = document.getElementById('select-settlement-currency').value || 'NGN';
+      const totalMinor = computeCartSettlementTotal(settlementCurr);
+      const summaryItems = cart.map(i => i.name).join(', ').slice(0, 60);
+
+      const res = await fetch(`${API_URL}/transfers/p2p/plan`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          senderUserId: shopperUser.id,
+          recipientQuery: `@${MERCHANT_PROFILE.username}`,
+          amountMinor: totalMinor.toString(),
+          currency: settlementCurr,
+          note: `Bazaar: ${summaryItems}${noteSuffix ? ' ' + noteSuffix : ''}`
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not plan merchant payment');
+      currentPlan = data;
+      return data;
+    }
+
+    async function confirmCurrentPlan(pin, stepUpApproved = false, paymentMethodLabel = 'trAInsact Unified Pay') {
+      if (!currentPlan?.actionPlan) throw new Error('No pending ActionPlan');
+      await ensureBrowserDeviceKey(shopperUser);
+      const clientAuth = await signPlanHash(
+        shopperUser.id,
+        currentPlan.actionPlan.planId,
+        currentPlan.actionPlan.planHash
+      );
+
+      const res = await fetch(`${API_URL}/action-plans/confirm`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: shopperUser.id,
+          planId: currentPlan.actionPlan.planId,
+          pin,
+          clientAuth,
+          stepUpApproved,
+          idempotencyKey: `store_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        const err = new Error(data.error || 'Payment confirmation failed');
+        err.stepUpRequired = Boolean(data.stepUpRequired);
+        throw err;
+      }
+
+      completedOrders.unshift({
+        orderId: `ORD-${Date.now().toString().slice(-6)}`,
+        shopper: `@${shopperProfileKey}`,
+        items: cart.map(c => c.name),
+        totalFormatted: `${currentPlan.actionPlan.toAmountEstimatedFormatted} ${currentPlan.actionPlan.toCurrency}`,
+        fundingSummary: currentPlan.actionPlan.fundingSummary,
+        planHash: currentPlan.actionPlan.planHash,
+        sagaId: data.saga?.id || 'completed',
+        method: paymentMethodLabel,
+        time: new Date().toLocaleTimeString()
+      });
+
+      cart = [];
+      updateCartBadge();
+      renderOrderReceipts();
+      await refreshAllBalances();
+      return data;
+    }
+
+    function renderOrderReceipts() {
+      const container = document.getElementById('order-receipts-list');
+      if (completedOrders.length === 0) return;
+      container.innerHTML = completedOrders.map(ord => `
+        <div class="theme-tint border rounded-xl p-3.5 space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 text-[10px] font-bold">PAID · SETTLED</span>
+              <strong>${escapeHtml(ord.orderId)}</strong>
+              <span class="theme-text-muted">via ${escapeHtml(ord.method)}</span>
+            </div>
+            <strong class="theme-text-accent">${escapeHtml(ord.totalFormatted)}</strong>
+          </div>
+          <div class="text-[11px]">
+            Items: <span class="theme-text-main">${escapeHtml(ord.items.join(' + '))}</span> · Buyer: <strong>${escapeHtml(ord.shopper)}</strong>
+          </div>
+          <div class="text-[10px] theme-text-muted flex flex-wrap justify-between gap-2 pt-1 border-t border-current/10">
+            <span>Auto-Source: <strong>${escapeHtml(ord.fundingSummary || 'Direct Wallet')}</strong></span>
+            <span>Hash: <code>${escapeHtml((ord.planHash || '').slice(0, 14))}…</code> · ${escapeHtml(ord.time)}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function switchRail(rail) {
+      activeRail = rail;
+      document.querySelectorAll('.rail-tab').forEach(btn => {
+        if (btn.dataset.rail === rail) {
+          btn.classList.remove('btn-soft');
+          btn.classList.add('btn-primary');
+        } else {
+          btn.classList.remove('btn-primary');
+          btn.classList.add('btn-soft');
+        }
+      });
+      document.getElementById('checkout-feedback').classList.add('hidden');
+      const panel = document.getElementById('rail-panel-container');
+
+      if (rail === 'unified') {
+        panel.innerHTML = `<div class="text-xs font-mono theme-text-muted py-4 text-center">Generating signed ActionPlan &amp; computing Unified Auto-Source legs…</div>`;
+        try {
+          const data = await requestMerchantActionPlan('(Unified Pay)');
+          const plan = data.actionPlan;
+          panel.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-mono font-bold theme-text-main">Signed ActionPlan Ready</span>
+              <span class="text-[10px] font-mono theme-badge-accent border px-2 py-0.5 rounded-full">Hash: ${escapeHtml(plan.planHash.slice(0, 12))}…</span>
+            </div>
+            <div class="theme-tint border rounded-xl p-3 space-y-1.5 text-xs font-mono">
+              <div class="flex justify-between"><span class="theme-text-muted">Recipient:</span><strong>${escapeHtml(data.recipient.fullName)} (@${escapeHtml(data.recipient.username)})</strong></div>
+              <div class="flex justify-between"><span class="theme-text-muted">Merchant Receives:</span><strong class="theme-text-accent">${escapeHtml(plan.toAmountEstimatedFormatted)} ${escapeHtml(plan.toCurrency)}</strong></div>
+              <div class="pt-1.5 mt-1 border-t border-current/10">
+                <span class="text-[10px] font-bold theme-text-accent block">UNIFIED AUTO-SOURCE BREAKDOWN:</span>
+                <span class="text-[11px] theme-text-main">${escapeHtml(plan.fundingSummary)}</span>
+              </div>
+            </div>
+            <div id="stepup-box" class="hidden theme-tint border border-amber-500/50 rounded-xl p-3 space-y-2 text-xs font-mono">
+              <strong class="text-amber-400 block">🔐 High-Value Security Step-Up Required</strong>
+              <p class="text-[11px] theme-text-muted">This purchase exceeds the single-factor value threshold. Confirm step-up authorization below:</p>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="chk-stepup-approve" type="checkbox" class="accent-orange-500" />
+                <span>I confirm this high-value merchant order with secondary MFA</span>
+              </label>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+              <input id="input-unified-pin" type="password" inputmode="numeric" maxlength="6" value="1234" placeholder="Enter PIN (1234)" class="theme-input border px-3 py-2.5 rounded-xl text-xs font-mono sm:w-44 text-center tracking-[0.25em]" />
+              <button id="btn-pay-unified" class="btn-primary flex-1 py-2.5 px-4 rounded-xl text-xs font-mono">
+                🔐 Sign Passkey &amp; Pay ${escapeHtml(plan.toAmountEstimatedFormatted)} ${escapeHtml(plan.toCurrency)}
+              </button>
+            </div>
+          `;
+          document.getElementById('btn-pay-unified').addEventListener('click', async () => {
+            const pin = document.getElementById('input-unified-pin').value.trim();
+            const stepUpApproved = Boolean(document.getElementById('chk-stepup-approve')?.checked);
+            try {
+              const res = await confirmCurrentPlan(pin, stepUpApproved, 'trAInsact Unified Pay');
+              showFeedback('success', `✅ Paid! Saga <strong>${escapeHtml(res.saga?.id)}</strong> settled in PostgreSQL. Your balances updated immediately — check your Wallet Tab too.`);
+              document.getElementById('btn-pay-unified').disabled = true;
+              document.getElementById('btn-pay-unified').innerText = '✓ Order Paid';
+            } catch (err) {
+              if (err.stepUpRequired) {
+                document.getElementById('stepup-box')?.classList.remove('hidden');
+              }
+              showFeedback('error', `⚠️ ${escapeHtml(err.message)}`);
+            }
+          });
+        } catch (err) {
+          panel.innerHTML = `<div class="text-xs font-mono text-rose-400 p-2">❌ Cannot build plan: ${escapeHtml(err.message)}</div>`;
+        }
+        return;
+      }
+
+      if (rail === 'burner') {
+        const settlementCurr = document.getElementById('select-settlement-currency').value || 'NGN';
+        const totalMinor = computeCartSettlementTotal(settlementCurr);
+        const defaultCapNgn = 5000000n; // ₦50,000 cap
+        const totalNgn = convertMinor(totalMinor.toString(), settlementCurr, 'NGN');
+
+        if (!currentBurnerCard) {
+          currentBurnerCard = {
+            panMasked: `5399 •••• •••• ${Math.floor(1000 + Math.random() * 9000)}`,
+            cvv: String(Math.floor(100 + Math.random() * 900)),
+            exp: '15m TTL',
+            capNgnMinor: defaultCapNgn,
+            status: 'ACTIVE',
+            uses: 0
+          };
+        }
+
+        const isBurned = currentBurnerCard.status === 'BURNED';
+        const labModeText = 'SIMULATED 1-USE BURNER · SIGNED LEDGER SETTLEMENT';
+
+        panel.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-mono font-bold theme-text-main">1-Time Disposable Burner Card</span>
+            <span class="text-[9px] font-mono px-2 py-0.5 rounded theme-badge-accent border">${labModeText}</span>
+          </div>
+
+          <div class="burner-card-preview ${isBurned ? 'is-burned' : ''}">
+            ${isBurned ? `
+              <div class="burner-stamp">
+                <span class="px-4 py-1.5 rounded-full bg-rose-600 text-white font-mono font-bold text-xs tracking-widest border border-rose-300 shadow-lg">
+                  🔥 BURNED AFTER 1ST USE
+                </span>
+              </div>
+            ` : ''}
+            <div class="flex justify-between items-center text-[10px] font-mono">
+              <span class="text-orange-300 font-bold">DISPOSABLE MASTERCARD · 1-USE</span>
+              <span class="px-2 py-0.5 rounded-full bg-white/10">${escapeHtml(currentBurnerCard.status)}</span>
+            </div>
+            <div class="font-mono text-lg font-bold tracking-[0.2em] my-4">${escapeHtml(currentBurnerCard.panMasked)}</div>
+            <div class="flex justify-between text-[10px] font-mono text-slate-300 border-t border-white/15 pt-2">
+              <span>CAP: <strong class="text-orange-300">${escapeHtml(formatMinor(currentBurnerCard.capNgnMinor, 'NGN'))}</strong></span>
+              <span>CVV: <strong>${escapeHtml(currentBurnerCard.cvv)}</strong></span>
+              <span>TTL: <strong>${escapeHtml(currentBurnerCard.exp)}</strong></span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+            <span>Order Equiv: <strong>${escapeHtml(formatMinor(totalNgn, 'NGN'))}</strong> vs Cap <strong>${escapeHtml(formatMinor(currentBurnerCard.capNgnMinor, 'NGN'))}</strong></span>
+            <button id="btn-mint-fresh-burner" class="theme-text-accent hover:underline">↻ Issue Fresh Burner (Raise Cap)</button>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="input-burner-pin" type="password" inputmode="numeric" maxlength="6" value="1234" placeholder="PIN (1234)" class="theme-input border px-3 py-2.5 rounded-xl text-xs font-mono sm:w-36 text-center tracking-[0.25em]" />
+            <button id="btn-charge-burner" class="btn-primary flex-1 py-2.5 px-4 rounded-xl text-xs font-mono">
+              ${isBurned ? '🔥 Test Replay Attack (Charge Burned Card)' : '💳 Charge 1-Time Burner Card & Auto-Burn'}
+            </button>
+          </div>
+        `;
+
+        document.getElementById('btn-mint-fresh-burner').addEventListener('click', () => {
+          const biggerCap = totalNgn > defaultCapNgn ? totalNgn + 500000n : defaultCapNgn;
+          currentBurnerCard = {
+            panMasked: `5399 •••• •••• ${Math.floor(1000 + Math.random() * 9000)}`,
+            cvv: String(Math.floor(100 + Math.random() * 900)),
+            exp: '15m TTL',
+            capNgnMinor: biggerCap,
+            status: 'ACTIVE',
+            uses: 0
+          };
+          switchRail('burner');
+        });
+
+        document.getElementById('btn-charge-burner').addEventListener('click', async () => {
+          if (currentBurnerCard.status === 'BURNED') {
+            showFeedback('error', '🛡️ <strong>DECLINED (Anti-Fraud Burned Card):</strong> That disposable card already burned permanently after its first charge. Replay/double-charge blocked!');
+            return;
+          }
+          if (totalNgn > currentBurnerCard.capNgnMinor) {
+            showFeedback('error', `🛡️ <strong>DECLINED (Spend Cap Exceeded):</strong> Order is ${escapeHtml(formatMinor(totalNgn, 'NGN'))}, which exceeds this burner card's ${escapeHtml(formatMinor(currentBurnerCard.capNgnMinor, 'NGN'))} cap. Click "Issue Fresh Burner (Raise Cap)" or pick a smaller item!`);
+            return;
+          }
+          try {
+            const pin = document.getElementById('input-burner-pin').value.trim();
+            await requestMerchantActionPlan(`(Burner ${currentBurnerCard.panMasked.slice(-4)})`);
+            await confirmCurrentPlan(pin, true, `1-Time Burner •••• ${currentBurnerCard.panMasked.slice(-4)}`);
+            currentBurnerCard.status = 'BURNED';
+            currentBurnerCard.uses = 1;
+            switchRail('burner');
+            showFeedback('success', '✅ Paid cleanly & card <strong>BURNED</strong> immediately! Click <strong>Test Replay Attack</strong> above to verify a second charge is blocked.');
+          } catch (err) {
+            showFeedback('error', `⚠️ ${escapeHtml(err.message)}`);
+          }
+        });
+        return;
+      }
+
+      if (rail === 'qr') {
+        panel.innerHTML = `<div class="text-xs font-mono theme-text-muted py-4 text-center">Generating signed QR payment payload…</div>`;
+        try {
+          const data = await requestMerchantActionPlan('(Phone QR Scan)');
+          const plan = data.actionPlan;
+          const qrSeed = `${plan.planId}:${plan.planHash}`;
+          const svgQr = generateDeterministicQrSvg(qrSeed);
+          panel.innerHTML = `
+            <div class="flex flex-col sm:flex-row gap-4 items-center">
+              <div class="p-3 bg-white rounded-2xl border-2 border-orange-500/40 shadow-md flex-shrink-0">
+                ${svgQr}
+              </div>
+              <div class="space-y-2 text-xs font-mono flex-1">
+                <span class="text-[10px] theme-badge-accent border px-2 py-0.5 rounded-full font-bold">LAPTOP ↔ PHONE QR CONCEPT</span>
+                <h4 class="font-serif font-bold text-base theme-text-main">Scan with trAInsact Phone App</h4>
+                <p class="text-[11px] theme-text-muted leading-relaxed">
+                  Payload encodes <code>@bazaar</code>, <strong>${escapeHtml(plan.toAmountEstimatedFormatted)} ${escapeHtml(plan.toCurrency)}</strong>, and auto-source: <strong>${escapeHtml(plan.fundingSummary)}</strong>.
+                </p>
+                <div class="flex gap-2 pt-1">
+                  <input id="input-qr-pin" type="password" inputmode="numeric" maxlength="6" value="1234" placeholder="PIN" class="theme-input border px-3 py-2 rounded-xl text-xs font-mono w-24 text-center tracking-[0.2em]" />
+                  <button id="btn-simulate-qr-scan" class="btn-primary flex-1 py-2 px-3 rounded-xl text-xs font-mono">
+                    📱 Simulate Phone Scan &amp; Approve
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+          document.getElementById('btn-simulate-qr-scan').addEventListener('click', async () => {
+            try {
+              const pin = document.getElementById('input-qr-pin').value.trim();
+              await confirmCurrentPlan(pin, true, 'Phone QR Scan');
+              showFeedback('success', '✅ Phone scan approved! Merchant @bazaar credited and your Unified Balance updated.');
+              document.getElementById('btn-simulate-qr-scan').disabled = true;
+              document.getElementById('btn-simulate-qr-scan').innerText = '✓ Approved by Phone';
+            } catch (err) {
+              showFeedback('error', `⚠️ ${escapeHtml(err.message)}`);
+            }
+          });
+        } catch (err) {
+          panel.innerHTML = `<div class="text-xs font-mono text-rose-400 p-2">❌ Cannot build QR plan: ${escapeHtml(err.message)}</div>`;
+        }
+      }
+    }
+
+    function generateDeterministicQrSvg(seed) {
+      const size = 21;
+      let hash = 2166136261;
+      for (let i = 0; i < seed.length; i++) {
+        hash ^= seed.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      const isFinder = (r, c) =>
+        (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+      const finderOn = (r, c, r0, c0) => {
+        const dr = r - r0, dc = c - c0;
+        if (dr < 0 || dc < 0 || dr > 6 || dc > 6) return false;
+        return dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4);
+      };
+      let rects = '';
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          let on = false;
+          if (r < 7 && c < 7) on = finderOn(r, c, 0, 0);
+          else if (r < 7 && c >= size - 7) on = finderOn(r, c, 0, size - 7);
+          else if (r >= size - 7 && c < 7) on = finderOn(r, c, size - 7, 0);
+          else if (!isFinder(r, c)) {
+            hash ^= (r * 31 + c * 17);
+            hash = Math.imul(hash, 16777619);
+            on = (Math.abs(hash) % 10) < 5;
+          }
+          if (on) {
+            rects += `<rect x="${c * 6}" y="${r * 6}" width="6" height="6" fill="#0F172A"/>`;
+          }
+        }
+      }
+      return `<svg width="126" height="126" viewBox="0 0 ${size * 6} ${size * 6}" xmlns="http://www.w3.org/2000/svg">${rects}</svg>`;
+    }
+
+    // Event Listeners
+    document.getElementById('btn-toggle-theme').addEventListener('click', () => {
+      const root = document.documentElement;
+      root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'paper' : 'dark');
+    });
+
+    document.getElementById('select-shopper').addEventListener('change', (e) => {
+      selectShopper(e.target.value);
+    });
+
+    document.getElementById('btn-open-cart').addEventListener('click', () => openCheckoutModal());
+    document.getElementById('btn-close-modal').addEventListener('click', () => {
+      document.getElementById('checkout-modal').classList.add('hidden');
+    });
+
+    document.getElementById('select-settlement-currency').addEventListener('change', () => {
+      renderCartSummaryInModal();
+      switchRail(activeRail);
+    });
+
+    document.querySelectorAll('.rail-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchRail(btn.dataset.rail));
+    });
+
+    document.getElementById('btn-custom-checkout').addEventListener('click', () => {
+      const name = document.getElementById('custom-item-name').value.trim() || 'Custom Merchant Order';
+      const currency = document.getElementById('custom-item-currency').value;
+      const amt = document.getElementById('custom-item-amount').value;
+      const amountMinor = toMinorUnits(amt, currency);
+      if (BigInt(amountMinor) <= 0n) {
+        alert('Enter a valid amount > 0');
+        return;
+      }
+      cart = [{ id: `custom_${Date.now()}`, name, currency, amountMinor }];
+      updateCartBadge();
+      openCheckoutModal(currency);
+    });
+
+    document.getElementById('btn-refresh-balances').addEventListener('click', refreshAllBalances);
+
+    document.getElementById('btn-scenario-usdc-ngn').addEventListener('click', async () => {
+      await selectShopper('amaka');
+      cart = [{ ...CATALOG[0] }]; // ₦38,500 Lagos Fresh Pantry
+      updateCartBadge();
+      openCheckoutModal('NGN');
+    });
+
+    document.getElementById('btn-scenario-burner').addEventListener('click', async () => {
+      cart = [{ ...CATALOG[0] }]; // ₦38,500 (under ₦50k burner cap)
+      updateCartBadge();
+      openCheckoutModal('NGN');
+      switchRail('burner');
+    });
+
+    async function initStore() {
+      hydrateCustomProfiles();
+      renderCatalog();
+      try {
+        const cfgRes = await fetch(`${API_URL}/config/features`);
+        if (cfgRes.ok) appFeatureFlags = await cfgRes.json();
+      } catch {}
+
+      merchantUser = await ensureUser(MERCHANT_PROFILE);
+      const urlUser = new URLSearchParams(window.location.search).get('user') || 'folake';
+      await selectShopper(urlUser);
+    }
+
+    initStore();
+  </script>
+</body>
+</html>
