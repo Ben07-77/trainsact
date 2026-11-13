@@ -1,0 +1,197 @@
+import type { User } from '../../../../../packages/shared/src/types/index.ts';
+import { AGENT_TOOLS_DEFINITIONS, agentToolExecutor } from './tools.ts';
+import { authService } from '../auth/auth.service.ts';
+import { complianceService } from '../compliance/compliance.service.ts';
+import { maskPII, sanitizeUserProfileForAgent } from './privacy.ts';
+import type { AgentChatResponse, ChatMessage } from './agent.service.ts';
+
+export const OPENROUTER_API_ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
+export const DEFAULT_OPENROUTER_MODEL = 'anthropic/claude-sonnet-4.5';
+export const MAX_OPENROUTER_TOOL_TURNS = 5;
+
+const OPENROUTER_SYSTEM_PROMPT = `You are trAInsact's intelligent money guide and financial routing agent powered by Claude.
+
+CORE PRINCIPLE:
+"ONE BALANCE. ANY CURRENCY. ANY ASSET."
+trAInsact is a unified borderless money app. Users hold funds across fiat (NGN, USD, EUR, GBP, GHS, KES, ZAR) and crypto/stablecoins (USDC, BTC, ETH).
+Crypto, blockchains, and liquidity pools operate strictly under the hood like TCP/IP packets in a web browser. The user never needs to manually swap or manage gas/seed phrases.
+
+YOUR ROLE & GUARDRAILS:
+1. AI Proposes • You Confirm • System Executes: You have read-only and plan-generating tools only. You CANNOT move money automatically.
+2. Every transfer, swap, or savings allocation requires an ActionPlan that the user confirms with their 4-digit PIN and browser WebCrypto passkey.
+3. When the user asks to save, convert, or send money, CALL THE 'create_action_plan' TOOL to generate a formal Bill of Exchange plan card for them to review.
+4. When the user asks about their balances or assets, CALL THE 'get_balances' TOOL.
+5. Provide realistic ranges, transparent fee and rate breakdowns, and required risk disclosures. NEVER promise guaranteed returns or give unhedged financial advice.
+6. Protect user privacy: never ask for or repeat unmasked BVNs, NINs, or credit card numbers.`;
+
+export class OpenRouterAgentService {
+  isConfigured(): boolean {
+    const key = process.env.OPENROUTER_API_KEY;
+    return Boolean(key && key.trim().startsWith('sk-or-'));
+  }
+
+  getModel(): string {
+    return (
+      process.env.CLAUDE_GUIDE_MODEL ||
+      process.env.OPENROUTER_MODEL ||
+      DEFAULT_OPENROUTER_MODEL
+    );
+  }
+
+  async processMessage(
+    userId: string,
+    rawUserMessage: string,
+    history: ChatMessage[] = []
+  ): Promise<AgentChatResponse> {
+    const apiKey = process.env.OPENROUTER_API_KEY;
+    if (!apiKey) {
+      throw new Error('OPENROUTER_API_KEY is not configured');
+    }
+
+    const user = await authService.getUserById(userId);
+    if (!user) throw new Error(`User ${userId} not found`);
+
+    const sanitizedProfile = sanitizeUserProfileForAgent(user);
+    const userMessage = maskPII(rawUserMessage);
+    const toolCallsExecuted: string[] = [];
+    let generatedActionPlan: any = null;
+
+    // Convert internal tools definition to OpenAI / OpenRouter function schemas
+    const openAiTools = AGENT_TOOLS_DEFINITIONS.map((tool) => ({
+      type: 'function' as const,
+      function: {
+        name: tool.name,
+        description: tool.description,
+        parameters: tool.parameters
+      }
+    }));
+
+    const messages: any[] = [
+      {
+        role: 'system',
+        content: `${OPENROUTER_SYSTEM_PROMPT}\n\nACTIVE USER CONTEXT:\n- User ID: ${userId}\n- Profile: ${JSON.stringify(sanitizedProfile)}`
+      }
+    ];
+
+    // Append conversation history
+    for (const h of history.slice(-6)) {
+      messages.push({
+        role: h.role === 'assistant' ? 'assistant' : 'user',
+        content: maskPII(h.content)
+      });
+    }
+
+    messages.push({
+      role: 'user',
+      content: userMessage
+    });
+
+    let currentTurn = 0;
+    let finalAssistantText = '';
+
+    while (currentTurn < MAX_OPENROUTER_TOOL_TURNS) {
+      currentTurn++;
+
+      const res = await fetch(OPENROUTER_API_ENDPOINT, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${apiKey.trim()}`,
+          'Content-Type': 'application/json',
+          'HTTP-Referer': 'https://trainsact.com',
+          'X-Title': 'trAInsact Money Guide'
+        },
+        body: JSON.stringify({
+          model: this.getModel(),
+          messages,
+          tools: openAiTools,
+          temperature: 0.2
+        })
+      });
+
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`OpenRouter API error (${res.status}): ${errText}`);
+      }
+
+      const data = await res.json();
+      const choice = data.choices?.[0];
+      if (!choice || !choice.message) {
+        throw new Error('Malformed completion from OpenRouter API');
+      }
+
+      const assistantMsg = choice.message;
+      messages.push(assistantMsg);
+
+      if (assistantMsg.content) {
+        finalAssistantText = assistantMsg.content;
+      }
+
+      // Check if Claude requested tool calls
+      if (assistantMsg.tool_calls && assistantMsg.tool_calls.length > 0) {
+        for (const call of assistantMsg.tool_calls) {
+          const fnName = call.function.name;
+          toolCallsExecuted.push(fnName);
+
+          let parsedArgs: any = {};
+          try {
+            parsedArgs = JSON.parse(call.function.arguments || '{}');
+          } catch {
+            parsedArgs = {};
+          }
+
+          // Invalidate any attempt to spoof other user IDs
+          parsedArgs.userId = userId;
+
+          let toolOutput: any;
+          try {
+            toolOutput = await agentToolExecutor.executeTool(fnName, parsedArgs);
+            if (fnName === 'create_action_plan' && toolOutput?.planId) {
+              generatedActionPlan = toolOutput;
+            }
+          } catch (toolErr: any) {
+            toolOutput = { error: toolErr.message || 'Tool execution failed' };
+          }
+
+          messages.push({
+            role: 'tool',
+            tool_call_id: call.id,
+            name: fnName,
+            content: JSON.stringify(toolOutput)
+          });
+        }
+        // Continue loop to let Claude synthesize final response with tool results
+        continue;
+      }
+
+      // If no more tool calls, we have the final response
+      break;
+    }
+
+    if (!finalAssistantText && generatedActionPlan) {
+      finalAssistantText = `I have generated an Action Plan for your review. Please inspect the rate, fees, and auto-source breakdown below, then unlock with your PIN & device passkey to execute.`;
+    }
+
+    await complianceService.recordAudit(
+      'AI_AGENT',
+      'claude_openrouter',
+      'OPENROUTER_INTERACTION_COMPLETED',
+      'AGENT',
+      userId,
+      {
+        model: this.getModel(),
+        turns: currentTurn,
+        toolCalls: toolCallsExecuted,
+        hasActionPlan: Boolean(generatedActionPlan)
+      }
+    );
+
+    return {
+      message: finalAssistantText || 'I am ready to help you with your transfers, savings, or investments.',
+      actionPlan: generatedActionPlan,
+      toolCallsExecuted,
+      transcriptId: `transcript_${Date.now()}`
+    };
+  }
+}
+
+export const openRouterAgentService = new OpenRouterAgentService();

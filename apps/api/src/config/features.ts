@@ -49,10 +49,13 @@ export function getStepUpThresholdMinor(currency: string): bigint {
 }
 
 export function getFeatureFlagsSummary() {
+  const hasOpenRouter = Boolean(process.env.OPENROUTER_API_KEY && process.env.OPENROUTER_API_KEY.startsWith('sk-or-'));
   return {
     enableLabs: isLabsEnabled(),
     enableByokAi: isByokAiEnabled(),
-    agentProvider: process.env.AGENT_LLM_PROVIDER || 'deterministic',
+    agentProvider: hasOpenRouter ? 'openrouter' : (process.env.AGENT_LLM_PROVIDER || 'deterministic'),
+    agentModel: hasOpenRouter ? (process.env.CLAUDE_GUIDE_MODEL || 'anthropic/claude-sonnet-4.5') : 'deterministic-guide',
+    isOpenRouterActive: hasOpenRouter,
     testMode: true
   };
 }

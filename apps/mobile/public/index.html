@@ -1097,7 +1097,7 @@
                 <span class="text-[9px] font-mono theme-text-muted">Ask anything or build a transfer plan</span>
               </div>
             </div>
-            <span class="text-[9px] font-mono theme-badge-accent border px-2 py-0.5 rounded-full font-bold">
+            <span id="badge-ai-model-mode" class="text-[9px] font-mono theme-badge-accent border px-2 py-0.5 rounded-full font-bold">
               AI Proposes &bull; You Confirm
             </span>
           </div>
@@ -2166,9 +2166,15 @@
           }
           const aiStatus = document.getElementById('ai-mode-status');
           if (aiStatus) {
-            aiStatus.innerText = appFeatureFlags.enableByokAi
-              ? 'Custom AI Gateway Active • Zero Execution Authority'
-              : 'Server-Isolated Mode • Zero Execution Authority';
+            aiStatus.innerText = appFeatureFlags.isOpenRouterActive
+              ? `Live Claude 3.5 Sonnet (${appFeatureFlags.agentModel}) • Zero Execution Authority`
+              : (appFeatureFlags.enableByokAi
+                ? 'Custom AI Gateway Active • Zero Execution Authority'
+                : 'Server-Isolated Mode • Zero Execution Authority');
+          }
+          const aiBadge = document.getElementById('badge-ai-model-mode');
+          if (aiBadge && appFeatureFlags.isOpenRouterActive) {
+            aiBadge.innerHTML = '⚡ Claude Live &bull; You Confirm';
           }
         }
       } catch {}
@@ -2265,6 +2271,8 @@
     // =========================================================================
     // AI GUIDE CHAT & ACTION PLAN CONFIRMATION
     // =========================================================================
+    let chatHistory = [];
+
     async function sendChatMessage(text) {
       if (!text.trim() || !currentUser) return;
       const chatBox = document.getElementById('chat-messages');
@@ -2283,19 +2291,24 @@
       chatBox.innerHTML += `
         <div id="${typingId}" class="flex items-center space-x-2 theme-text-accent font-mono text-xs py-1">
           <span class="inline-block animate-spin font-bold">§</span>
-          <span>Preparing rates and checking rules...</span>
+          <span>Claude is thinking and checking rules...</span>
         </div>
       `;
       chatBox.scrollTop = chatBox.scrollHeight;
 
       try {
+        const payloadHistory = chatHistory.slice(-8);
+        chatHistory.push({ role: 'user', content: text });
         const res = await fetch(`${API_URL}/agent/chat`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ userId: currentUser.id, message: text })
+          body: JSON.stringify({ userId: currentUser.id, message: text, history: payloadHistory })
         });
         const data = await res.json();
         document.getElementById(typingId)?.remove();
+        if (data.message) {
+          chatHistory.push({ role: 'assistant', content: data.message });
+        }
         renderAiResponse(data);
       } catch (err) {
         document.getElementById(typingId)?.remove();

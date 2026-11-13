@@ -10,6 +10,7 @@ import { complianceService } from '../compliance/compliance.service.ts';
 import { toMinorUnits } from '../../../../../packages/shared/src/currency.ts';
 import { maskPII, sanitizeUserProfileForAgent } from './privacy.ts';
 import { isLabsEnabled } from '../../config/features.ts';
+import { openRouterAgentService } from './openrouter.service.ts';
 
 export interface ChatMessage {
   role: 'user' | 'assistant' | 'system';
@@ -160,6 +161,19 @@ export class AgentService {
         message: 'Data Protection Policy: I do not have access to unmasked BVN, NIN, or full account numbers. User personal information is encrypted in secure vaults and is never exposed in chat transcripts.',
         toolCallsExecuted
       };
+    }
+
+    // 7. Live OpenRouter Claude Agent Integration (Task 3)
+    if (
+      openRouterAgentService.isConfigured() &&
+      process.env.NODE_ENV !== 'test' &&
+      process.env.AGENT_LLM_PROVIDER === 'openrouter'
+    ) {
+      try {
+        return await openRouterAgentService.processMessage(userId, rawUserMessage, history);
+      } catch (err: any) {
+        console.warn('[AgentService] OpenRouter Claude call failed, falling back to deterministic guide:', err.message);
+      }
     }
 
     // Scenario 1: Beginner investing / Getting started
