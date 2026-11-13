@@ -383,7 +383,11 @@ export function createApiServer() {
             return;
           }
 
-          const funding = await unifiedBalanceService.planFunding(sender.id, currency, amountMinor);
+          const explicitConsent = Array.isArray(body.allowedAutoConvertCurrencies)
+            ? (body.allowedAutoConvertCurrencies as CurrencyCode[])
+            : undefined;
+
+          const funding = await unifiedBalanceService.planFunding(sender.id, currency, amountMinor, explicitConsent);
           if (!funding.sufficient) {
             sendJson(res, 400, {
               error: `Insufficient unified balance across all assets (${funding.totalUnifiedFormatted} available, needed ${formatCurrency(amountMinor, currency)})`
@@ -433,17 +437,21 @@ export function createApiServer() {
               description: leg.isConversion
                 ? `Draw ${leg.sourceFormatted} from unified balance -> ${leg.targetCoveredFormatted} for @${recipient.username}`
                 : `Transfer ${leg.sourceFormatted} directly to @${recipient.username} (Acct ${recipient.accountNumber})`,
-              type: leg.isConversion ? 'EXECUTE_CONVERSION' : 'TRANSFER_SETTLE',
+              type: leg.isConversion ? 'CONVERT' : 'TRANSFER_SETTLE',
               fromCurrency: leg.sourceCurrency,
               fromAmountMinor: leg.sourceAmountMinor,
               toCurrency: currency,
               toAmountMinor: leg.targetCoveredMinor,
-              providerId: leg.isConversion ? 'unified-fx-pool' : 'internal-ledger',
+              providerId: leg.isConversion ? 'internal-treasury-sim' : 'internal-ledger',
               estimatedDurationSeconds: 1,
               recipientUserId: recipient.id,
               recipientUsername: recipient.username,
               recipientAccountNumber: recipient.accountNumber,
-              recipientName: recipient.fullName
+              recipientName: recipient.fullName,
+              rateDisplay: leg.rateDisplay,
+              spreadBasisPoints: leg.spreadBasisPoints,
+              feeMinor: leg.feeMinor,
+              rateExpiresAt: leg.rateExpiresAt
             })),
             risks: [
               {
@@ -484,6 +492,29 @@ export function createApiServer() {
         } catch (err: any) {
           sendJson(res, 400, { error: err.message });
         }
+        return;
+      }
+
+      // 8c. User Auto-Convert Currency Consent Settings
+      if (path === '/api/user/auto-convert-settings' && method === 'GET') {
+        const userId = url.searchParams.get('userId');
+        if (!userId) {
+          sendJson(res, 400, { error: 'userId query parameter required' });
+          return;
+        }
+        const allowedCurrencies = unifiedBalanceService.getUserAutoConvertConsent(userId);
+        sendJson(res, 200, { userId, allowedCurrencies });
+        return;
+      }
+
+      if (path === '/api/user/auto-convert-settings' && method === 'POST') {
+        const body = await parseJsonBody<any>(req);
+        if (!body.userId || !Array.isArray(body.allowedCurrencies)) {
+          sendJson(res, 400, { error: 'userId and allowedCurrencies array required' });
+          return;
+        }
+        unifiedBalanceService.setUserAutoConvertConsent(body.userId, body.allowedCurrencies);
+        sendJson(res, 200, { success: true, userId: body.userId, allowedCurrencies: body.allowedCurrencies });
         return;
       }
 

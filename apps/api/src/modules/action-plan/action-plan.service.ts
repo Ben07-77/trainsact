@@ -57,6 +57,9 @@ export class ActionPlanService {
       fromAmountMinor: BigInt(step.fromAmountMinor),
       ...(step.toAmountMinor !== undefined && step.toAmountMinor !== null
         ? { toAmountMinor: BigInt(step.toAmountMinor) }
+        : {}),
+      ...(step.feeMinor !== undefined && step.feeMinor !== null
+        ? { feeMinor: BigInt(step.feeMinor) }
         : {})
     }));
 

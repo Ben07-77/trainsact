@@ -16,10 +16,26 @@ import {
   convertMinorUnits
 } from '../../../../../packages/shared/src/currency.ts';
 
+/**
+ * ============================================================================
+ * YELLOW CARD PAYMENTS ADAPTER — STATUS: UNVERIFIED (SANDBOX / MOCK ONLY)
+ * ============================================================================
+ * Built against: Structural sandbox assumptions for Yellow Card Payments API
+ * (Africa On/Off-Ramp Corridors: NGN, GHS, KES, ZAR <-> USDC).
+ *
+ * UNVERIFIED NOTICE:
+ * - Live HTTP endpoint paths, mTLS/OAuth auth headers, and production webhook
+ *   signature formats have NOT been verified against live Yellow Card partner credentials.
+ * - This adapter is strictly restricted to sandbox / mock execution. It MUST NOT
+ *   be enabled in production until official partner API documentation and production
+ *   credentials are confirmed.
+ * ============================================================================
+ */
 export class YellowCardPaymentsAdapter implements IProviderAdapter {
   readonly providerId = 'yellow-card';
   readonly name = 'Yellow Card Payments API (Africa Local Rail & Treasury)';
   readonly isAsync = true;
+  readonly isVerified = false; // UNVERIFIED pending live partner documentation & credentials
   
   readonly supportedPairs: Array<{ from: CurrencyCode; to: CurrencyCode }> = [
     { from: 'NGN', to: 'USDC' },
@@ -64,6 +80,11 @@ export class YellowCardPaymentsAdapter implements IProviderAdapter {
   }
 
   async quote(request: QuoteRequest): Promise<ProviderQuote> {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error(
+        'UNVERIFIED_PARTNER_ERROR: YellowCardPaymentsAdapter is UNVERIFIED and forbidden outside sandbox/mock environments.'
+      );
+    }
     const pairKey = `${request.fromCurrency}:${request.toCurrency}`;
     const rateInfo = this.rates[pairKey];
     if (!rateInfo) {
@@ -106,6 +127,11 @@ export class YellowCardPaymentsAdapter implements IProviderAdapter {
   }
 
   async execute(request: ExecuteRequest): Promise<ProviderExecutionResult> {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error(
+        'UNVERIFIED_PARTNER_ERROR: YellowCardPaymentsAdapter is UNVERIFIED and forbidden outside sandbox/mock environments.'
+      );
+    }
     const providerRef = `yc_tx_${Date.now()}_${randomBytes(4).toString('hex')}`;
 
     // Yellow Card asynchronous flow initiates payment in PROCESSING status

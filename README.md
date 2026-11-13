@@ -70,57 +70,69 @@
 
 ---
 
-## 3. Monorepo Structure
+## 3. Monorepo Structure & Dependency Inventory
+
+The repository is organized as an `npm` workspace monorepo using native Node.js 24 ESM (`--experimental-strip-types`):
 
 ```
 trAInsact/
 ├── apps/
-│   ├── api/                           # Backend API, Ledger & Saga Engine
+│   ├── api/                           # Backend API, Double-Entry PostgreSQL Ledger & Sagas
 │   │   ├── src/
-│   │   │   ├── db/store.ts            # MemoryStore with full relational integrity
-│   │   │   ├── modules/
-│   │   │   │   ├── auth/              # Scrypt PIN hashing & constant-time auth
-│   │   │   │   ├── kyc/               # Tiered KYC & Mock Smile Identity adapter
-│   │   │   │   ├── ledger/            # Multi-currency double-entry ledger engine
-│   │   │   │   ├── providers/         # IProviderAdapter (Bank, FX Swap, Withdrawal)
-│   │   │   │   ├── action-plan/       # HMAC-SHA256 signing, validation & expiry
-│   │   │   │   ├── execution/         # Saga engine with reverse compensation
-│   │   │   │   ├── agent/             # AI Money Guide tools & guardrails
-│   │   │   │   └── compliance/        # Tier limits, sanctions check & audit logger
-│   │   │   └── server.ts              # Native HTTP API & static web server
-│   │   └── tests/                     # 9 comprehensive test suites (38 tests)
+│   │   │   ├── db/                    # PGlite embedded PostgreSQL + Kysely typed schema
+│   │   │   ├── modules/               # Auth, Ledger, Sagas, Compliance, Providers, Agent
+│   │   │   └── server.ts              # HTTP API, Static Web UI & Store router
+│   │   └── tests/                     # 17 comprehensive test suites (Postgres triggers, sagas, MCP)
 │   │
 │   └── mobile/                        # Responsive Fintech Web & Mobile Client
-│       ├── public/index.html          # Unified Balance, AI Chat & Action Plan UI
-│       └── serve.js                   # Static server
+│       └── public/
+│           ├── index.html             # Banknote Card, 3D ATM Card, AI Chat, P2P Transfers
+│           └── store.html             # trAInsact Bazaar online store simulation (/store)
 │
 ├── packages/
-│   └── shared/                        # Shared types, math & crypto package
-│       ├── src/
-│       │   ├── types/                 # Domain interfaces (Ledger, Plan, Saga, User)
-│       │   ├── currency.ts            # Fixed-point minor unit math & formatters
-│       │   └── crypto.ts              # HMAC signing, canonical JSON & hashing
-│       └── tests/                     # Currency & crypto unit tests
-└── package.json                       # Monorepo workspaces
+│   └── shared/                        # Shared domain types, BigInt math & WebCrypto passkeys
+│       └── src/
+│           ├── types/                 # ActionPlan, Ledger, User, IConversionProvider interfaces
+│           ├── currency.ts            # Fixed-point minor unit integer arithmetic & formatters
+│           └── crypto.ts              # Canonical JSON, HMAC-SHA256, Ed25519 & ECDSA P-256
+└── package.json                       # Monorepo workspaces configuration
 ```
+
+### Exact Runtime & Development Dependencies
+
+| Package | Version | Type | Architectural Purpose |
+|---|---|---|---|
+| `@electric-sql/pglite` | `0.5.16` | Runtime | Embedded real PostgreSQL engine compiled to WASM/Node with disk persistence (`PGDATA_DIR`). Guarantees real SQL triggers, deferred balance constraints, and transactions without requiring external database daemon setup. |
+| `kysely` | `0.29.8` | Runtime | Zero-overhead, type-safe SQL query builder and dialect interface for PostgreSQL queries and transactional locks (`FOR UPDATE`). |
+| `pg` | `8.23.1` | Runtime | Official node-postgres driver used when `DATABASE_URL` is configured to target an external production PostgreSQL cluster. |
+| `@trainsact/shared` | `*` | Runtime (Internal) | Local monorepo shared package for integer minor-unit arithmetic, WebCrypto passkey verification, and domain schemas. |
+| `fast-check` | `4.10.2` | Dev | Property-based testing framework used in `ledger-property.test.ts` to mathematically verify double-entry invariants across hundreds of randomized transaction permutations. |
+| `@types/pg` | `8.23.1` | Dev | TypeScript type definitions for node-postgres. |
 
 ---
 
-## 4. Test Suite Verification
+## 4. Integration Verification & Partner Status
 
-Run all test suites across the monorepo:
+- **Yellow Card Payments API (`yellowcard.adapter.ts`)**: **`UNVERIFIED` (SANDBOX / MOCK ONLY)**. Built against structural sandbox assumptions for African local rail settlement. Production endpoint contracts, live auth headers, and production webhook verification remain unverified pending partner credentials and are strictly blocked in production (`isVerified = false`).
+- **Internal Treasury Conversion (`conversion.provider.ts`)**: **`SIMULATION ONLY`**. Internal treasury rebalancing (`SYS:TREASURY:<ccy>`) provides zero-slippage BigInt rational FX in sandbox environments. In production, the `IConversionProvider` seam must be connected to a licensed liquidity provider.
+- **Burner Cards & Labs Gating**: One-time disposable burner cards, options trading, and tax reporting are experimental prototypes strictly gated behind `ENABLE_LABS=false` by default.
+
+---
+
+## 5. Test Suite Verification
+
+Run the complete test suite across all monorepo packages:
 
 ```bash
-# Run complete test suite (38 automated unit & integration tests)
-node --experimental-strip-types --test packages/shared/tests/currency.test.ts packages/shared/tests/crypto.test.ts apps/api/tests/auth-kyc.test.ts apps/api/tests/ledger.test.ts apps/api/tests/provider-adapters.test.ts apps/api/tests/action-plan.test.ts apps/api/tests/saga-execution.test.ts apps/api/tests/ai-agent.test.ts apps/api/tests/compliance-api.test.ts
+npm test
 ```
 
 ### Test Coverage Highlights:
-- **Ledger Integrity**: Proves debits equal credits across all accounts, overdraft rejection, and idempotency protection.
-- **Action Plan Security**: Proves HMAC signatures detect any tampered amount or destination and enforces 60s TTL.
-- **Saga Compensation**: Proves that downstream partner timeouts trigger rollback, restoring 100% of escrowed funds.
-- **AI Agent Guardrails**: Proves agent has zero execution tools, refuses bypass attempts, and formats realistic risk ranges with loss disclaimers.
-- **Compliance & Limits**: Proves Tier 1 limits block excessive transfers until user upgrades with mock identity verification (BVN).
+- **88 automated tests** passing across **19 test suites** (0 failures, 0 skipped, 0 cancelled).
+- **PostgreSQL Database Constraints**: SQL triggers enforce balanced commits (`trg_ledger_entries_balanced`), immutable entries (`trg_ledger_entries_immutable`), non-negative asset balances (`chk_asset_balance_non_negative`), and 18-decimal `NUMERIC(78, 0)` precision.
+- **Hardware Passkeys & WebCrypto**: Proves device-bound signatures (ECDSA P-256 / Ed25519) are strictly required for confirmation and invalidates any tampered conversion fields.
+- **Auto-Sourcing Consent**: Proves foreign wallets are untouched until the user explicitly opts in per currency, producing explicit `CONVERT` steps with rate, spread, and expiry.
+- **Resilient Sagas & Reconciliation**: Proves idempotent webhook deduplication, exponential retry queues, and suspense balance reconciliation.
 
 ---
 

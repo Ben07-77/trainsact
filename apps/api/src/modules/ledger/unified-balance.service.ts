@@ -41,6 +41,10 @@ export interface FundingLeg {
   targetCoveredMinor: bigint;
   targetCoveredFormatted: string;
   isConversion: boolean;
+  rateDisplay?: string;
+  spreadBasisPoints?: number;
+  feeMinor?: bigint;
+  rateExpiresAt?: string;
 }
 
 export interface UnifiedFundingPlan {
@@ -54,6 +58,17 @@ export interface UnifiedFundingPlan {
 }
 
 export class UnifiedBalanceService {
+  private userAutoConvertPreferences = new Map<string, Set<CurrencyCode>>();
+
+  setUserAutoConvertConsent(userId: string, currencies: CurrencyCode[]): void {
+    this.userAutoConvertPreferences.set(userId, new Set(currencies));
+  }
+
+  getUserAutoConvertConsent(userId: string): CurrencyCode[] {
+    const set = this.userAutoConvertPreferences.get(userId);
+    return set ? Array.from(set) : [];
+  }
+
   convertFloor(amountMinor: bigint, from: CurrencyCode, to: CurrencyCode): bigint {
     if (amountMinor <= 0n) return 0n;
     if (from === to) return amountMinor;
@@ -85,14 +100,21 @@ export class UnifiedBalanceService {
   async planFunding(
     userId: string,
     targetCurrency: CurrencyCode,
-    targetAmountMinor: bigint
+    targetAmountMinor: bigint,
+    explicitConsentCurrencies?: CurrencyCode[]
   ): Promise<UnifiedFundingPlan> {
     const balances = await this.getAllUserBalances(userId);
     const balMap = new Map(balances.map((b) => [b.currency, b.balanceMinor]));
 
+    const userConsent = explicitConsentCurrencies !== undefined
+      ? explicitConsentCurrencies
+      : this.getUserAutoConvertConsent(userId);
+
     let totalUnifiedAvailableTargetMinor = 0n;
     for (const b of balances) {
-      totalUnifiedAvailableTargetMinor += this.convertFloor(b.balanceMinor, b.currency, targetCurrency);
+      if (b.currency === targetCurrency || userConsent.includes(b.currency)) {
+        totalUnifiedAvailableTargetMinor += this.convertFloor(b.balanceMinor, b.currency, targetCurrency);
+      }
     }
 
     const priority: CurrencyCode[] = [
@@ -123,6 +145,17 @@ export class UnifiedBalanceService {
         continue;
       }
 
+      // Check explicit user consent to tap this foreign wallet
+      if (!userConsent.includes(srcCurr)) {
+        continue;
+      }
+
+      const rFrom = MINOR_TO_USD_RATIO[srcCurr];
+      const rTo = MINOR_TO_USD_RATIO[targetCurrency];
+      const sampleRate = (100n * rFrom.num * rTo.den) / (rFrom.den * rTo.num);
+      const rateDisplay = `1 ${srcCurr} ≈ ${formatCurrency(sampleRate, targetCurrency)}`;
+      const rateExpiresAt = new Date(Date.now() + 60_000).toISOString();
+
       const maxTargetFromSource = this.convertFloor(availSource, srcCurr, targetCurrency);
       if (maxTargetFromSource <= 0n) continue;
 
@@ -134,7 +167,11 @@ export class UnifiedBalanceService {
           targetCurrency,
           targetCoveredMinor: maxTargetFromSource,
           targetCoveredFormatted: formatCurrency(maxTargetFromSource, targetCurrency),
-          isConversion: true
+          isConversion: true,
+          rateDisplay,
+          spreadBasisPoints: 0,
+          feeMinor: 0n,
+          rateExpiresAt
         });
         remainingTarget -= maxTargetFromSource;
       } else {
@@ -147,7 +184,11 @@ export class UnifiedBalanceService {
           targetCurrency,
           targetCoveredMinor: remainingTarget,
           targetCoveredFormatted: formatCurrency(remainingTarget, targetCurrency),
-          isConversion: true
+          isConversion: true,
+          rateDisplay,
+          spreadBasisPoints: 0,
+          feeMinor: 0n,
+          rateExpiresAt
         });
         remainingTarget = 0n;
       }

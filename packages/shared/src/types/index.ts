@@ -215,7 +215,7 @@ export interface ActionPlanStep {
   stepNumber: number;
   title: string;
   description: string;
-  type: 'HOLD_FUNDS' | 'EXECUTE_CONVERSION' | 'TRANSFER_SETTLE' | 'PAYOUT';
+  type: 'HOLD_FUNDS' | 'EXECUTE_CONVERSION' | 'CONVERT' | 'TRANSFER_SETTLE' | 'PAYOUT';
   fromCurrency: CurrencyCode;
   fromAmountMinor: bigint;
   toCurrency?: CurrencyCode;
@@ -226,6 +226,10 @@ export interface ActionPlanStep {
   recipientUsername?: string;
   recipientAccountNumber?: string;
   recipientName?: string;
+  rateDisplay?: string;
+  spreadBasisPoints?: number;
+  feeMinor?: bigint;
+  rateExpiresAt?: string;
 }
 
 export interface ComplianceDecisionRecord {
@@ -554,4 +558,31 @@ export interface UserAiConfig {
   preferredModel: string;
   temperature: number;
   updatedAt: string;
+}
+
+// 5. Liquidity & FX Conversion Provider Seam (Stage 3A Seam Architecture)
+export interface ConversionQuoteRequest {
+  fromCurrency: CurrencyCode;
+  toCurrency: CurrencyCode;
+  amountMinor: bigint;
+  userId: string;
+}
+
+export interface ConversionQuote {
+  quoteId: string;
+  fromCurrency: CurrencyCode;
+  fromAmountMinor: bigint;
+  toCurrency: CurrencyCode;
+  toAmountMinor: bigint;
+  rateDisplay: string;
+  spreadBasisPoints: number;
+  feeMinor: bigint;
+  expiresAt: string;
+}
+
+export interface IConversionProvider {
+  readonly providerId: string;
+  readonly name: string;
+  readonly isSimulation: boolean;
+  quote(request: ConversionQuoteRequest): Promise<ConversionQuote>;
 }

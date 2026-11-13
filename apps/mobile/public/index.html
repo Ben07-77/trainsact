@@ -2382,6 +2382,27 @@
             </div>
           ` : ''}
 
+          ${Array.isArray(plan.steps) && plan.steps.some(s => s.type === 'CONVERT' || s.type === 'EXECUTE_CONVERSION') ? `
+            <div class="space-y-1.5">
+              ${plan.steps.filter(s => s.type === 'CONVERT' || s.type === 'EXECUTE_CONVERSION').map(s => `
+                <div class="theme-tint px-3 py-2 rounded-xl border text-[10px] font-mono space-y-1">
+                  <div class="flex justify-between items-center">
+                    <span class="text-amber-400 font-bold">⚡ CONVERT LEG</span>
+                    <span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">Rate Locked</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="theme-text-muted">From: <strong>${escapeHtml(formatCurrency(s.fromAmountMinor || 0n, s.fromCurrency))}</strong></span>
+                    <span class="theme-text-accent">Covering: <strong>${escapeHtml(formatCurrency(s.toAmountMinor || 0n, s.toCurrency || plan.toCurrency))}</strong></span>
+                  </div>
+                  <div class="flex justify-between text-[9px] theme-text-muted border-t border-current/10 pt-1">
+                    <span>${escapeHtml(s.rateDisplay || 'Indicative Rate')}</span>
+                    <span>Spread: ${s.spreadBasisPoints ?? 0} bps · Fee: ₦0.00</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+
           <div class="theme-soft p-3 rounded-xl border font-mono text-xs flex justify-between items-center">
             <div>
               <span class="text-[9px] theme-text-muted block uppercase font-bold">You Send</span>

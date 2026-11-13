@@ -870,15 +870,30 @@
         }
 
         const isBurned = currentBurnerCard.status === 'BURNED';
-        const labModeText = 'SIMULATED 1-USE BURNER · SIGNED LEDGER SETTLEMENT';
+        const labsActive = Boolean(appFeatureFlags?.enableLabs);
+        const labModeText = labsActive
+          ? '🧪 SIMULATED 1-USE BURNER (LABS ACTIVE)'
+          : '🧪 SIMULATED · LABS GATED (DEFAULT OFF)';
 
         panel.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="text-xs font-mono font-bold theme-text-main">1-Time Disposable Burner Card</span>
-            <span class="text-[9px] font-mono px-2 py-0.5 rounded theme-badge-accent border">${labModeText}</span>
+            <span class="text-[9px] font-mono px-2 py-0.5 rounded ${labsActive ? 'theme-badge-accent' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'} border">${labModeText}</span>
           </div>
 
-          <div class="burner-card-preview ${isBurned ? 'is-burned' : ''}">
+          ${!labsActive ? `
+            <div class="p-3.5 rounded-xl border border-amber-500/40 bg-amber-500/10 text-xs font-mono space-y-1.5">
+              <div class="flex items-center justify-between font-bold text-amber-400">
+                <span>⚠️ LABS FEATURE GATE: SIMULATED CARDS OFF</span>
+                <span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/25">ENABLE_LABS=false</span>
+              </div>
+              <p class="text-[11px] theme-text-muted leading-relaxed">
+                Disposable card issuing routes are gated behind <code>ENABLE_LABS=false</code> by default for security. To test live burner charging in this store, start the server with <code>ENABLE_LABS=true</code>.
+              </p>
+            </div>
+          ` : ''}
+
+          <div class="burner-card-preview ${isBurned ? 'is-burned' : ''} ${!labsActive ? 'opacity-60' : ''}">
             ${isBurned ? `
               <div class="burner-stamp">
                 <span class="px-4 py-1.5 rounded-full bg-rose-600 text-white font-mono font-bold text-xs tracking-widest border border-rose-300 shadow-lg">
@@ -900,16 +915,18 @@
 
           <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
             <span>Order Equiv: <strong>${escapeHtml(formatMinor(totalNgn, 'NGN'))}</strong> vs Cap <strong>${escapeHtml(formatMinor(currentBurnerCard.capNgnMinor, 'NGN'))}</strong></span>
-            <button id="btn-mint-fresh-burner" class="theme-text-accent hover:underline">↻ Issue Fresh Burner (Raise Cap)</button>
+            ${labsActive ? `<button id="btn-mint-fresh-burner" class="theme-text-accent hover:underline">↻ Issue Fresh Burner (Raise Cap)</button>` : ''}
           </div>
 
           <div class="flex flex-col sm:flex-row gap-2">
-            <input id="input-burner-pin" type="password" inputmode="numeric" maxlength="6" value="1234" placeholder="PIN (1234)" class="theme-input border px-3 py-2.5 rounded-xl text-xs font-mono sm:w-36 text-center tracking-[0.25em]" />
-            <button id="btn-charge-burner" class="btn-primary flex-1 py-2.5 px-4 rounded-xl text-xs font-mono">
-              ${isBurned ? '🔥 Test Replay Attack (Charge Burned Card)' : '💳 Charge 1-Time Burner Card & Auto-Burn'}
+            <input id="input-burner-pin" type="password" inputmode="numeric" maxlength="6" value="1234" placeholder="PIN (1234)" ${!labsActive ? 'disabled' : ''} class="theme-input border px-3 py-2.5 rounded-xl text-xs font-mono sm:w-36 text-center tracking-[0.25em]" />
+            <button id="btn-charge-burner" ${!labsActive ? 'disabled' : ''} class="btn-primary flex-1 py-2.5 px-4 rounded-xl text-xs font-mono ${!labsActive ? 'opacity-40 cursor-not-allowed' : ''}">
+              ${!labsActive ? '🔒 Card Demo Locked (Labs OFF)' : (isBurned ? '🔥 Test Replay Attack (Charge Burned Card)' : '💳 Charge 1-Time Burner Card & Auto-Burn')}
             </button>
           </div>
         `;
+
+        if (!labsActive) return;
 
         document.getElementById('btn-mint-fresh-burner').addEventListener('click', () => {
           const biggerCap = totalNgn > defaultCapNgn ? totalNgn + 500000n : defaultCapNgn;

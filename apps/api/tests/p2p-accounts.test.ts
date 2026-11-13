@@ -319,7 +319,8 @@ describe('User Handles, 10-Digit Account Numbers & Real Multi-Account P2P Transf
         senderUserId: sender.id,
         recipientQuery: '@ngn_receiver',
         currency: 'NGN',
-        amountMinor: '20000000'
+        amountMinor: '20000000',
+        allowedAutoConvertCurrencies: ['USD']
       })
     });
     assert.equal(planRes.status, 200);
@@ -437,6 +438,7 @@ describe('User Handles, 10-Digit Account Numbers & Real Multi-Account P2P Transf
         recipientQuery: '@bazaar',
         currency: 'NGN',
         amountMinor: '3850000',
+        allowedAutoConvertCurrencies: ['USDC'],
         note: 'Bazaar: Lagos Fresh Pantry Bundle'
       })
     });
@@ -471,5 +473,172 @@ describe('User Handles, 10-Digit Account Numbers & Real Multi-Account P2P Transf
 
     const audit2 = await ledgerService.auditReconciliation();
     assert.equal(audit2.reconciled, true);
+  });
+
+  test('Stage 3A(c): auto-sourcing consent restricts foreign wallets, produces explicit CONVERT steps, and signature detects tampering', async () => {
+    const keys = generateDeviceKeyPair();
+
+    const senderReg = await (await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'consent_sender@trainsact.com',
+        phone: '+2348011229988',
+        fullName: 'Consent Sender',
+        username: 'consent_sender',
+        pin: '1234'
+      })
+    })).json();
+    const sender = senderReg.user;
+    await fetch(`${baseUrl}/api/user/kyc/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: sender.id, documentType: 'BVN', documentNumber: '22334455667' })
+    });
+
+    const dkRes = await (await fetch(`${baseUrl}/api/auth/device-keys`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId: sender.id,
+        publicKey: keys.publicKey,
+        algorithm: 'ED25519',
+        deviceName: 'Consent Test Key'
+      })
+    })).json();
+    const senderKeyId = dkRes.deviceKey.id;
+
+    // Sender holds ONLY $200 USD (20000 cents), 0 NGN
+    await fetch(`${baseUrl}/api/deposit/mock`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: sender.id, amountMinor: '20000', currency: 'USD' })
+    });
+
+    const receiverReg = await (await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'consent_receiver@trainsact.com',
+        phone: '+2348011229999',
+        fullName: 'Consent Receiver',
+        username: 'consent_receiver',
+        pin: '1234'
+      })
+    })).json();
+    const receiver = receiverReg.user;
+
+    // 1. By default, auto-convert is NOT consented for foreign wallets -> must be rejected
+    const unconsentedRes = await fetch(`${baseUrl}/api/transfers/p2p/plan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        senderUserId: sender.id,
+        recipientQuery: '@consent_receiver',
+        currency: 'NGN',
+        amountMinor: '5000000', // ₦50,000 NGN
+        allowedAutoConvertCurrencies: [] // default empty opt-in
+      })
+    });
+    assert.equal(unconsentedRes.status, 400);
+    const unconsentedData = await unconsentedRes.json();
+    assert.match(unconsentedData.error, /insufficient unified balance/i);
+
+    // 2. User sets consent via settings endpoint: allow auto-convert from USD
+    const consentSaveRes = await fetch(`${baseUrl}/api/user/auto-convert-settings`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId: sender.id,
+        allowedCurrencies: ['USD']
+      })
+    });
+    assert.equal(consentSaveRes.status, 200);
+
+    // Verify settings GET
+    const consentGetRes = await (await fetch(`${baseUrl}/api/user/auto-convert-settings?userId=${sender.id}`)).json();
+    assert.deepEqual(consentGetRes.allowedCurrencies, ['USD']);
+
+    // 3. Plan now succeeds with explicit CONVERT step
+    const consentedRes = await fetch(`${baseUrl}/api/transfers/p2p/plan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        senderUserId: sender.id,
+        recipientQuery: '@consent_receiver',
+        currency: 'NGN',
+        amountMinor: '5000000'
+      })
+    });
+    assert.equal(consentedRes.status, 200);
+    const consentedData = await consentedRes.json();
+
+    // Verify ActionPlan steps in database
+    const plan = await actionPlanService.getPlan(consentedData.actionPlan.planId);
+    assert.ok(plan);
+    const convertStep = plan.steps.find((s) => s.type === 'CONVERT');
+    assert.ok(convertStep, 'Must contain explicit CONVERT step');
+    assert.equal(convertStep.fromCurrency, 'USD');
+    assert.equal(convertStep.toCurrency, 'NGN');
+    assert.ok(convertStep.rateDisplay, 'CONVERT step must include rateDisplay');
+    assert.equal(convertStep.spreadBasisPoints, 0);
+    assert.equal(convertStep.feeMinor, 0n);
+    assert.ok(convertStep.rateExpiresAt, 'CONVERT step must include rateExpiresAt');
+
+    // 4. Cryptographic integrity: signing the real planHash succeeds
+    const validSig = signPlanWithDeviceKey(plan.planHash, keys.privateKey);
+    const confirmRes = await fetch(`${baseUrl}/api/action-plans/confirm`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId: sender.id,
+        planId: plan.id,
+        pin: '1234',
+        clientAuth: {
+          planId: plan.id,
+          planHash: plan.planHash,
+          deviceKeyId: senderKeyId,
+          clientSignature: validSig
+        },
+        idempotencyKey: `consent_test_${Date.now()}`
+      })
+    });
+    assert.equal(confirmRes.status, 200);
+    const confirmData = await confirmRes.json();
+    assert.equal(confirmData.success, true);
+  });
+
+  test('Stage 3A(a): Yellow Card adapter is strictly blocked in production with UNVERIFIED label', async () => {
+    const { yellowCardAdapter } = await import('../src/modules/providers/yellowcard.adapter.ts');
+    assert.equal(yellowCardAdapter.isVerified, false);
+
+    const prevEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      await assert.rejects(
+        async () => {
+          await yellowCardAdapter.quote({
+            fromCurrency: 'NGN',
+            toCurrency: 'USDC',
+            amountMinor: 10000000n,
+            userId: 'usr_prod_test'
+          });
+        },
+        /UNVERIFIED_PARTNER_ERROR/
+      );
+
+      await assert.rejects(
+        async () => {
+          await yellowCardAdapter.execute({
+            quoteId: 'yc_q_123',
+            userId: 'usr_prod_test',
+            idempotencyKey: 'idemp_prod_123'
+          });
+        },
+        /UNVERIFIED_PARTNER_ERROR/
+      );
+    } finally {
+      process.env.NODE_ENV = prevEnv;
+    }
   });
 });

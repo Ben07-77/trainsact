@@ -47,3 +47,10 @@ Simulated features sitting in high-regulation domains without live licensed part
 - W-8BEN tax withholding & FIFO lot disposal reporting (`/api/tax/*` -> HTTP `403 LABS_DISABLED`)
 - Hidden from primary navigation (`apps/mobile/public/index.html`) when `enableLabs === false`.
 - Yield/reserve descriptions and agent outputs label returns as **`Illustrative (simulated)`** with explicit **counterparty**, **de-peg**, and **liquidity** risk disclosures—never fixed or guaranteed APYs.
+
+## 5. Treasury Conversion Seam & Counterparty Architecture
+
+- **Internal Treasury Conversion is a SIMULATION**: In the local and test environments, cross-currency auto-sourcing routes funds through internal accounts (`SYS:TREASURY:<from>` and `SYS:TREASURY:<to>`) using pure `BigInt` rational math.
+- **Production Counterparty Requirement**: In a production environment with real capital, internal treasury routing CANNOT be used without holding a custodial FX/money transmitter license. A licensed liquidity partner (e.g. Circle, Yellow Card, Bridge, or licensed commercial FX desks) must serve as the real-world conversion counterparty.
+- **Adapter Seam (`IConversionProvider`)**: The codebase introduces the `IConversionProvider` interface (`packages/shared/src/types/index.ts`) implemented by `InternalTreasuryConversionProvider` (`apps/api/src/modules/ledger/conversion.provider.ts`). In production, this adapter seam is swapped with partner SDKs without modifying ledger or action plan cryptographic core logic.
+
