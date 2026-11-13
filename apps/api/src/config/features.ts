@@ -5,6 +5,7 @@ import { join } from 'node:path';
  * Loads local .env file if present (never overrides explicitly exported env vars)
  */
 export function loadLocalEnv(): void {
+  const existingNodeEnv = process.env.NODE_ENV;
   const candidates = [
     join(process.cwd(), '.env'),
     join(process.cwd(), '..', '..', '.env')
@@ -13,6 +14,9 @@ export function loadLocalEnv(): void {
     if (existsSync(envPath) && typeof process.loadEnvFile === 'function') {
       try {
         process.loadEnvFile(envPath);
+        if (existingNodeEnv) {
+          process.env.NODE_ENV = existingNodeEnv;
+        }
       } catch {
         // Ignore malformed optional local .env
       }

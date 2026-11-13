@@ -3,6 +3,7 @@ import { AGENT_TOOLS_DEFINITIONS, agentToolExecutor } from './tools.ts';
 import { authService } from '../auth/auth.service.ts';
 import { complianceService } from '../compliance/compliance.service.ts';
 import { maskPII, sanitizeUserProfileForAgent } from './privacy.ts';
+import { safeJsonStringify } from '../../../../../packages/shared/src/crypto.ts';
 import type { AgentChatResponse, ChatMessage } from './agent.service.ts';
 
 export const OPENROUTER_API_ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
@@ -36,6 +37,33 @@ export class OpenRouterAgentService {
       process.env.OPENROUTER_MODEL ||
       DEFAULT_OPENROUTER_MODEL
     );
+  }
+
+  private async fetchWithRetry(url: string, options: RequestInit, maxRetries = 2): Promise<Response> {
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        const res = await fetch(url, {
+          ...options,
+          signal: AbortSignal.timeout(45000)
+        });
+
+        if (res.status === 429 && attempt < maxRetries) {
+          const retryAfterSec = parseInt(res.headers.get('retry-after') || '3', 10);
+          const waitMs = Math.min((isNaN(retryAfterSec) ? 3 : retryAfterSec) * 1000, 6000);
+          await new Promise((r) => setTimeout(r, waitMs));
+          continue;
+        }
+
+        return res;
+      } catch (err: any) {
+        if (attempt < maxRetries) {
+          await new Promise((r) => setTimeout(r, 2500));
+          continue;
+        }
+        throw err;
+      }
+    }
+    throw new Error('fetchWithRetry exhausted');
   }
 
   async processMessage(
@@ -92,7 +120,7 @@ export class OpenRouterAgentService {
     while (currentTurn < MAX_OPENROUTER_TOOL_TURNS) {
       currentTurn++;
 
-      const res = await fetch(OPENROUTER_API_ENDPOINT, {
+      const res = await this.fetchWithRetry(OPENROUTER_API_ENDPOINT, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${apiKey.trim()}`,
@@ -156,7 +184,7 @@ export class OpenRouterAgentService {
             role: 'tool',
             tool_call_id: call.id,
             name: fnName,
-            content: JSON.stringify(toolOutput)
+            content: safeJsonStringify(toolOutput)
           });
         }
         // Continue loop to let Claude synthesize final response with tool results
@@ -191,6 +219,232 @@ export class OpenRouterAgentService {
       toolCallsExecuted,
       transcriptId: `transcript_${Date.now()}`
     };
+  }
+
+  /**
+   * Real-time typed SSE streaming powered by Claude on OpenRouter.
+   * Emits text_delta, tool_started, plan_draft, notice, done, and error events.
+   */
+  async streamMessage(
+    userId: string,
+    rawUserMessage: string,
+    history: ChatMessage[] = [],
+    onEvent: (event: 'text_delta' | 'tool_started' | 'plan_draft' | 'notice' | 'done' | 'error', data: any) => void
+  ): Promise<void> {
+    const apiKey = process.env.OPENROUTER_API_KEY;
+    if (!apiKey) {
+      throw new Error('OPENROUTER_API_KEY is not configured');
+    }
+
+    const user = await authService.getUserById(userId);
+    if (!user) throw new Error(`User ${userId} not found`);
+
+    const sanitizedProfile = sanitizeUserProfileForAgent(user);
+    const userMessage = maskPII(rawUserMessage);
+    const toolCallsExecuted: string[] = [];
+    let generatedActionPlan: any = null;
+
+    const openAiTools = AGENT_TOOLS_DEFINITIONS.map((tool) => ({
+      type: 'function' as const,
+      function: {
+        name: tool.name,
+        description: tool.description,
+        parameters: tool.parameters
+      }
+    }));
+
+    const messages: any[] = [
+      {
+        role: 'system',
+        content: `${OPENROUTER_SYSTEM_PROMPT}\n\nACTIVE USER CONTEXT:\n- User ID: ${userId}\n- Profile: ${JSON.stringify(sanitizedProfile)}`
+      }
+    ];
+
+    for (const h of history.slice(-6)) {
+      messages.push({
+        role: h.role === 'assistant' ? 'assistant' : 'user',
+        content: maskPII(h.content)
+      });
+    }
+
+    messages.push({
+      role: 'user',
+      content: userMessage
+    });
+
+    let currentTurn = 0;
+    let finalAssistantText = '';
+
+    while (currentTurn < MAX_OPENROUTER_TOOL_TURNS) {
+      currentTurn++;
+
+      const res = await this.fetchWithRetry(OPENROUTER_API_ENDPOINT, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${apiKey.trim()}`,
+          'Content-Type': 'application/json',
+          'HTTP-Referer': 'https://trainsact.com',
+          'X-Title': 'trAInsact Money Guide'
+        },
+        body: JSON.stringify({
+          model: this.getModel(),
+          messages,
+          tools: openAiTools,
+          temperature: 0.2,
+          stream: true
+        })
+      });
+
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`OpenRouter API error (${res.status}): ${errText}`);
+      }
+
+      if (!res.body) {
+        throw new Error('Response body is null');
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let done = false;
+      let buffer = '';
+      let turnContent = '';
+      const turnToolCallsMap = new Map<number, { id: string; name: string; arguments: string }>();
+
+      while (!done) {
+        const { value, done: readerDone } = await reader.read();
+        done = readerDone;
+        if (value) {
+          buffer += decoder.decode(value, { stream: !done });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || '';
+
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed.startsWith('data: ')) continue;
+            const dataStr = trimmed.slice(6);
+            if (dataStr === '[DONE]') {
+              done = true;
+              try { await reader.cancel(); } catch {}
+              break;
+            }
+
+            try {
+              const chunk = JSON.parse(dataStr);
+              const delta = chunk.choices?.[0]?.delta;
+              if (!delta) continue;
+
+              if (delta.content) {
+                turnContent += delta.content;
+                finalAssistantText += delta.content;
+                onEvent('text_delta', { delta: delta.content });
+              }
+
+              if (delta.tool_calls && Array.isArray(delta.tool_calls)) {
+                for (const tc of delta.tool_calls) {
+                  const idx = tc.index ?? 0;
+                  if (!turnToolCallsMap.has(idx)) {
+                    turnToolCallsMap.set(idx, {
+                      id: tc.id || `call_${Date.now()}_${idx}`,
+                      name: tc.function?.name || '',
+                      arguments: tc.function?.arguments || ''
+                    });
+                  } else {
+                    const existing = turnToolCallsMap.get(idx)!;
+                    if (tc.id) existing.id = tc.id;
+                    if (tc.function?.name) existing.name += tc.function.name;
+                    if (tc.function?.arguments) existing.arguments += tc.function.arguments;
+                  }
+                }
+              }
+            } catch {
+              // Ignore incomplete JSON chunks in SSE stream
+            }
+          }
+        }
+      }
+
+      const accumulatedToolCalls = Array.from(turnToolCallsMap.values()).filter(tc => Boolean(tc.name));
+
+      if (accumulatedToolCalls.length > 0) {
+        messages.push({
+          role: 'assistant',
+          content: turnContent || null,
+          tool_calls: accumulatedToolCalls.map(tc => ({
+            id: tc.id,
+            type: 'function',
+            function: {
+              name: tc.name,
+              arguments: tc.arguments
+            }
+          }))
+        });
+
+        for (const call of accumulatedToolCalls) {
+          const fnName = call.name;
+          toolCallsExecuted.push(fnName);
+
+          let parsedArgs: any = {};
+          try {
+            parsedArgs = JSON.parse(call.arguments || '{}');
+          } catch {
+            parsedArgs = {};
+          }
+          parsedArgs.userId = userId;
+
+          onEvent('tool_started', { tool: fnName, input: parsedArgs });
+
+          let toolOutput: any;
+          try {
+            toolOutput = await agentToolExecutor.executeTool(fnName, parsedArgs);
+            if (fnName === 'create_action_plan' && toolOutput?.planId) {
+              generatedActionPlan = toolOutput;
+              onEvent('plan_draft', { actionPlan: toolOutput });
+            }
+          } catch (toolErr: any) {
+            toolOutput = { error: toolErr.message || 'Tool execution failed' };
+          }
+
+          messages.push({
+            role: 'tool',
+            tool_call_id: call.id,
+            name: fnName,
+            content: safeJsonStringify(toolOutput)
+          });
+        }
+
+        // Loop to let Claude provide final explanation after tool output
+        continue;
+      }
+
+      // No tool calls: final answer finished
+      break;
+    }
+
+    if (!finalAssistantText && generatedActionPlan) {
+      finalAssistantText = `I have generated an Action Plan for your review. Please inspect the rate, fees, and auto-source breakdown below, then unlock with your PIN & device passkey to execute.`;
+      onEvent('text_delta', { delta: finalAssistantText });
+    }
+
+    await complianceService.recordAudit(
+      'AI_AGENT',
+      'claude_openrouter',
+      'OPENROUTER_STREAM_INTERACTION_COMPLETED',
+      'AGENT',
+      userId,
+      {
+        model: this.getModel(),
+        turns: currentTurn,
+        toolCalls: toolCallsExecuted,
+        hasActionPlan: Boolean(generatedActionPlan)
+      }
+    );
+
+    onEvent('done', {
+      finalMessage: finalAssistantText || 'I am ready to help you with your transfers, savings, or investments.',
+      actionPlan: generatedActionPlan,
+      toolCallsExecuted
+    });
   }
 }
 

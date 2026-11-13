@@ -10,6 +10,7 @@
   "scripts": {
     "test": "npm run test --workspaces --if-present",
     "test:api": "npm --workspace=apps/api run test",
+    "eval:live": "npm --workspace=apps/api run eval:live",
     "test:shared": "npm --workspace=packages/shared run test",
     "build": "npm run build --workspaces --if-present",
     "start:api": "npm --workspace=apps/api start",

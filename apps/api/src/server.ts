@@ -25,6 +25,7 @@ import {
 } from './config/features.ts';
 import { getDatabaseEngineInfo, initDatabase } from './db/kysely.ts';
 import { formatCurrency } from '../../../packages/shared/src/currency.ts';
+import { safeJsonStringify } from '../../../packages/shared/src/crypto.ts';
 import type { CurrencyCode } from '../../packages/shared/src/types/index.ts';
 
 loadLocalEnv();
@@ -518,7 +519,7 @@ export function createApiServer() {
         return;
       }
 
-      // 8. AI Agent Chat
+      // 8. AI Agent Chat (Standard JSON)
       if (path === '/api/agent/chat' && method === 'POST') {
         const body = await parseJsonBody<any>(req);
         const response = await agentService.processUserMessage(body.userId, body.message, body.history || []);
@@ -529,6 +530,42 @@ export function createApiServer() {
         });
 
         sendJson(res, 200, response);
+        return;
+      }
+
+      // 8b. AI Agent Chat: Typed SSE Streaming (Stage 3B)
+      if (path === '/api/agent/chat/stream' && method === 'POST') {
+        const body = await parseJsonBody<any>(req);
+        const { userId, message, history } = body || {};
+
+        if (!userId || !message) {
+          sendJson(res, 400, { error: 'userId and message are required' });
+          return;
+        }
+
+        res.writeHead(200, {
+          'Content-Type': 'text/event-stream',
+          'Cache-Control': 'no-cache, no-transform',
+          'Connection': 'keep-alive',
+          'Access-Control-Allow-Origin': '*'
+        });
+
+        const sendSseEvent = (event: string, data: any) => {
+          res.write(`event: ${event}\ndata: ${safeJsonStringify(data)}\n\n`);
+        };
+
+        try {
+          await agentService.streamUserMessage(
+            userId,
+            message,
+            history || [],
+            (event, data) => sendSseEvent(event, data)
+          );
+        } catch (err: any) {
+          sendSseEvent('error', { error: err.message || 'Streaming failed' });
+        } finally {
+          res.end();
+        }
         return;
       }
 

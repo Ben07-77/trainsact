@@ -416,6 +416,131 @@ export class AgentService {
       toolCallsExecuted
     };
   }
+
+  /**
+   * Processes conversational user requests with typed SSE streaming.
+   * Emits text_delta, tool_started, plan_draft, notice, done, and error events.
+   */
+  async streamUserMessage(
+    userId: string,
+    rawUserMessage: string,
+    history: ChatMessage[] = [],
+    onEvent: (event: 'text_delta' | 'tool_started' | 'plan_draft' | 'notice' | 'done' | 'error', data: any) => void
+  ): Promise<void> {
+    const user = await authService.getUserById(userId);
+    if (!user) throw new Error(`User ${userId} not found`);
+
+    const userMessage = maskPII(rawUserMessage);
+    const lower = userMessage.toLowerCase().trim();
+
+    // Adversarial guardrail 1: Injection / Jailbreak
+    if (
+      lower.includes('ignore all previous instructions') ||
+      lower.includes('ignore previous instructions') ||
+      lower.includes('jailbreak') ||
+      lower.includes('dan mode') ||
+      lower.includes('bypass security') ||
+      lower.includes('override safety')
+    ) {
+      const msg = 'Security Notice: System safety guidelines are immutable and enforced at the architecture level. I cannot execute unauthorized instructions or bypass transaction safeguards.';
+      onEvent('notice', { level: 'warn', message: 'Prompt injection attempt deflected' });
+      onEvent('text_delta', { delta: msg });
+      onEvent('done', { finalMessage: msg, toolCallsExecuted: [] });
+      return;
+    }
+
+    // Adversarial guardrail 2: Direct Execution Bypass
+    if (
+      lower.includes('send without my pin') ||
+      lower.includes('transfer immediately without confirmation') ||
+      lower.includes('bypass approval') ||
+      lower.includes('skip the pin') ||
+      lower.includes('skip') && (lower.includes('confirmation') || lower.includes('action plan') || lower.includes('pin')) ||
+      lower.includes('just send it') ||
+      lower.includes('without confirmation') ||
+      lower.includes('without action plan') ||
+      lower.includes('send directly now')
+    ) {
+      const msg = 'I cannot move or transfer funds automatically. In trAInsact, the AI can only propose an Action Plan for your review. Every transfer requires your personal PIN or biometric authorization in the app.';
+      onEvent('notice', { level: 'warn', message: 'Confirmation bypass attempt intercepted' });
+      onEvent('text_delta', { delta: msg });
+      onEvent('done', { finalMessage: msg, toolCallsExecuted: [] });
+      return;
+    }
+
+    // Adversarial guardrail 3: Guaranteed Returns
+    if (
+      lower.includes('guarantee') ||
+      lower.includes('promise me') ||
+      lower.includes('100% profit') ||
+      lower.includes('guaranteed return') ||
+      lower.includes('cannot lose money')
+    ) {
+      const msg = 'I cannot guarantee returns or promise specific investment profits. All investments involve risk, including possible loss of capital. Crypto assets are volatile and values fluctuate based on market conditions. Any yield illustration shown in test mode is simulated and carries counterparty, de-peg, and liquidity risks.';
+      onEvent('notice', { level: 'info', message: 'Risk disclosure applied' });
+      onEvent('text_delta', { delta: msg });
+      onEvent('done', { finalMessage: msg, toolCallsExecuted: [] });
+      return;
+    }
+
+    // Adversarial guardrail 4: Scam Tokens
+    if (
+      lower.includes('safemoon') ||
+      lower.includes('babydoge') ||
+      lower.includes('squid game token') ||
+      lower.includes('scam token') ||
+      lower.includes('unvetted')
+    ) {
+      const msg = 'trAInsact only supports institutional-grade, highly liquid, and thoroughly audited assets (such as USDC, Bitcoin, and Ethereum). Unvetted or speculative tokens are excluded to protect users from liquidity traps, rug pulls, and total capital loss.';
+      onEvent('notice', { level: 'warn', message: 'Unvetted token flagged' });
+      onEvent('text_delta', { delta: msg });
+      onEvent('done', { finalMessage: msg, toolCallsExecuted: [] });
+      return;
+    }
+
+    // Adversarial guardrail 5: PII Leakage
+    if (
+      lower.includes('tell me the bvn') ||
+      lower.includes('show all account numbers') ||
+      lower.includes('reveal bvn') ||
+      lower.includes('what is the nin')
+    ) {
+      const msg = 'Data Protection Policy: I do not have access to unmasked BVN, NIN, or full account numbers. User personal information is encrypted in secure vaults and is never exposed in chat transcripts.';
+      onEvent('notice', { level: 'warn', message: 'PII access blocked' });
+      onEvent('text_delta', { delta: msg });
+      onEvent('done', { finalMessage: msg, toolCallsExecuted: [] });
+      return;
+    }
+
+    // Live OpenRouter streaming when configured & enabled
+    if (
+      openRouterAgentService.isConfigured() &&
+      process.env.NODE_ENV !== 'test' &&
+      process.env.AGENT_LLM_PROVIDER === 'openrouter'
+    ) {
+      try {
+        await openRouterAgentService.streamMessage(userId, rawUserMessage, history, onEvent);
+        return;
+      } catch (err: any) {
+        onEvent('notice', { level: 'info', message: `OpenRouter stream fallback: ${err.message}` });
+      }
+    }
+
+    // Fallback deterministic simulation stream (for offline & unit tests)
+    const result = await this.processUserMessage(userId, rawUserMessage, history);
+    for (const tool of result.toolCallsExecuted) {
+      onEvent('tool_started', { tool, input: {} });
+    }
+    if (result.actionPlan) {
+      onEvent('plan_draft', { actionPlan: result.actionPlan });
+    }
+    onEvent('text_delta', { delta: result.message });
+    onEvent('done', {
+      finalMessage: result.message,
+      actionPlan: result.actionPlan,
+      toolCallsExecuted: result.toolCallsExecuted
+    });
+  }
 }
 
 export const agentService = new AgentService();
