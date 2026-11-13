@@ -117,14 +117,14 @@ export class LedgerService {
   }
 
   async getSystemAccount(
-    name: 'SETTLEMENT' | 'ESCROW' | 'FEES' | 'TREASURY' | 'CLEARING' | 'SUSPENSE',
+    name: 'SETTLEMENT' | 'ESCROW' | 'FEES' | 'TREASURY' | 'CLEARING' | 'SUSPENSE' | 'TICKET_ESCROW',
     currency: CurrencyCode
   ): Promise<LedgerAccount> {
     const code = `SYS:${name}:${currency}`;
     const type: AccountType =
       name === 'FEES'
         ? 'REVENUE'
-        : name === 'SUSPENSE' || name === 'CLEARING'
+        : name === 'SUSPENSE' || name === 'CLEARING' || name === 'TICKET_ESCROW'
           ? 'ASSET'
           : 'LIABILITY';
     return this.getOrCreateAccount(code, currency, type, `System ${name} ${currency}`, null);
@@ -158,6 +158,39 @@ export class LedgerService {
       balanceMinor,
       formatted: formatCurrency(balanceMinor, currency)
     };
+  }
+
+  async getUserBalance(userId: string, currency: CurrencyCode): Promise<AccountBalance> {
+    const account = await this.getUserAccount(userId, currency);
+    return this.getAccountBalance(account.id);
+  }
+
+  async getUserBalances(userId: string): Promise<AccountBalance[]> {
+    const db = await getDb();
+    const rows = await db
+      .selectFrom('accounts')
+      .leftJoin('account_balances', 'account_balances.account_id', 'accounts.id')
+      .select([
+        'accounts.id as id',
+        'accounts.user_id as user_id',
+        'accounts.currency as currency',
+        'account_balances.balance_minor as balance_minor'
+      ])
+      .where('accounts.user_id', '=', userId)
+      .where('accounts.type', '=', 'ASSET')
+      .execute();
+
+    return rows.map((r) => {
+      const balanceMinor = BigInt(r.balance_minor ?? '0');
+      const currency = r.currency as CurrencyCode;
+      return {
+        accountId: r.id,
+        userId: r.user_id,
+        currency,
+        balanceMinor,
+        formatted: formatCurrency(balanceMinor, currency)
+      };
+    });
   }
 
   /**

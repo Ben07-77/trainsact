@@ -15,6 +15,7 @@ import { webhookInboxService } from './modules/providers/webhook-inbox.service.t
 import { cardService } from './modules/cards/card.service.ts';
 import { marketService } from './modules/markets/market.service.ts';
 import { taxService } from './modules/tax/tax.service.ts';
+import { ticketsService } from './modules/tickets/tickets.service.ts';
 import { aiGatewayService } from './modules/agent/ai-gateway.service.ts';
 import { mcpServer } from './mcp/server.ts';
 import {
@@ -782,6 +783,132 @@ export function createApiServer() {
         const statements = body.statements || [];
         const report = await reconciliationService.runDailyReconciliation(providerId, statements, body.date);
         sendJson(res, 200, { success: true, report });
+        return;
+      }
+
+      // 15b. Spending Tickets (Delegated Allowance Vouchers)
+      if (path === '/api/tickets' && method === 'GET') {
+        const userId = url.searchParams.get('userId');
+        if (!userId) {
+          sendJson(res, 400, { error: 'userId query parameter required' });
+          return;
+        }
+        const tickets = await ticketsService.listTicketsForUser(userId);
+        sendJson(res, 200, tickets);
+        return;
+      }
+
+      if (path === '/api/tickets/detail' && method === 'GET') {
+        const ticketId = url.searchParams.get('ticketId');
+        if (!ticketId) {
+          sendJson(res, 400, { error: 'ticketId query parameter required' });
+          return;
+        }
+        const ticket = await ticketsService.getTicketById(ticketId);
+        if (!ticket) {
+          sendJson(res, 404, { error: 'Ticket not found' });
+          return;
+        }
+        sendJson(res, 200, { ticket });
+        return;
+      }
+
+      if (path === '/api/tickets/escrow-check' && method === 'GET') {
+        const currency = (url.searchParams.get('currency') || 'NGN') as CurrencyCode;
+        const invariant = await ticketsService.verifyTicketEscrowInvariant(currency);
+        sendJson(res, 200, invariant);
+        return;
+      }
+
+      if (path === '/api/tickets/create' && method === 'POST') {
+        const body = await parseJsonBody<any>(req);
+        const {
+          grantorUserId,
+          granteeIdentifier,
+          currency,
+          amountMinor,
+          purpose,
+          expiresInDays,
+          antiScamWarningAcknowledged,
+          coolingOffMinutes,
+          idempotencyKey,
+          pin
+        } = body || {};
+
+        if (!grantorUserId || !granteeIdentifier || !currency || !amountMinor || !purpose) {
+          sendJson(res, 400, {
+            error: 'grantorUserId, granteeIdentifier, currency, amountMinor, and purpose are required'
+          });
+          return;
+        }
+
+        if (pin) {
+          const pinRes = await authService.verifyUserPinResult(grantorUserId, pin);
+          if (!pinRes.verified) {
+            sendJson(res, 401, { error: pinRes.error || 'Invalid PIN' });
+            return;
+          }
+        }
+
+        try {
+          const ticket = await ticketsService.createTicket({
+            grantorUserId,
+            granteeIdentifier,
+            currency: currency as CurrencyCode,
+            amountMinor: BigInt(amountMinor),
+            purpose,
+            expiresInDays: expiresInDays ? Number(expiresInDays) : 7,
+            antiScamWarningAcknowledged: Boolean(antiScamWarningAcknowledged),
+            coolingOffMinutes: coolingOffMinutes ? Number(coolingOffMinutes) : undefined,
+            idempotencyKey: idempotencyKey || `tkt_api_create_${Date.now()}`
+          });
+          sendJson(res, 201, { success: true, ticket });
+        } catch (err: any) {
+          sendJson(res, 400, { error: err.message });
+        }
+        return;
+      }
+
+      if (path === '/api/tickets/redeem' && method === 'POST') {
+        const body = await parseJsonBody<any>(req);
+        const { ticketId, granteeUserId, amountMinor, payoutMethod, destinationAccount, idempotencyKey } = body || {};
+        if (!ticketId || !granteeUserId || !amountMinor) {
+          sendJson(res, 400, { error: 'ticketId, granteeUserId, and amountMinor are required' });
+          return;
+        }
+        try {
+          const result = await ticketsService.redeemTicket({
+            ticketId,
+            granteeUserId,
+            amountMinor: BigInt(amountMinor),
+            payoutMethod: payoutMethod || 'INTERNAL_LEDGER',
+            destinationAccount,
+            idempotencyKey: idempotencyKey || `tkt_api_redeem_${Date.now()}`
+          });
+          sendJson(res, 200, { success: true, ...result });
+        } catch (err: any) {
+          sendJson(res, 400, { error: err.message });
+        }
+        return;
+      }
+
+      if (path === '/api/tickets/revoke' && method === 'POST') {
+        const body = await parseJsonBody<any>(req);
+        const { ticketId, grantorUserId, reason } = body || {};
+        if (!ticketId || !grantorUserId) {
+          sendJson(res, 400, { error: 'ticketId and grantorUserId are required' });
+          return;
+        }
+        try {
+          const ticket = await ticketsService.revokeTicket({
+            ticketId,
+            grantorUserId,
+            reason
+          });
+          sendJson(res, 200, { success: true, ticket });
+        } catch (err: any) {
+          sendJson(res, 400, { error: err.message });
+        }
         return;
       }
 

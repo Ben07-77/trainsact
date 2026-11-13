@@ -851,6 +851,57 @@
       animation: tickerScroll 26s linear infinite;
     }
     .animate-ticker:hover { animation-play-state: paused; }
+
+    /* Perforated Spending Ticket Card & Escrow Health Styles */
+    .ticket-card {
+      position: relative;
+      background: var(--surface-bg);
+      border: 1.5px solid var(--border-color);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .ticket-card:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+    }
+    .ticket-header-band {
+      background: linear-gradient(135deg, rgba(255, 107, 0, 0.10), rgba(255, 107, 0, 0.02));
+      border-bottom: 1px dashed var(--border-color);
+      padding: 10px 14px;
+    }
+    .ticket-perforation {
+      position: relative;
+      border-top: 2px dashed var(--border-color);
+      margin: 12px -16px;
+    }
+    .ticket-perforation::before,
+    .ticket-perforation::after {
+      content: '';
+      position: absolute;
+      top: -9px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--shell-bg);
+      border: 1.5px solid var(--border-color);
+      box-sizing: border-box;
+    }
+    .ticket-perforation::before {
+      left: -9px;
+      clip-path: polygon(50% 0, 100% 0, 100% 100%, 50% 100%);
+    }
+    .ticket-perforation::after {
+      right: -9px;
+      clip-path: polygon(0 0, 50% 0, 50% 100%, 0 100%);
+    }
+    .ticket-serial {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-size: 9px;
+    }
   </style>
 </head>
 <body class="flex justify-center min-h-screen font-sans p-0 sm:p-5">
@@ -1150,10 +1201,11 @@
           <button class="btn-back-home btn-glass text-[11px] font-mono px-3 py-1">&larr; Home</button>
         </div>
 
-        <!-- Mode Toggle: Bank/Mobile vs @Username / Account # -->
-        <div class="theme-tint p-1 rounded-full border flex text-xs font-mono">
-          <button id="btn-send-mode-rail" class="flex-1 py-1.5 rounded-full theme-card font-bold theme-text-accent shadow-xs">🌍 Bank &amp; Mobile</button>
-          <button id="btn-send-mode-username" class="flex-1 py-1.5 rounded-full theme-text-muted font-bold">@Username / Acct #</button>
+        <!-- Mode Toggle: Bank/Mobile vs @Username / Account # vs Spending Tickets -->
+        <div class="theme-tint p-1 rounded-full border flex text-[11px] font-mono">
+          <button id="btn-send-mode-rail" class="flex-1 py-1.5 rounded-full theme-card font-bold theme-text-accent shadow-xs">🌍 Bank</button>
+          <button id="btn-send-mode-username" class="flex-1 py-1.5 rounded-full theme-text-muted font-bold">@Username</button>
+          <button id="btn-send-mode-tickets" class="flex-1 py-1.5 rounded-full theme-text-muted font-bold">🎟️ Tickets</button>
         </div>
 
         <!-- Bank / Mobile Transfer View -->
@@ -1268,6 +1320,141 @@
           <button id="btn-submit-p2p" class="btn-glass-primary w-full py-3 text-xs font-mono uppercase tracking-wider">
             Preview P2P Transfer (Zero Fee)
           </button>
+        </div>
+
+        <!-- Spending Tickets View (Delegated Allowance Vouchers & Escrow) -->
+        <div id="section-send-tickets" class="space-y-4 font-mono text-xs hidden">
+          <!-- Ticket Sub-Navigation -->
+          <div class="theme-tint p-1 rounded-xl border flex text-[11px] font-bold">
+            <button id="tab-ticket-issue" class="flex-1 py-1.5 rounded-lg theme-card theme-text-accent shadow-xs transition">Issue Ticket</button>
+            <button id="tab-ticket-list" class="flex-1 py-1.5 rounded-lg theme-text-muted transition">My Tickets (<span id="ticket-count-badge">0</span>)</button>
+            <button id="tab-ticket-escrow" class="flex-1 py-1.5 rounded-lg theme-text-muted transition">Escrow Status</button>
+          </div>
+
+          <!-- 1. Issue Ticket Sub-View -->
+          <div id="subview-ticket-issue" class="theme-card border-2 rounded-2xl p-4 space-y-3">
+            <div class="flex justify-between items-center">
+              <div>
+                <span class="font-serif font-bold text-sm theme-text-main block">Issue Delegated Spending Ticket</span>
+                <span class="text-[9px] theme-text-muted font-mono">Pre-fund an allowance voucher. Redeemable on demand.</span>
+              </div>
+              <span class="text-[9px] theme-badge-accent border px-2 py-0.5 rounded-full font-bold">POOLED ESCROW</span>
+            </div>
+
+            <!-- Anti-Scam Protection Warning Banner -->
+            <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 space-y-1">
+              <div class="flex items-center gap-1.5 text-amber-500 font-bold text-[11px]">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                <span>Anti-Scam Disclosure</span>
+              </div>
+              <p class="text-[9px] theme-text-muted leading-relaxed">
+                Tickets are like digital traveller's cheques. Only issue tickets to people or vendors you personally know and trust. Redeemed funds cannot be reversed. You retain the right to revoke and immediately refund any unredeemed balance at any time.
+              </p>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-[10px] font-bold theme-text-main block">1. Grantee @Username or Account #</label>
+              <div class="flex gap-2">
+                <input id="input-ticket-grantee" type="text" placeholder="@amaka or 3020001002" class="theme-input flex-1 p-2.5 rounded-xl border text-xs">
+                <button type="button" id="btn-verify-ticket-grantee" class="btn-glass px-3 text-[10px]">Verify</button>
+              </div>
+              <div id="ticket-grantee-msg" class="text-[10px] theme-text-accent font-sans hidden"></div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="text-[10px] font-bold theme-text-main block mb-1">2. Asset</label>
+                <select id="select-ticket-currency" class="theme-input w-full p-2.5 rounded-xl border text-xs font-bold">
+                  <option value="NGN" selected>NGN (₦)</option>
+                  <option value="USD">USD ($)</option>
+                  <option value="USDC">USDC ($)</option>
+                </select>
+              </div>
+              <div class="col-span-2">
+                <div class="flex justify-between items-center mb-1">
+                  <label class="text-[10px] font-bold theme-text-main">3. Allowance Amount</label>
+                  <span id="ticket-avail-bal" class="text-[9px] font-bold theme-text-accent">Avail: ₦0.00</span>
+                </div>
+                <input id="input-ticket-amount" type="number" min="1" step="any" value="20000" class="theme-input w-full p-2.5 rounded-xl border text-xs font-bold">
+              </div>
+            </div>
+
+            <div>
+              <label class="text-[10px] font-bold theme-text-main block mb-1">4. Purpose / Tag</label>
+              <input id="input-ticket-purpose" type="text" placeholder="e.g. Groceries &amp; Weekly Living Allowance" value="Family &amp; Groceries Allowance" class="theme-input w-full p-2.5 rounded-xl border text-xs">
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-[10px] font-bold theme-text-main block mb-1">Expires In</label>
+                <select id="select-ticket-expiry" class="theme-input w-full p-2 rounded-xl border text-xs">
+                  <option value="30" selected>30 Days</option>
+                  <option value="7">7 Days</option>
+                  <option value="90">90 Days</option>
+                  <option value="365">1 Year</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[10px] font-bold theme-text-main block mb-1">Cooling-Off Lock</label>
+                <select id="select-ticket-cooling" class="theme-input w-full p-2 rounded-xl border text-xs">
+                  <option value="0" selected>None (Immediate)</option>
+                  <option value="15">15 Minutes</option>
+                  <option value="60">1 Hour</option>
+                  <option value="1440">24 Hours</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Mandatory Anti-Scam Checkbox -->
+            <label class="flex items-start gap-2 cursor-pointer pt-1">
+              <input type="checkbox" id="chk-ticket-antiscam" class="mt-0.5 rounded border text-[#FF6B00] focus:ring-0">
+              <span class="text-[10px] theme-text-muted leading-tight">
+                I acknowledge the anti-scam disclosure and confirm this delegated voucher. Funds will be locked in pooled escrow until redeemed or revoked.
+              </span>
+            </label>
+
+            <button id="btn-submit-ticket-create" class="btn-glass-primary w-full py-3 text-xs font-mono uppercase tracking-wider">
+              Issue Spending Ticket
+            </button>
+            <div id="ticket-create-status" class="text-[10px] text-center font-sans hidden"></div>
+          </div>
+
+          <!-- 2. Active Tickets List Sub-View -->
+          <div id="subview-ticket-list" class="space-y-3 hidden">
+            <div class="flex justify-between items-center px-1">
+              <span class="text-[10px] font-bold uppercase tracking-wider theme-text-muted">Tickets in Vault</span>
+              <button id="btn-refresh-tickets" class="btn-glass text-[10px] px-2.5 py-1">↻ Refresh</button>
+            </div>
+            <div id="tickets-container" class="space-y-3">
+              <!-- Dynamically populated ticket cards -->
+            </div>
+          </div>
+
+          <!-- 3. Escrow Solvency Sub-View -->
+          <div id="subview-ticket-escrow" class="theme-card border-2 rounded-2xl p-4 space-y-3 hidden">
+            <div class="flex justify-between items-center">
+              <div>
+                <span class="font-serif font-bold text-sm theme-text-main block">Pooled Escrow Solvency Invariant</span>
+                <span class="text-[9px] theme-text-muted font-mono">TICKET_ESCROW holds == Sum of all active ticket balances</span>
+              </div>
+              <button id="btn-check-escrow-solvency" class="btn-glass text-[10px] px-2.5 py-1">Audit Now</button>
+            </div>
+            <div id="escrow-audit-card" class="theme-soft border p-3 rounded-xl space-y-2">
+              <div class="flex justify-between text-[11px]">
+                <span class="theme-text-muted">Escrow Account (TICKET_ESCROW):</span>
+                <strong id="escrow-stat-balance" class="theme-text-accent font-mono font-bold">₦0.00</strong>
+              </div>
+              <div class="flex justify-between text-[11px]">
+                <span class="theme-text-muted">Active Tickets Liability Sum:</span>
+                <strong id="escrow-stat-sum" class="theme-text-main font-mono font-bold">₦0.00</strong>
+              </div>
+              <div class="ticket-perforation"></div>
+              <div class="flex justify-between items-center text-[11px]">
+                <span class="theme-text-muted">Solvency Invariant:</span>
+                <span id="escrow-stat-status" class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-green-500/20 text-green-500 border border-green-500/30">100% SOLVENT</span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -2716,22 +2903,42 @@
     // =========================================================================
     const btnSendModeRail = document.getElementById('btn-send-mode-rail');
     const btnSendModeUsername = document.getElementById('btn-send-mode-username');
+    const btnSendModeTickets = document.getElementById('btn-send-mode-tickets');
     const secSendRail = document.getElementById('section-send-rail');
     const secSendUsername = document.getElementById('section-send-username');
+    const secSendTickets = document.getElementById('section-send-tickets');
 
-    btnSendModeRail?.addEventListener('click', () => {
-      secSendRail.classList.remove('hidden');
-      secSendUsername.classList.add('hidden');
-      btnSendModeRail.className = 'flex-1 py-1.5 rounded-full theme-card font-bold theme-text-accent shadow-xs';
-      btnSendModeUsername.className = 'flex-1 py-1.5 rounded-full theme-text-muted font-bold';
-    });
-    btnSendModeUsername?.addEventListener('click', () => {
-      secSendUsername.classList.remove('hidden');
-      secSendRail.classList.add('hidden');
-      btnSendModeUsername.className = 'flex-1 py-1.5 rounded-full theme-card font-bold theme-text-accent shadow-xs';
-      btnSendModeRail.className = 'flex-1 py-1.5 rounded-full theme-text-muted font-bold';
-      refreshDirectoryChips();
-    });
+    function setSendMode(mode) {
+      if (secSendRail) secSendRail.classList.toggle('hidden', mode !== 'rail');
+      if (secSendUsername) secSendUsername.classList.toggle('hidden', mode !== 'username');
+      if (secSendTickets) secSendTickets.classList.toggle('hidden', mode !== 'tickets');
+
+      if (btnSendModeRail) {
+        btnSendModeRail.className = mode === 'rail'
+          ? 'flex-1 py-1.5 rounded-full theme-card font-bold theme-text-accent shadow-xs'
+          : 'flex-1 py-1.5 rounded-full theme-text-muted font-bold';
+      }
+      if (btnSendModeUsername) {
+        btnSendModeUsername.className = mode === 'username'
+          ? 'flex-1 py-1.5 rounded-full theme-card font-bold theme-text-accent shadow-xs'
+          : 'flex-1 py-1.5 rounded-full theme-text-muted font-bold';
+      }
+      if (btnSendModeTickets) {
+        btnSendModeTickets.className = mode === 'tickets'
+          ? 'flex-1 py-1.5 rounded-full theme-card font-bold theme-text-accent shadow-xs'
+          : 'flex-1 py-1.5 rounded-full theme-text-muted font-bold';
+      }
+
+      if (mode === 'username') refreshDirectoryChips();
+      if (mode === 'tickets') {
+        updateTicketFormBalance();
+        loadTicketsList();
+      }
+    }
+
+    btnSendModeRail?.addEventListener('click', () => setSendMode('rail'));
+    btnSendModeUsername?.addEventListener('click', () => setSendMode('username'));
+    btnSendModeTickets?.addEventListener('click', () => setSendMode('tickets'));
 
     async function resolveP2pRecipient(query) {
       const msg = document.getElementById('username-preview-msg');
@@ -2854,6 +3061,392 @@
         }
       }
     });
+
+    // =========================================================================
+    // SPENDING TICKETS (Delegated Allowance Vouchers & Escrow)
+    // =========================================================================
+    let activeTicketTab = 'issue';
+
+    const tabTicketIssue = document.getElementById('tab-ticket-issue');
+    const tabTicketList = document.getElementById('tab-ticket-list');
+    const tabTicketEscrow = document.getElementById('tab-ticket-escrow');
+    const subviewTicketIssue = document.getElementById('subview-ticket-issue');
+    const subviewTicketList = document.getElementById('subview-ticket-list');
+    const subviewTicketEscrow = document.getElementById('subview-ticket-escrow');
+
+    function setTicketSubTab(tab) {
+      activeTicketTab = tab;
+      subviewTicketIssue?.classList.toggle('hidden', tab !== 'issue');
+      subviewTicketList?.classList.toggle('hidden', tab !== 'list');
+      subviewTicketEscrow?.classList.toggle('hidden', tab !== 'escrow');
+
+      if (tabTicketIssue) {
+        tabTicketIssue.className = tab === 'issue'
+          ? 'flex-1 py-1.5 rounded-lg theme-card theme-text-accent shadow-xs transition'
+          : 'flex-1 py-1.5 rounded-lg theme-text-muted transition';
+      }
+      if (tabTicketList) {
+        tabTicketList.className = tab === 'list'
+          ? 'flex-1 py-1.5 rounded-lg theme-card theme-text-accent shadow-xs transition'
+          : 'flex-1 py-1.5 rounded-lg theme-text-muted transition';
+      }
+      if (tabTicketEscrow) {
+        tabTicketEscrow.className = tab === 'escrow'
+          ? 'flex-1 py-1.5 rounded-lg theme-card theme-text-accent shadow-xs transition'
+          : 'flex-1 py-1.5 rounded-lg theme-text-muted transition';
+      }
+
+      if (tab === 'issue') updateTicketFormBalance();
+      if (tab === 'list') loadTicketsList();
+      if (tab === 'escrow') auditEscrowSolvency();
+    }
+
+    tabTicketIssue?.addEventListener('click', () => setTicketSubTab('issue'));
+    tabTicketList?.addEventListener('click', () => setTicketSubTab('list'));
+    tabTicketEscrow?.addEventListener('click', () => setTicketSubTab('escrow'));
+
+    function updateTicketFormBalance() {
+      const cur = document.getElementById('select-ticket-currency')?.value || 'NGN';
+      const balEl = document.getElementById('ticket-avail-bal');
+      if (!balEl) return;
+      const b = (walletBalances || []).find(x => x.currency === cur);
+      balEl.innerText = `Avail: ${b ? b.formatted : (CURRENCY_SYMBOLS[cur] || '') + '0.00'}`;
+    }
+
+    document.getElementById('select-ticket-currency')?.addEventListener('change', updateTicketFormBalance);
+
+    // Verify Grantee Identifier
+    document.getElementById('btn-verify-ticket-grantee')?.addEventListener('click', async () => {
+      const input = document.getElementById('input-ticket-grantee');
+      const msg = document.getElementById('ticket-grantee-msg');
+      const val = (input?.value || '').trim();
+      if (!val) return;
+      try {
+        const res = await fetch(`${API_URL}/users/resolve?query=${encodeURIComponent(val)}`);
+        const data = await res.json();
+        if (res.ok && data.user) {
+          if (msg) {
+            msg.className = 'text-[10px] text-emerald-500 font-sans';
+            msg.innerText = `Verified: ${data.user.fullName} (@${data.user.username}) · Acct: ${data.user.accountNumber}`;
+            msg.classList.remove('hidden');
+          }
+        } else {
+          if (msg) {
+            msg.className = 'text-[10px] text-rose-500 font-sans';
+            msg.innerText = data.error || `Recipient "${val}" not found`;
+            msg.classList.remove('hidden');
+          }
+        }
+      } catch (err) {
+        if (msg) {
+          msg.className = 'text-[10px] text-rose-500 font-sans';
+          msg.innerText = err.message || 'Verification request failed';
+          msg.classList.remove('hidden');
+        }
+      }
+    });
+
+    // Submit Issue Ticket
+    document.getElementById('btn-submit-ticket-create')?.addEventListener('click', async () => {
+      if (!currentUser) return;
+      const grantee = (document.getElementById('input-ticket-grantee')?.value || '').trim();
+      const currency = document.getElementById('select-ticket-currency')?.value || 'NGN';
+      const amtVal = parseFloat(document.getElementById('input-ticket-amount')?.value || '0');
+      const purpose = (document.getElementById('input-ticket-purpose')?.value || 'Spending Allowance').trim();
+      const expiryDays = parseInt(document.getElementById('select-ticket-expiry')?.value || '30', 10);
+      const coolingMinutes = parseInt(document.getElementById('select-ticket-cooling')?.value || '0', 10);
+      const ackScam = document.getElementById('chk-ticket-antiscam')?.checked;
+      const statusEl = document.getElementById('ticket-create-status');
+
+      if (!grantee || amtVal <= 0) {
+        if (statusEl) {
+          statusEl.className = 'text-[10px] text-rose-500 font-sans';
+          statusEl.innerText = 'Please specify grantee identifier and a positive allowance amount.';
+          statusEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      if (!ackScam) {
+        if (statusEl) {
+          statusEl.className = 'text-[10px] text-amber-500 font-sans font-bold';
+          statusEl.innerText = 'You must acknowledge the anti-scam disclosure before issuing a spending ticket.';
+          statusEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      const decimals = ASSET_DECIMALS[currency] ?? 2;
+      const amountMinor = Math.round(amtVal * Math.pow(10, decimals)).toString();
+
+      try {
+        if (statusEl) {
+          statusEl.className = 'text-[10px] text-[#FF6B00] font-sans animate-pulse';
+          statusEl.innerText = 'Authorizing ticket issuance & holding funds in pooled escrow...';
+          statusEl.classList.remove('hidden');
+        }
+
+        const res = await fetch(`${API_URL}/tickets/create`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            grantorUserId: currentUser.id,
+            granteeIdentifier: grantee,
+            currency,
+            amountMinor,
+            purpose,
+            expiresInDays: expiryDays,
+            antiScamWarningAcknowledged: true,
+            coolingOffMinutes: coolingMinutes,
+            pin: '1234'
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || 'Failed to issue spending ticket');
+        }
+
+        if (statusEl) {
+          statusEl.className = 'text-[10px] text-emerald-500 font-sans font-bold';
+          statusEl.innerText = `Ticket #${data.ticket.id.slice(-6)} issued! Funds held in TICKET_ESCROW.`;
+        }
+
+        await refreshBalances();
+        setTicketSubTab('list');
+      } catch (err) {
+        if (statusEl) {
+          statusEl.className = 'text-[10px] text-rose-500 font-sans';
+          statusEl.innerText = err.message || 'Ticket creation error';
+          statusEl.classList.remove('hidden');
+        }
+      }
+    });
+
+    // Refresh tickets list
+    document.getElementById('btn-refresh-tickets')?.addEventListener('click', loadTicketsList);
+
+    async function loadTicketsList() {
+      if (!currentUser) return;
+      const container = document.getElementById('tickets-container');
+      const badge = document.getElementById('ticket-count-badge');
+      if (!container) return;
+
+      try {
+        const res = await fetch(`${API_URL}/tickets?userId=${currentUser.id}`);
+        const data = await res.json();
+        if (!res.ok) return;
+
+        const granted = data.granted || [];
+        const received = data.received || [];
+        const allTickets = [...received.map(t => ({ ...t, _role: 'grantee' })), ...granted.map(t => ({ ...t, _role: 'grantor' }))];
+
+        const activeCount = allTickets.filter(t => t.status === 'ACTIVE').length;
+        if (badge) badge.innerText = activeCount.toString();
+
+        if (allTickets.length === 0) {
+          container.innerHTML = `
+            <div class="theme-card border p-6 rounded-2xl text-center space-y-2">
+              <span class="text-3xl block">🎟️</span>
+              <span class="font-bold theme-text-main text-xs block">No Spending Tickets Yet</span>
+              <p class="text-[10px] theme-text-muted">Issue delegated spending allowance vouchers to friends, family, or students with instant revocation safety.</p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = allTickets.map(t => {
+          const sym = CURRENCY_SYMBOLS[t.currency] || '';
+          const dec = ASSET_DECIMALS[t.currency] ?? 2;
+          const origAmt = (Number(BigInt(t.amountMinor)) / Math.pow(10, dec)).toLocaleString(undefined, { minimumFractionDigits: 2 });
+          const remAmt = (Number(BigInt(t.remainingMinor)) / Math.pow(10, dec)).toLocaleString(undefined, { minimumFractionDigits: 2 });
+          const pct = Math.max(0, Math.min(100, Math.round((Number(BigInt(t.remainingMinor)) / Number(BigInt(t.amountMinor))) * 100)));
+
+          const statusColors = {
+            ACTIVE: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/30',
+            REDEEMED: 'bg-zinc-500/10 theme-text-muted border-zinc-500/30',
+            REVOKED: 'bg-amber-500/10 text-amber-500 border-amber-500/30',
+            EXPIRED: 'bg-rose-500/10 text-rose-500 border-rose-500/30'
+          };
+          const badgeClass = statusColors[t.status] || 'bg-zinc-500/10 theme-text-muted border-zinc-500/30';
+
+          const isGrantee = t._role === 'grantee';
+          const isGrantor = t._role === 'grantor';
+          const isCooling = t.coolingOffUntil && new Date(t.coolingOffUntil) > new Date();
+
+          let actionButtons = '';
+          if (t.status === 'ACTIVE') {
+            if (isGrantee) {
+              if (isCooling) {
+                const coolLeft = Math.ceil((new Date(t.coolingOffUntil).getTime() - Date.now()) / 60000);
+                actionButtons = `<span class="text-[9px] text-amber-500 font-mono">⏳ Cooling-off (${coolLeft}m left)</span>`;
+              } else {
+                actionButtons = `
+                  <button class="btn-claim-ticket btn-glass-primary px-3 py-1.5 text-[10px]" data-ticket-id="${t.id}" data-max="${t.remainingMinor}" data-curr="${t.currency}">
+                    Claim / Redeem
+                  </button>
+                `;
+              }
+            } else if (isGrantor) {
+              actionButtons = `
+                <button class="btn-revoke-ticket btn-glass text-rose-500 border-rose-500/30 hover:bg-rose-500/10 px-3 py-1.5 text-[10px]" data-ticket-id="${t.id}">
+                  Revoke &amp; Refund
+                </button>
+              `;
+            }
+          }
+
+          return `
+            <div class="ticket-card p-3">
+              <div class="ticket-header-band -m-3 mb-2 flex justify-between items-center">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-sm">🎟️</span>
+                  <span class="ticket-serial text-[#FF6B00] font-bold">#${t.id.slice(0, 12)}</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[9px] font-bold uppercase ${isGrantee ? 'theme-badge-accent' : 'theme-soft'} border px-1.5 py-0.5 rounded">
+                    ${isGrantee ? 'Received' : 'Granted'}
+                  </span>
+                  <span class="text-[9px] font-bold px-2 py-0.5 rounded-full border ${badgeClass}">
+                    ${t.status}
+                  </span>
+                </div>
+              </div>
+
+              <div class="space-y-1.5 pt-1">
+                <div class="flex justify-between items-baseline">
+                  <div>
+                    <span class="font-serif font-bold text-sm theme-text-main block">${t.purpose}</span>
+                    <span class="text-[9px] theme-text-muted">
+                      ${isGrantee ? 'Grantor: Folake' : ('Grantee: ' + t.granteeIdentifier)}
+                    </span>
+                  </div>
+                  <div class="text-right">
+                    <span class="font-mono font-bold text-sm theme-text-accent block">${sym}${remAmt}</span>
+                    <span class="text-[8px] theme-text-muted">of ${sym}${origAmt} ${t.currency}</span>
+                  </div>
+                </div>
+
+                <!-- Allowance Meter -->
+                <div class="w-full bg-black/10 rounded-full h-1.5 overflow-hidden">
+                  <div class="bg-[#FF6B00] h-full rounded-full transition-all" style="width: ${pct}%"></div>
+                </div>
+
+                <div class="ticket-perforation"></div>
+
+                <div class="flex justify-between items-center pt-1">
+                  <span class="text-[9px] font-mono theme-text-muted">
+                    Exp: ${new Date(t.expiresAt).toLocaleDateString()}
+                  </span>
+                  <div class="flex gap-2 items-center">
+                    ${actionButtons}
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Wire up Claim buttons
+        container.querySelectorAll('.btn-claim-ticket').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const ticketId = btn.dataset.ticketId;
+            const maxMinor = BigInt(btn.dataset.max);
+            const curr = btn.dataset.curr;
+            const dec = ASSET_DECIMALS[curr] ?? 2;
+            const maxDecimal = (Number(maxMinor) / Math.pow(10, dec)).toFixed(2);
+
+            const promptVal = prompt('Claim allowance from ticket.\\nEnter amount in ' + curr + ' (Max: ' + maxDecimal + '):', maxDecimal);
+            if (!promptVal) return;
+            const parsedAmt = parseFloat(promptVal);
+            if (isNaN(parsedAmt) || parsedAmt <= 0) {
+              alert('Please enter a valid positive number');
+              return;
+            }
+
+            const claimMinor = Math.min(Number(maxMinor), Math.round(parsedAmt * Math.pow(10, dec))).toString();
+
+            try {
+              btn.innerText = 'Redeeming...';
+              const redeemRes = await fetch(`${API_URL}/tickets/redeem`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  ticketId,
+                  granteeUserId: currentUser.id,
+                  amountMinor: claimMinor,
+                  payoutMethod: 'INTERNAL_LEDGER',
+                  idempotencyKey: `claim_${Date.now()}`
+                })
+              });
+              const rData = await redeemRes.json();
+              if (!redeemRes.ok) throw new Error(rData.error || 'Redemption failed');
+              alert(`Successfully redeemed! Funds transferred to your ${curr} wallet balance.`);
+              await refreshBalances();
+              loadTicketsList();
+            } catch (err) {
+              alert(err.message || 'Redemption error');
+              loadTicketsList();
+            }
+          });
+        });
+
+        // Wire up Revoke buttons
+        container.querySelectorAll('.btn-revoke-ticket').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const ticketId = btn.dataset.ticketId;
+            if (!confirm('Are you sure you want to revoke this ticket? Any remaining allowance will be instantly refunded to your wallet.')) {
+              return;
+            }
+            try {
+              btn.innerText = 'Revoking...';
+              const revRes = await fetch(`${API_URL}/tickets/revoke`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  ticketId,
+                  grantorUserId: currentUser.id,
+                  reason: 'Revoked by grantor'
+                })
+              });
+              const rData = await revRes.json();
+              if (!revRes.ok) throw new Error(rData.error || 'Revocation failed');
+              alert('Ticket revoked. Remaining balance refunded to your wallet.');
+              await refreshBalances();
+              loadTicketsList();
+            } catch (err) {
+              alert(err.message || 'Revocation error');
+              loadTicketsList();
+            }
+          });
+        });
+
+      } catch {}
+    }
+
+    // Escrow Solvency Audit Check
+    document.getElementById('btn-check-escrow-solvency')?.addEventListener('click', auditEscrowSolvency);
+
+    async function auditEscrowSolvency() {
+      const balEl = document.getElementById('escrow-stat-balance');
+      const sumEl = document.getElementById('escrow-stat-sum');
+      const statusEl = document.getElementById('escrow-stat-status');
+      try {
+        const res = await fetch(`${API_URL}/tickets/escrow-check?currency=NGN`);
+        const data = await res.json();
+        if (balEl) balEl.innerText = formatNgn(data.escrowBalance);
+        if (sumEl) sumEl.innerText = formatNgn(data.activeTicketsSum);
+        if (statusEl) {
+          if (data.valid) {
+            statusEl.className = 'px-2 py-0.5 rounded-full text-[9px] font-bold bg-green-500/20 text-green-500 border border-green-500/30';
+            statusEl.innerText = '100% SOLVENT';
+          } else {
+            statusEl.className = 'px-2 py-0.5 rounded-full text-[9px] font-bold bg-rose-500/20 text-rose-500 border border-rose-500/30';
+            statusEl.innerText = 'IMBALANCE DETECTED';
+          }
+        }
+      } catch {}
+    }
 
     const inputTransferAmount = document.getElementById('input-transfer-amount');
     const transferCalcResult = document.getElementById('transfer-calc-result');

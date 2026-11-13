@@ -227,6 +227,37 @@ export interface ReconciliationReportsTable {
   created_at: string;
 }
 
+export interface TicketsTable {
+  id: string;
+  grantor_user_id: string;
+  grantee_identifier: string;
+  grantee_user_id: string | null;
+  currency: string;
+  amount_minor: string;
+  remaining_minor: string;
+  purpose: string;
+  status: 'ACTIVE' | 'REDEEMED' | 'REVOKED' | 'EXPIRED';
+  expires_at: string;
+  anti_scam_warning_acknowledged: boolean;
+  cooling_off_until: string | null;
+  created_at: string;
+  revoked_at: string | null;
+  revocation_reason: string | null;
+}
+
+export interface TicketRedemptionsTable {
+  id: string;
+  ticket_id: string;
+  grantee_user_id: string;
+  amount_minor: string;
+  currency: string;
+  payout_method: 'INTERNAL_LEDGER' | 'BANK_PAYOUT';
+  destination_account: string | null;
+  idempotency_key: string;
+  ledger_tx_id: string;
+  created_at: string;
+}
+
 export interface Database {
   schema_migrations: { id: string; applied_at: string };
   users: UsersTable;
@@ -245,6 +276,8 @@ export interface Database {
   kyc_records: KycRecordsTable;
   audit_logs: AuditLogsTable;
   reconciliation_reports: ReconciliationReportsTable;
+  tickets: TicketsTable;
+  ticket_redemptions: TicketRedemptionsTable;
 }
 
 let activeDb: Kysely<Database> | null = null;

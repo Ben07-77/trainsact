@@ -102,6 +102,21 @@ export const AGENT_TOOLS_DEFINITIONS = [
       },
       required: ['assetOrProduct']
     }
+  },
+  {
+    name: 'draft_ticket_plan',
+    description: 'Drafts a signed Action Plan to create a Delegated Spending Ticket (allowance voucher) for a grantee. DOES NOT EXECUTE.',
+    parameters: {
+      type: 'object',
+      properties: {
+        userId: { type: 'string', description: 'Grantor user ID' },
+        granteeIdentifier: { type: 'string', description: 'Grantee username (@handle), 10-digit account number, or identifier' },
+        currency: { type: 'string', description: 'Currency code (e.g. NGN, USD, USDC)' },
+        amountMinor: { type: 'string', description: 'Allowance amount in minor units' },
+        purpose: { type: 'string', description: 'Allowance purpose (e.g. Groceries, School Fees)' }
+      },
+      required: ['userId', 'granteeIdentifier', 'currency', 'amountMinor', 'purpose']
+    }
   }
 ];
 
@@ -344,6 +359,83 @@ export class AgentToolExecutor {
             }
           ],
           mandatoryNotice: 'Bridge/trAInsact provides educational information and smart routing. This is not individualized investment advice. Capital is at risk.'
+        };
+      }
+
+      case 'draft_ticket_plan': {
+        const fromMinor = BigInt(args.amountMinor);
+        const currency = args.currency as CurrencyCode;
+        const user = await authService.getUserById(args.userId);
+        const deviceKeyId = user?.deviceKeys?.[0]?.id;
+
+        const plan = await actionPlanService.createPlan({
+          userId: args.userId,
+          deviceKeyId,
+          intent: 'CREATE_SPENDING_TICKET',
+          title: `Create Spending Ticket for ${args.granteeIdentifier}`,
+          summary: `Issue ${formatCurrency(fromMinor, currency)} allowance for ${args.purpose}`,
+          fromCurrency: currency,
+          fromAmountMinor: fromMinor,
+          toCurrency: currency,
+          toAmountEstimatedMinor: fromMinor,
+          totalFeeMinor: 0n,
+          feeCurrency: currency,
+          effectiveRateDisplay: '1.00',
+          estimatedSettlementSeconds: 1,
+          steps: [
+            {
+              stepNumber: 1,
+              title: `Lock ${formatCurrency(fromMinor, currency)} in Ticket Escrow`,
+              description: 'Funds are securely escrowed while ticket remains active and can be revoked at any time',
+              type: 'HOLD_FUNDS',
+              fromCurrency: currency,
+              fromAmountMinor: fromMinor,
+              providerId: 'ledger-internal',
+              estimatedDurationSeconds: 1
+            },
+            {
+              stepNumber: 2,
+              title: `Issue Spending Ticket to ${args.granteeIdentifier}`,
+              description: `Delegated spending allowance for "${args.purpose}". Redeemable on-demand.`,
+              type: 'ISSUE_TICKET',
+              fromCurrency: currency,
+              fromAmountMinor: fromMinor,
+              providerId: 'tickets-internal',
+              estimatedDurationSeconds: 1,
+              recipientUsername: args.granteeIdentifier
+            }
+          ],
+          risks: [
+            {
+              category: 'COUNTERPARTY',
+              severity: 'LOW',
+              headline: 'Delegated Voucher Issuance',
+              description: 'Redeemed funds are non-reversible. You can revoke any unredeemed balance at any time.'
+            }
+          ],
+          disclaimers: [
+            'Anti-Scam Notice: Only issue spending tickets to individuals or vendors you know and trust.',
+            'Unused balances are fully refundable upon ticket revocation or expiry.'
+          ],
+          ttlSeconds: 120
+        });
+
+        return {
+          planId: plan.id,
+          title: plan.title,
+          summary: plan.summary,
+          fromCurrency: plan.fromCurrency,
+          fromAmount: fromMinorUnits(plan.fromAmountMinor, plan.fromCurrency),
+          toCurrency: plan.toCurrency,
+          toAmountEstimated: fromMinorUnits(plan.toAmountEstimatedMinor, plan.toCurrency),
+          fee: '0.00',
+          rate: '1.00',
+          expiresAt: plan.expiresAt,
+          planHash: plan.planHash,
+          signature: plan.hmacSignature,
+          status: plan.status,
+          steps: plan.steps,
+          actionPlan: plan
         };
       }
 

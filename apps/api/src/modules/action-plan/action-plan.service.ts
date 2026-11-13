@@ -21,7 +21,7 @@ import { getActionPlanSecret } from '../../config/features.ts';
 export interface CreateActionPlanInput {
   userId: string;
   deviceKeyId?: string;
-  intent: 'BUY_CRYPTO' | 'DOLLAR_SAVINGS' | 'INTERNATIONAL_PAYOUT' | 'DEPOSIT' | 'WITHDRAW' | 'P2P_TRANSFER';
+  intent: 'BUY_CRYPTO' | 'DOLLAR_SAVINGS' | 'INTERNATIONAL_PAYOUT' | 'DEPOSIT' | 'WITHDRAW' | 'P2P_TRANSFER' | 'CREATE_SPENDING_TICKET';
   title: string;
   summary: string;
   fromCurrency: CurrencyCode;

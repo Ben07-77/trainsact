@@ -215,7 +215,7 @@ export interface ActionPlanStep {
   stepNumber: number;
   title: string;
   description: string;
-  type: 'HOLD_FUNDS' | 'EXECUTE_CONVERSION' | 'CONVERT' | 'TRANSFER_SETTLE' | 'PAYOUT';
+  type: 'HOLD_FUNDS' | 'EXECUTE_CONVERSION' | 'CONVERT' | 'TRANSFER_SETTLE' | 'PAYOUT' | 'ISSUE_TICKET' | 'REDEEM_TICKET' | 'P2P_TRANSFER';
   fromCurrency: CurrencyCode;
   fromAmountMinor: bigint;
   toCurrency?: CurrencyCode;
@@ -246,7 +246,7 @@ export interface ActionPlanPayload {
   id: string;
   userId: string;
   deviceKeyId?: string;
-  intent: 'BUY_CRYPTO' | 'DOLLAR_SAVINGS' | 'INTERNATIONAL_PAYOUT' | 'DEPOSIT' | 'WITHDRAW' | 'P2P_TRANSFER';
+  intent: 'BUY_CRYPTO' | 'DOLLAR_SAVINGS' | 'INTERNATIONAL_PAYOUT' | 'DEPOSIT' | 'WITHDRAW' | 'P2P_TRANSFER' | 'CREATE_SPENDING_TICKET';
   title: string;
   summary: string;
   fromCurrency: CurrencyCode;
@@ -262,6 +262,39 @@ export interface ActionPlanPayload {
   disclaimers: string[];
   complianceDecision: ComplianceDecisionRecord;
   expiresAt: string; // ISO 8601
+  createdAt: string;
+}
+
+export type TicketStatus = 'ACTIVE' | 'REDEEMED' | 'REVOKED' | 'EXPIRED';
+
+export interface SpendingTicket {
+  id: string;
+  grantorUserId: string;
+  granteeIdentifier: string;
+  granteeUserId?: string | null;
+  currency: CurrencyCode;
+  amountMinor: bigint;
+  remainingMinor: bigint;
+  purpose: string;
+  status: TicketStatus;
+  expiresAt: string;
+  antiScamWarningAcknowledged: boolean;
+  coolingOffUntil?: string | null;
+  createdAt: string;
+  revokedAt?: string | null;
+  revocationReason?: string | null;
+}
+
+export interface TicketRedemption {
+  id: string;
+  ticketId: string;
+  granteeUserId: string;
+  amountMinor: bigint;
+  currency: CurrencyCode;
+  payoutMethod: 'INTERNAL_LEDGER' | 'BANK_PAYOUT';
+  destinationAccount?: string | null;
+  idempotencyKey: string;
+  ledgerTxId: string;
   createdAt: string;
 }
 

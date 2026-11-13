@@ -15,6 +15,7 @@ import { unifiedBalanceService } from '../ledger/unified-balance.service.ts';
 import { complianceService } from '../compliance/compliance.service.ts';
 import { providerRegistry } from '../providers/registry.ts';
 import { actionPlanService } from '../action-plan/action-plan.service.ts';
+import { ticketsService } from '../tickets/tickets.service.ts';
 
 export interface ExecutePlanOptions {
   timeoutMs?: number;
@@ -582,6 +583,44 @@ export class SagaEngine {
 
   private buildStepsForPlan(plan: ActionPlan): SagaStepDefinition[] {
     const steps: SagaStepDefinition[] = [];
+
+    if (plan.intent === 'CREATE_SPENDING_TICKET') {
+      steps.push({
+        name: 'ISSUE_SPENDING_TICKET',
+        execute: async (ctx) => {
+          const issueStep = ctx.plan.steps.find((s) => s.type === 'ISSUE_TICKET') || ctx.plan.steps[0];
+          const granteeIdentifier =
+            issueStep?.recipientUsername ||
+            issueStep?.recipientAccountNumber ||
+            ctx.plan.title.replace('Create Spending Ticket for ', '');
+
+          const ticket = await ticketsService.createTicket({
+            grantorUserId: ctx.plan.userId,
+            granteeIdentifier,
+            currency: ctx.plan.fromCurrency,
+            amountMinor: ctx.plan.fromAmountMinor,
+            purpose: ctx.plan.summary,
+            antiScamWarningAcknowledged: true,
+            idempotencyKey: ctx.idempotencyKey
+          });
+
+          ctx.stepData.ticketId = ticket.id;
+          ctx.stepData.fundsLocation = 'TICKET_ESCROW';
+          return { success: true, data: { ticketId: ticket.id, ticket } };
+        },
+        compensate: async (ctx) => {
+          if (ctx.stepData.ticketId) {
+            await ticketsService.revokeTicket({
+              ticketId: ctx.stepData.ticketId as string,
+              grantorUserId: ctx.plan.userId,
+              reason: 'Saga compensation rollback'
+            });
+          }
+          return { compensated: true };
+        }
+      });
+      return steps;
+    }
 
     if (plan.intent === 'P2P_TRANSFER') {
       steps.push({
