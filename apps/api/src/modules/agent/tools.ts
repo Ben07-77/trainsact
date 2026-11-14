@@ -8,6 +8,7 @@ import { authService } from '../auth/auth.service.ts';
 import { ledgerService } from '../ledger/ledger.service.ts';
 import { providerRegistry } from '../providers/registry.ts';
 import { actionPlanService } from '../action-plan/action-plan.service.ts';
+import { mandatesService } from '../mandates/mandates.service.ts';
 import { formatCurrency, fromMinorUnits } from '../../../../../packages/shared/src/currency.ts';
 
 export const AGENT_TOOLS_DEFINITIONS = [
@@ -116,6 +117,38 @@ export const AGENT_TOOLS_DEFINITIONS = [
         purpose: { type: 'string', description: 'Allowance purpose (e.g. Groceries, School Fees)' }
       },
       required: ['userId', 'granteeIdentifier', 'currency', 'amountMinor', 'purpose']
+    }
+  },
+  {
+    name: 'draft_mandate_plan',
+    description: 'Drafts a signed Action Plan to set up a recurring standing order or auto-debit mandate to a beneficiary by @username or account number. DOES NOT EXECUTE.',
+    parameters: {
+      type: 'object',
+      properties: {
+        userId: { type: 'string', description: 'Payer user ID' },
+        beneficiaryIdentifier: { type: 'string', description: 'Beneficiary @username or 10-digit account number' },
+        currency: { type: 'string', description: 'Currency code (e.g. NGN, USD, USDC)' },
+        amountMinor: { type: 'string', description: 'Mandate amount in minor units' },
+        purpose: { type: 'string', description: 'Purpose (e.g. Monthly Rent, Weekly Allowance)' },
+        frequency: { type: 'string', enum: ['DAILY', 'WEEKLY', 'MONTHLY'], description: 'Recurring frequency' },
+        maxExecutions: { type: 'number', description: 'Optional cap on total executions' }
+      },
+      required: ['userId', 'beneficiaryIdentifier', 'currency', 'amountMinor', 'purpose', 'frequency']
+    }
+  },
+  {
+    name: 'draft_payroll_plan',
+    description: 'Drafts a signed Action Plan to disburse a multi-employee business payroll batch by @username or 10-digit account numbers. DOES NOT EXECUTE.',
+    parameters: {
+      type: 'object',
+      properties: {
+        employerUserId: { type: 'string', description: 'Employer user ID' },
+        title: { type: 'string', description: 'Payroll title (e.g. November 2026 Engineering Salaries)' },
+        currency: { type: 'string', description: 'Disbursal funding currency' },
+        totalAmountMinor: { type: 'string', description: 'Total batch amount in minor units' },
+        employeeCount: { type: 'number', description: 'Number of employees in batch' }
+      },
+      required: ['employerUserId', 'title', 'currency', 'totalAmountMinor', 'employeeCount']
     }
   }
 ];
@@ -419,6 +452,168 @@ export class AgentToolExecutor {
           ],
           ttlSeconds: 120
         });
+
+        return {
+          planId: plan.id,
+          title: plan.title,
+          summary: plan.summary,
+          fromCurrency: plan.fromCurrency,
+          fromAmount: fromMinorUnits(plan.fromAmountMinor, plan.fromCurrency),
+          toCurrency: plan.toCurrency,
+          toAmountEstimated: fromMinorUnits(plan.toAmountEstimatedMinor, plan.toCurrency),
+          fee: '0.00',
+          rate: '1.00',
+          expiresAt: plan.expiresAt,
+          planHash: plan.planHash,
+          signature: plan.hmacSignature,
+          status: plan.status,
+          steps: plan.steps,
+          actionPlan: plan
+        };
+      }
+
+      case 'draft_mandate_plan': {
+        const fromMinor = BigInt(args.amountMinor);
+        const currency = args.currency as CurrencyCode;
+        const user = await authService.getUserById(args.userId);
+        const deviceKeyId = user?.deviceKeys?.[0]?.id;
+
+        const plan = await actionPlanService.createPlan({
+          userId: args.userId,
+          deviceKeyId,
+          intent: 'CREATE_MANDATE',
+          title: `Create Recurring Mandate for ${args.beneficiaryIdentifier}`,
+          summary: `${args.frequency} auto-debit of ${formatCurrency(fromMinor, currency)} for ${args.purpose}`,
+          fromCurrency: currency,
+          fromAmountMinor: fromMinor,
+          toCurrency: currency,
+          toAmountEstimatedMinor: fromMinor,
+          totalFeeMinor: 0n,
+          feeCurrency: currency,
+          effectiveRateDisplay: '1.00',
+          estimatedSettlementSeconds: 1,
+          steps: [
+            {
+              stepNumber: 1,
+              title: `Register Standing Order: ${args.frequency}`,
+              description: `Automated ${args.frequency.toLowerCase()} auto-debit of ${formatCurrency(fromMinor, currency)} for ${args.beneficiaryIdentifier}`,
+              type: 'SETUP_MANDATE',
+              fromCurrency: currency,
+              fromAmountMinor: fromMinor,
+              providerId: 'mandates-internal',
+              estimatedDurationSeconds: 1,
+              recipientUsername: args.beneficiaryIdentifier
+            }
+          ],
+          risks: [
+            {
+              category: 'COUNTERPARTY',
+              severity: 'LOW',
+              headline: 'Automated Standing Order',
+              description: 'Funds will be automatically debited on schedule until cancelled or completed.'
+            }
+          ],
+          disclaimers: [
+            'Standing order mandates can be paused or cancelled at any time before execution.'
+          ],
+          ttlSeconds: 120
+        });
+
+        (plan as any).frequency = args.frequency;
+        (plan as any).beneficiaryIdentifier = args.beneficiaryIdentifier;
+
+        return {
+          planId: plan.id,
+          title: plan.title,
+          summary: plan.summary,
+          fromCurrency: plan.fromCurrency,
+          fromAmount: fromMinorUnits(plan.fromAmountMinor, plan.fromCurrency),
+          toCurrency: plan.toCurrency,
+          toAmountEstimated: fromMinorUnits(plan.toAmountEstimatedMinor, plan.toCurrency),
+          fee: '0.00',
+          rate: '1.00',
+          expiresAt: plan.expiresAt,
+          planHash: plan.planHash,
+          signature: plan.hmacSignature,
+          status: plan.status,
+          steps: plan.steps,
+          actionPlan: plan
+        };
+      }
+
+      case 'draft_payroll_plan': {
+        const disbursements = (args.disbursements || args.items || []) as Array<{
+          employeeIdentifier: string;
+          amountMinor: string | number | bigint;
+          currency?: CurrencyCode;
+          designation?: string;
+        }>;
+        let totalMinor = args.totalAmountMinor ? BigInt(args.totalAmountMinor) : 0n;
+        if (totalMinor === 0n && disbursements.length > 0) {
+          totalMinor = disbursements.reduce((sum, d) => sum + BigInt(d.amountMinor), 0n);
+        }
+        const employeeCount = args.employeeCount ?? (disbursements.length > 0 ? disbursements.length : 1);
+        const currency = (args.currency || 'NGN') as CurrencyCode;
+        const user = await authService.getUserById(args.employerUserId);
+        const deviceKeyId = user?.deviceKeys?.[0]?.id;
+
+        const plan = await actionPlanService.createPlan({
+          userId: args.employerUserId,
+          deviceKeyId,
+          intent: 'EXECUTE_PAYROLL_BATCH',
+          title: `Disburse Payroll: ${args.title}`,
+          summary: `Salary batch disbursement of ${formatCurrency(totalMinor, currency)} to ${employeeCount} staff members`,
+          fromCurrency: currency,
+          fromAmountMinor: totalMinor,
+          toCurrency: currency,
+          toAmountEstimatedMinor: totalMinor,
+          totalFeeMinor: 0n,
+          feeCurrency: currency,
+          effectiveRateDisplay: '1.00',
+          estimatedSettlementSeconds: 2,
+          steps: [
+            {
+              stepNumber: 1,
+              title: `Execute Payroll Batch Disbursal`,
+              description: `Distribute ${formatCurrency(totalMinor, currency)} across ${employeeCount} verified employee accounts`,
+              type: 'DISBURSE_PAYROLL',
+              fromCurrency: currency,
+              fromAmountMinor: totalMinor,
+              providerId: 'payroll-internal',
+              estimatedDurationSeconds: 2
+            }
+          ],
+          risks: [
+            {
+              category: 'COUNTERPARTY',
+              severity: 'LOW',
+              headline: 'Batch Payroll Disbursal',
+              description: 'Direct double-entry employee settlement. Confirm employee account numbers before authorizing.'
+            }
+          ],
+          disclaimers: [
+            'All disbursed employee salaries are final and recorded in immutable payroll tax lots.'
+          ],
+          ttlSeconds: 120
+        });
+
+        if (disbursements.length > 0) {
+          const stagedBatch = await mandatesService.createPayrollBatch({
+            employerUserId: args.employerUserId,
+            title: args.title,
+            currency,
+            items: disbursements.map((d) => ({
+              employeeIdentifier: d.employeeIdentifier,
+              amountMinor: BigInt(d.amountMinor),
+              currency: (d.currency || currency) as CurrencyCode,
+              designation: d.designation
+            })),
+            createdPlanId: plan.id
+          });
+          (plan as any).batchId = stagedBatch.id;
+        } else if (args.batchId) {
+          (plan as any).batchId = args.batchId;
+        }
 
         return {
           planId: plan.id,

@@ -215,7 +215,7 @@ export interface ActionPlanStep {
   stepNumber: number;
   title: string;
   description: string;
-  type: 'HOLD_FUNDS' | 'EXECUTE_CONVERSION' | 'CONVERT' | 'TRANSFER_SETTLE' | 'PAYOUT' | 'ISSUE_TICKET' | 'REDEEM_TICKET' | 'P2P_TRANSFER';
+  type: 'HOLD_FUNDS' | 'EXECUTE_CONVERSION' | 'CONVERT' | 'TRANSFER_SETTLE' | 'PAYOUT' | 'ISSUE_TICKET' | 'REDEEM_TICKET' | 'P2P_TRANSFER' | 'SETUP_MANDATE' | 'DISBURSE_PAYROLL';
   fromCurrency: CurrencyCode;
   fromAmountMinor: bigint;
   toCurrency?: CurrencyCode;
@@ -246,7 +246,7 @@ export interface ActionPlanPayload {
   id: string;
   userId: string;
   deviceKeyId?: string;
-  intent: 'BUY_CRYPTO' | 'DOLLAR_SAVINGS' | 'INTERNATIONAL_PAYOUT' | 'DEPOSIT' | 'WITHDRAW' | 'P2P_TRANSFER' | 'CREATE_SPENDING_TICKET';
+  intent: 'BUY_CRYPTO' | 'DOLLAR_SAVINGS' | 'INTERNATIONAL_PAYOUT' | 'DEPOSIT' | 'WITHDRAW' | 'P2P_TRANSFER' | 'CREATE_SPENDING_TICKET' | 'CREATE_MANDATE' | 'EXECUTE_PAYROLL_BATCH';
   title: string;
   summary: string;
   fromCurrency: CurrencyCode;
@@ -296,6 +296,67 @@ export interface TicketRedemption {
   idempotencyKey: string;
   ledgerTxId: string;
   createdAt: string;
+}
+
+// Recurring Mandates (Standing Orders / Auto-Debit Rules)
+export type MandateFrequency = 'DAILY' | 'WEEKLY' | 'MONTHLY';
+export type MandateStatus = 'ACTIVE' | 'PAUSED' | 'CANCELLED' | 'COMPLETED';
+
+export interface RecurringMandate {
+  id: string;
+  userId: string;
+  beneficiaryIdentifier: string; // @username or 10-digit account number
+  beneficiaryUserId?: string | null;
+  currency: CurrencyCode;
+  amountMinor: bigint;
+  purpose: string;
+  frequency: MandateFrequency;
+  nextExecutionAt: string;
+  maxExecutions?: number | null;
+  totalExecuted: number;
+  status: MandateStatus;
+  createdPlanId?: string | null;
+  deviceKeyId?: string | null;
+  lastExecutedAt?: string | null;
+  lastError?: string | null;
+  createdAt: string;
+  cancelledAt?: string | null;
+  cancellationReason?: string | null;
+}
+
+// Business Payroll & Batch Split Disbursals
+export type PayrollBatchStatus = 'DRAFT' | 'PENDING_CONFIRM' | 'EXECUTING' | 'COMPLETED' | 'FAILED';
+export type PayrollItemStatus = 'PENDING' | 'PAID' | 'FAILED';
+
+export interface PayrollItem {
+  id: string;
+  batchId: string;
+  employeeIdentifier: string; // @username or 10-digit account number
+  employeeUserId?: string | null;
+  amountMinor: bigint;
+  currency: CurrencyCode;
+  designation?: string | null;
+  status: PayrollItemStatus;
+  ledgerTxId?: string | null;
+  errorMessage?: string | null;
+  createdAt: string;
+  paidAt?: string | null;
+}
+
+export interface PayrollBatch {
+  id: string;
+  employerUserId: string;
+  title: string;
+  currency: CurrencyCode;
+  totalAmountMinor: bigint;
+  employeeCount: number;
+  status: PayrollBatchStatus;
+  idempotencyKey: string;
+  createdPlanId?: string | null;
+  items?: PayrollItem[];
+  createdAt: string;
+  confirmedAt?: string | null;
+  completedAt?: string | null;
 }
 
 export interface ActionPlan extends ActionPlanPayload {

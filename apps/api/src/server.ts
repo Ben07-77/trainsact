@@ -16,6 +16,7 @@ import { cardService } from './modules/cards/card.service.ts';
 import { marketService } from './modules/markets/market.service.ts';
 import { taxService } from './modules/tax/tax.service.ts';
 import { ticketsService } from './modules/tickets/tickets.service.ts';
+import { mandatesService } from './modules/mandates/mandates.service.ts';
 import { aiGatewayService } from './modules/agent/ai-gateway.service.ts';
 import { mcpServer } from './mcp/server.ts';
 import {
@@ -906,6 +907,179 @@ export function createApiServer() {
             reason
           });
           sendJson(res, 200, { success: true, ticket });
+        } catch (err: any) {
+          sendJson(res, 400, { error: err.message });
+        }
+        return;
+      }
+
+      // 15c. Recurring Mandates & Business Payroll
+      if (path === '/api/mandates' && method === 'GET') {
+        const userId = url.searchParams.get('userId');
+        if (!userId) {
+          sendJson(res, 400, { error: 'userId query parameter required' });
+          return;
+        }
+        const mandates = await mandatesService.getUserMandates(userId);
+        sendJson(res, 200, { success: true, ...mandates });
+        return;
+      }
+
+      if (path === '/api/mandates/create' && method === 'POST') {
+        const body = await parseJsonBody<any>(req);
+        const {
+          userId,
+          beneficiaryIdentifier,
+          currency,
+          amountMinor,
+          purpose,
+          frequency,
+          maxExecutions,
+          startDate,
+          pin
+        } = body || {};
+
+        if (!userId || !beneficiaryIdentifier || !currency || !amountMinor || !purpose || !frequency) {
+          sendJson(res, 400, {
+            error: 'userId, beneficiaryIdentifier, currency, amountMinor, purpose, and frequency are required'
+          });
+          return;
+        }
+
+        if (pin) {
+          const pinRes = await authService.verifyUserPinResult(userId, pin);
+          if (!pinRes.verified) {
+            sendJson(res, 401, { error: pinRes.error || 'Invalid PIN' });
+            return;
+          }
+        }
+
+        try {
+          const mandate = await mandatesService.createMandate({
+            userId,
+            beneficiaryIdentifier,
+            currency: currency as CurrencyCode,
+            amountMinor: BigInt(amountMinor),
+            purpose,
+            frequency,
+            maxExecutions: maxExecutions ? Number(maxExecutions) : undefined,
+            startDate
+          });
+          sendJson(res, 201, { success: true, mandate });
+        } catch (err: any) {
+          sendJson(res, 400, { error: err.message });
+        }
+        return;
+      }
+
+      if (path === '/api/mandates/cancel' && method === 'POST') {
+        const body = await parseJsonBody<any>(req);
+        const { mandateId, userId, reason } = body || {};
+        if (!mandateId || !userId) {
+          sendJson(res, 400, { error: 'mandateId and userId are required' });
+          return;
+        }
+        try {
+          const mandate = await mandatesService.cancelMandate(mandateId, userId, reason);
+          sendJson(res, 200, { success: true, mandate });
+        } catch (err: any) {
+          sendJson(res, 400, { error: err.message });
+        }
+        return;
+      }
+
+      if (path === '/api/mandates/execute-due' && method === 'POST') {
+        try {
+          const result = await mandatesService.executeDueMandates();
+          sendJson(res, 200, { success: true, ...result });
+        } catch (err: any) {
+          sendJson(res, 400, { error: err.message });
+        }
+        return;
+      }
+
+      if (path === '/api/payroll/batches' && method === 'GET') {
+        const employerUserId = url.searchParams.get('employerUserId');
+        if (!employerUserId) {
+          sendJson(res, 400, { error: 'employerUserId query parameter required' });
+          return;
+        }
+        const batches = await mandatesService.getEmployerBatches(employerUserId);
+        sendJson(res, 200, { success: true, batches });
+        return;
+      }
+
+      if (path === '/api/payroll/batches/detail' && method === 'GET') {
+        const batchId = url.searchParams.get('batchId');
+        if (!batchId) {
+          sendJson(res, 400, { error: 'batchId query parameter required' });
+          return;
+        }
+        const batch = await mandatesService.getPayrollBatchById(batchId);
+        if (!batch) {
+          sendJson(res, 404, { error: 'Payroll batch not found' });
+          return;
+        }
+        sendJson(res, 200, { success: true, batch });
+        return;
+      }
+
+      if (path === '/api/payroll/create' && method === 'POST') {
+        const body = await parseJsonBody<any>(req);
+        const { employerUserId, title, currency, items, pin } = body || {};
+        if (!employerUserId || !title || !currency || !items || !Array.isArray(items)) {
+          sendJson(res, 400, {
+            error: 'employerUserId, title, currency, and items array are required'
+          });
+          return;
+        }
+
+        if (pin) {
+          const pinRes = await authService.verifyUserPinResult(employerUserId, pin);
+          if (!pinRes.verified) {
+            sendJson(res, 401, { error: pinRes.error || 'Invalid PIN' });
+            return;
+          }
+        }
+
+        try {
+          const batch = await mandatesService.createPayrollBatch({
+            employerUserId,
+            title,
+            currency: currency as CurrencyCode,
+            items: items.map((it: any) => ({
+              employeeIdentifier: it.employeeIdentifier,
+              amountMinor: BigInt(it.amountMinor),
+              currency: (it.currency || currency) as CurrencyCode,
+              designation: it.designation
+            }))
+          });
+          sendJson(res, 201, { success: true, batch });
+        } catch (err: any) {
+          sendJson(res, 400, { error: err.message });
+        }
+        return;
+      }
+
+      if (path === '/api/payroll/execute' && method === 'POST') {
+        const body = await parseJsonBody<any>(req);
+        const { batchId, employerUserId, pin, idempotencyKey } = body || {};
+        if (!batchId) {
+          sendJson(res, 400, { error: 'batchId is required' });
+          return;
+        }
+
+        if (employerUserId && pin) {
+          const pinRes = await authService.verifyUserPinResult(employerUserId, pin);
+          if (!pinRes.verified) {
+            sendJson(res, 401, { error: pinRes.error || 'Invalid PIN' });
+            return;
+          }
+        }
+
+        try {
+          const result = await mandatesService.executePayrollBatch(batchId, idempotencyKey);
+          sendJson(res, 200, { success: true, ...result });
         } catch (err: any) {
           sendJson(res, 400, { error: err.message });
         }

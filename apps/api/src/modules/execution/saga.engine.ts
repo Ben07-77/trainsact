@@ -16,6 +16,7 @@ import { complianceService } from '../compliance/compliance.service.ts';
 import { providerRegistry } from '../providers/registry.ts';
 import { actionPlanService } from '../action-plan/action-plan.service.ts';
 import { ticketsService } from '../tickets/tickets.service.ts';
+import { mandatesService } from '../mandates/mandates.service.ts';
 
 export interface ExecutePlanOptions {
   timeoutMs?: number;
@@ -697,6 +698,87 @@ export class SagaEngine {
           ctx.stepData.p2pTxId = tx.id;
           ctx.stepData.fundsLocation = 'SETTLED';
           return { success: true, data: { txId: tx.id, recipientUserId } };
+        },
+        compensate: async () => ({ compensated: true })
+      });
+      return steps;
+    }
+
+    if (plan.intent === 'CREATE_MANDATE') {
+      steps.push({
+        name: 'SETUP_RECURRING_MANDATE',
+        execute: async (ctx) => {
+          const setupStep = ctx.plan.steps.find((s) => s.type === 'SETUP_MANDATE') || ctx.plan.steps[0];
+          const beneficiaryIdentifier =
+            setupStep?.recipientUsername ||
+            setupStep?.recipientAccountNumber ||
+            ctx.plan.title.replace('Create Recurring Mandate for ', '');
+
+          const mandate = await mandatesService.createMandate({
+            userId: ctx.plan.userId,
+            beneficiaryIdentifier,
+            currency: ctx.plan.fromCurrency,
+            amountMinor: ctx.plan.fromAmountMinor,
+            purpose: ctx.plan.summary,
+            frequency: (ctx.plan as any).frequency || 'MONTHLY',
+            maxExecutions: (ctx.plan as any).maxExecutions,
+            createdPlanId: ctx.plan.id,
+            deviceKeyId: ctx.plan.deviceKeyId
+          });
+
+          ctx.stepData.mandateId = mandate.id;
+          return { success: true, data: { mandateId: mandate.id, mandate } };
+        },
+        compensate: async (ctx) => {
+          if (ctx.stepData.mandateId) {
+            await mandatesService.cancelMandate(
+              ctx.stepData.mandateId as string,
+              ctx.plan.userId,
+              'Saga compensation rollback'
+            );
+          }
+          return { compensated: true };
+        }
+      });
+      return steps;
+    }
+
+    if (plan.intent === 'EXECUTE_PAYROLL_BATCH') {
+      steps.push({
+        name: 'DISBURSE_PAYROLL_BATCH',
+        execute: async (ctx) => {
+          let batchId = (ctx.plan as any).batchId || ctx.stepData.batchId;
+          if (!batchId) {
+            const db = await getDb();
+            const planBatch = await db
+              .selectFrom('payroll_batches')
+              .select('id')
+              .where('created_plan_id', '=', ctx.plan.id)
+              .executeTakeFirst();
+            if (planBatch) {
+              batchId = planBatch.id;
+            } else {
+              const draftBatch = await db
+                .selectFrom('payroll_batches')
+                .select('id')
+                .where('employer_user_id', '=', ctx.plan.userId)
+                .where('status', '=', 'DRAFT')
+                .orderBy('created_at', 'desc')
+                .executeTakeFirst();
+              if (draftBatch) {
+                batchId = draftBatch.id;
+              }
+            }
+          }
+
+          if (!batchId) {
+            throw new Error('Missing batchId in payroll execution plan');
+          }
+
+          const result = await mandatesService.executePayrollBatch(batchId, ctx.idempotencyKey);
+          ctx.stepData.batchId = batchId;
+          ctx.stepData.successfulDisbursements = result.successfulDisbursements;
+          return { success: true, data: result };
         },
         compensate: async () => ({ compensated: true })
       });

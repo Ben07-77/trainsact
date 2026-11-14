@@ -1202,10 +1202,11 @@
         </div>
 
         <!-- Mode Toggle: Bank/Mobile vs @Username / Account # vs Spending Tickets -->
-        <div class="theme-tint p-1 rounded-full border flex text-[11px] font-mono">
+        <div class="theme-tint p-1 rounded-full border flex text-[10px] font-mono">
           <button id="btn-send-mode-rail" class="flex-1 py-1.5 rounded-full theme-card font-bold theme-text-accent shadow-xs">🌍 Bank</button>
           <button id="btn-send-mode-username" class="flex-1 py-1.5 rounded-full theme-text-muted font-bold">@Username</button>
           <button id="btn-send-mode-tickets" class="flex-1 py-1.5 rounded-full theme-text-muted font-bold">🎟️ Tickets</button>
+          <button id="btn-send-mode-mandates" class="flex-1 py-1.5 rounded-full theme-text-muted font-bold">🔄 Payroll</button>
         </div>
 
         <!-- Bank / Mobile Transfer View -->
@@ -1456,10 +1457,163 @@
             </div>
           </div>
         </div>
+        <!-- Recurring Mandates & Business Payroll View -->
+        <div id="section-send-mandates" class="space-y-4 font-mono text-xs hidden">
+          <!-- Mandates & Payroll Sub-Navigation -->
+          <div class="theme-tint p-1 rounded-xl border flex text-[11px] font-bold">
+            <button id="tab-mandates-standing" class="flex-1 py-1.5 rounded-lg theme-card theme-text-accent shadow-xs transition">Standing Orders (<span id="mandates-count-badge">0</span>)</button>
+            <button id="tab-mandates-payroll" class="flex-1 py-1.5 rounded-lg theme-text-muted transition">Business Payroll (<span id="payroll-batch-count-badge">0</span>)</button>
+          </div>
+
+          <!-- 1. Standing Orders (Recurring Mandates) Sub-View -->
+          <div id="subview-mandates-standing" class="space-y-3">
+            <div class="theme-card border-2 rounded-2xl p-4 space-y-3">
+              <div class="flex justify-between items-center border-b border-current/10 pb-2">
+                <div>
+                  <h3 class="font-serif font-bold text-sm theme-text-main">Setup Recurring Standing Order</h3>
+                  <p class="text-[9px] theme-text-muted">Auto-debits on schedule &bull; Retain full cancel control</p>
+                </div>
+                <span class="text-[9px] vault-orange-pill px-2 py-0.5 rounded-full font-bold">RECURRING</span>
+              </div>
+
+              <!-- Identifier input -->
+              <div class="space-y-1">
+                <label class="text-[10px] font-bold theme-text-main block">Beneficiary (@Username or 10-digit Account #)</label>
+                <input id="mandate-beneficiary-input" type="text" placeholder="e.g. @amaka_dev or 3020009902" class="w-full theme-input px-3 py-2 rounded-xl border text-xs" />
+                <div id="mandate-beneficiary-preview" class="text-[10px] text-green-500 font-bold hidden"></div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div class="space-y-1">
+                  <label class="text-[10px] font-bold theme-text-main block">Currency</label>
+                  <select id="mandate-currency-select" class="w-full theme-input px-3 py-2 rounded-xl border text-xs">
+                    <option value="NGN" selected>NGN (₦)</option>
+                    <option value="USD">USD ($)</option>
+                    <option value="USDC">USDC (₮)</option>
+                    <option value="GBP">GBP (£)</option>
+                  </select>
+                </div>
+                <div class="space-y-1">
+                  <label class="text-[10px] font-bold theme-text-main block">Frequency</label>
+                  <select id="mandate-frequency-select" class="w-full theme-input px-3 py-2 rounded-xl border text-xs">
+                    <option value="MONTHLY" selected>Monthly</option>
+                    <option value="WEEKLY">Weekly</option>
+                    <option value="DAILY">Daily</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div class="space-y-1">
+                  <label class="text-[10px] font-bold theme-text-main block">Amount per Cycle</label>
+                  <input id="mandate-amount-input" type="number" step="any" placeholder="e.g. 25000" class="w-full theme-input px-3 py-2 rounded-xl border text-xs" />
+                </div>
+                <div class="space-y-1">
+                  <label class="text-[10px] font-bold theme-text-main block">Max Runs (Optional)</label>
+                  <input id="mandate-max-runs-input" type="number" placeholder="Leave empty for ongoing" class="w-full theme-input px-3 py-2 rounded-xl border text-xs" />
+                </div>
+              </div>
+
+              <div class="space-y-1">
+                <label class="text-[10px] font-bold theme-text-main block">Purpose</label>
+                <input id="mandate-purpose-input" type="text" placeholder="e.g. Monthly Staff Retainer, Rent Subsidy" class="w-full theme-input px-3 py-2 rounded-xl border text-xs" />
+              </div>
+
+              <div class="space-y-1">
+                <label class="text-[10px] font-bold theme-text-main block">Authorize with PIN</label>
+                <input id="mandate-pin-input" type="password" maxlength="6" placeholder="4 or 6-digit PIN" class="w-full theme-input px-3 py-2 rounded-xl border text-xs tracking-widest text-center" />
+              </div>
+
+              <button id="btn-submit-create-mandate" class="w-full btn-glass py-2.5 font-bold text-xs theme-text-accent">
+                Authorize Recurring Mandate &rarr;
+              </button>
+            </div>
+
+            <!-- Active Mandates List -->
+            <div class="space-y-2">
+              <div class="flex justify-between items-center px-1">
+                <span class="text-[10px] font-bold uppercase tracking-wider theme-text-muted">Active Standing Orders</span>
+                <div class="flex gap-2">
+                  <button id="btn-trigger-due-mandates" class="btn-glass text-[9px] px-2 py-0.5">Run Due Now</button>
+                  <button id="btn-refresh-mandates-list" class="btn-glass text-[9px] px-2 py-0.5">Refresh</button>
+                </div>
+              </div>
+              <div id="mandates-list-container" class="space-y-2">
+                <div class="p-3 text-center theme-text-muted text-[11px]">Loading mandates...</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Business Payroll Engine Sub-View -->
+          <div id="subview-mandates-payroll" class="space-y-3 hidden">
+            <div class="theme-card border-2 rounded-2xl p-4 space-y-3">
+              <div class="flex justify-between items-center border-b border-current/10 pb-2">
+                <div>
+                  <h3 class="font-serif font-bold text-sm theme-text-main">Business Payroll Disbursal Engine</h3>
+                  <p class="text-[9px] theme-text-muted">Batch double-entry ledger &bull; Add staff by @username or account #</p>
+                </div>
+                <span class="text-[9px] vault-orange-pill px-2 py-0.5 rounded-full font-bold">BATCH</span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div class="space-y-1">
+                  <label class="text-[10px] font-bold theme-text-main block">Batch Title</label>
+                  <input id="payroll-title-input" type="text" placeholder="e.g. November Engineering Payroll" class="w-full theme-input px-3 py-2 rounded-xl border text-xs" />
+                </div>
+                <div class="space-y-1">
+                  <label class="text-[10px] font-bold theme-text-main block">Currency</label>
+                  <select id="payroll-currency-select" class="w-full theme-input px-3 py-2 rounded-xl border text-xs">
+                    <option value="NGN" selected>NGN (₦)</option>
+                    <option value="USD">USD ($)</option>
+                    <option value="USDC">USDC (₮)</option>
+                    <option value="GBP">GBP (£)</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Employee Disbursal Rows -->
+              <div class="space-y-2">
+                <div class="flex justify-between items-center">
+                  <label class="text-[10px] font-bold theme-text-main">Staff Disbursals</label>
+                  <button id="btn-add-payroll-row" type="button" class="btn-glass text-[9px] px-2 py-0.5 font-bold theme-text-accent">+ Add Staff</button>
+                </div>
+                <div id="payroll-rows-container" class="space-y-2">
+                  <!-- Dynamic rows rendered here -->
+                </div>
+              </div>
+
+              <!-- Summary pill -->
+              <div class="theme-soft border p-2.5 rounded-xl flex justify-between items-center text-[11px]">
+                <span class="theme-text-muted">Total Disbursal Requirement:</span>
+                <strong id="payroll-total-display" class="theme-text-accent font-mono font-bold text-sm">₦0.00</strong>
+              </div>
+
+              <div class="space-y-1">
+                <label class="text-[10px] font-bold theme-text-main block">Authorize with PIN</label>
+                <input id="payroll-pin-input" type="password" maxlength="6" placeholder="4 or 6-digit PIN" class="w-full theme-input px-3 py-2 rounded-xl border text-xs tracking-widest text-center" />
+              </div>
+
+              <button id="btn-submit-execute-payroll" class="w-full btn-glass py-2.5 font-bold text-xs theme-text-accent">
+                Create &amp; Disburse Batch Now &rarr;
+              </button>
+            </div>
+
+            <!-- Past Batches List -->
+            <div class="space-y-2">
+              <div class="flex justify-between items-center px-1">
+                <span class="text-[10px] font-bold uppercase tracking-wider theme-text-muted">Disbursed Payroll Batches</span>
+                <button id="btn-refresh-payroll-batches" class="btn-glass text-[9px] px-2 py-0.5">Refresh</button>
+              </div>
+              <div id="payroll-batches-container" class="space-y-2">
+                <div class="p-3 text-center theme-text-muted text-[11px]">Loading batches...</div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- ========================================================================= -->
-      <!-- PAGE 3: INVEST (Explore | My Investments | DeFi & Contract Risk)         -->
+      <!-- PAGE 3: INVEST (Explore | My Investments | DeFi & Contract Risk)         --> (Explore | My Investments | DeFi & Contract Risk)         -->
       <!-- ========================================================================= -->
       <div id="page-markets" class="app-page space-y-4 hidden">
         <div class="theme-card border-2 rounded-2xl p-4 flex justify-between items-center">
@@ -2904,14 +3058,17 @@
     const btnSendModeRail = document.getElementById('btn-send-mode-rail');
     const btnSendModeUsername = document.getElementById('btn-send-mode-username');
     const btnSendModeTickets = document.getElementById('btn-send-mode-tickets');
+    const btnSendModeMandates = document.getElementById('btn-send-mode-mandates');
     const secSendRail = document.getElementById('section-send-rail');
     const secSendUsername = document.getElementById('section-send-username');
     const secSendTickets = document.getElementById('section-send-tickets');
+    const secSendMandates = document.getElementById('section-send-mandates');
 
     function setSendMode(mode) {
       if (secSendRail) secSendRail.classList.toggle('hidden', mode !== 'rail');
       if (secSendUsername) secSendUsername.classList.toggle('hidden', mode !== 'username');
       if (secSendTickets) secSendTickets.classList.toggle('hidden', mode !== 'tickets');
+      if (secSendMandates) secSendMandates.classList.toggle('hidden', mode !== 'mandates');
 
       if (btnSendModeRail) {
         btnSendModeRail.className = mode === 'rail'
@@ -2928,17 +3085,27 @@
           ? 'flex-1 py-1.5 rounded-full theme-card font-bold theme-text-accent shadow-xs'
           : 'flex-1 py-1.5 rounded-full theme-text-muted font-bold';
       }
+      if (btnSendModeMandates) {
+        btnSendModeMandates.className = mode === 'mandates'
+          ? 'flex-1 py-1.5 rounded-full theme-card font-bold theme-text-accent shadow-xs'
+          : 'flex-1 py-1.5 rounded-full theme-text-muted font-bold';
+      }
 
       if (mode === 'username') refreshDirectoryChips();
       if (mode === 'tickets') {
         updateTicketFormBalance();
         loadTicketsList();
       }
+      if (mode === 'mandates') {
+        loadMandatesList();
+        loadPayrollBatches();
+      }
     }
 
     btnSendModeRail?.addEventListener('click', () => setSendMode('rail'));
     btnSendModeUsername?.addEventListener('click', () => setSendMode('username'));
     btnSendModeTickets?.addEventListener('click', () => setSendMode('tickets'));
+    btnSendModeMandates?.addEventListener('click', () => setSendMode('mandates'));
 
     async function resolveP2pRecipient(query) {
       const msg = document.getElementById('username-preview-msg');
@@ -3424,6 +3591,14 @@
       } catch {}
     }
 
+    function formatMoney(minorUnits, curr = 'NGN') {
+      const sym = CURRENCY_SYMBOLS[curr] || '';
+      const dec = ASSET_DECIMALS[curr] ?? 2;
+      const num = Number(BigInt(minorUnits || 0)) / Math.pow(10, dec);
+      return `${sym}${num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+    const formatNgn = (m) => formatMoney(m, 'NGN');
+
     // Escrow Solvency Audit Check
     document.getElementById('btn-check-escrow-solvency')?.addEventListener('click', auditEscrowSolvency);
 
@@ -3445,6 +3620,494 @@
             statusEl.innerText = 'IMBALANCE DETECTED';
           }
         }
+      } catch {}
+    }
+
+    // =========================================================================
+    // RECURRING MANDATES & BUSINESS PAYROLL ENGINE CONTROLLER
+    // =========================================================================
+    const tabMandatesStanding = document.getElementById('tab-mandates-standing');
+    const tabMandatesPayroll = document.getElementById('tab-mandates-payroll');
+    const subviewMandatesStanding = document.getElementById('subview-mandates-standing');
+    const subviewMandatesPayroll = document.getElementById('subview-mandates-payroll');
+
+    function setMandatesSubTab(tab) {
+      if (subviewMandatesStanding) subviewMandatesStanding.classList.toggle('hidden', tab !== 'standing');
+      if (subviewMandatesPayroll) subviewMandatesPayroll.classList.toggle('hidden', tab !== 'payroll');
+
+      if (tabMandatesStanding) {
+        tabMandatesStanding.className = tab === 'standing'
+          ? 'flex-1 py-1.5 rounded-lg theme-card theme-text-accent shadow-xs transition'
+          : 'flex-1 py-1.5 rounded-lg theme-text-muted transition';
+      }
+      if (tabMandatesPayroll) {
+        tabMandatesPayroll.className = tab === 'payroll'
+          ? 'flex-1 py-1.5 rounded-lg theme-card theme-text-accent shadow-xs transition'
+          : 'flex-1 py-1.5 rounded-lg theme-text-muted transition';
+      }
+
+      if (tab === 'standing') loadMandatesList();
+      if (tab === 'payroll') {
+        renderPayrollRows();
+        loadPayrollBatches();
+      }
+    }
+
+    tabMandatesStanding?.addEventListener('click', () => setMandatesSubTab('standing'));
+    tabMandatesPayroll?.addEventListener('click', () => setMandatesSubTab('payroll'));
+
+    // Mandate Beneficiary preview lookup
+    const mandateBeneficiaryInput = document.getElementById('mandate-beneficiary-input');
+    const mandateBeneficiaryPreview = document.getElementById('mandate-beneficiary-preview');
+    let mandateLookupTimer = null;
+
+    mandateBeneficiaryInput?.addEventListener('input', (e) => {
+      clearTimeout(mandateLookupTimer);
+      mandateLookupTimer = setTimeout(async () => {
+        const val = e.target.value.trim();
+        if (!val || !mandateBeneficiaryPreview) {
+          if (mandateBeneficiaryPreview) mandateBeneficiaryPreview.classList.add('hidden');
+          return;
+        }
+        const user = await resolveP2pRecipient(val);
+        if (user) {
+          mandateBeneficiaryPreview.innerText = `✔ Verified: ${user.fullName} (${user.username ? '@' + user.username : user.accountNumber})`;
+          mandateBeneficiaryPreview.className = 'text-[10px] text-green-500 font-bold block';
+        } else {
+          mandateBeneficiaryPreview.innerText = '🔍 Recipient will be resolved on authorization';
+          mandateBeneficiaryPreview.className = 'text-[10px] theme-text-muted font-bold block';
+        }
+      }, 300);
+    });
+
+    // Create Mandate Submit
+    document.getElementById('btn-submit-create-mandate')?.addEventListener('click', async () => {
+      if (!currentUser) return;
+      const benef = mandateBeneficiaryInput?.value.trim();
+      const curr = document.getElementById('mandate-currency-select')?.value || 'NGN';
+      const freq = document.getElementById('mandate-frequency-select')?.value || 'MONTHLY';
+      const amtStr = document.getElementById('mandate-amount-input')?.value.trim();
+      const maxRunsStr = document.getElementById('mandate-max-runs-input')?.value.trim();
+      const purpose = document.getElementById('mandate-purpose-input')?.value.trim();
+      const pin = document.getElementById('mandate-pin-input')?.value.trim();
+
+      if (!benef || !amtStr || !purpose) {
+        alert('Please fill in beneficiary, amount, and purpose');
+        return;
+      }
+      const amtNum = parseFloat(amtStr);
+      if (isNaN(amtNum) || amtNum <= 0) {
+        alert('Please enter a valid amount greater than zero');
+        return;
+      }
+
+      const btn = document.getElementById('btn-submit-create-mandate');
+      if (btn) btn.innerText = 'Authorizing...';
+
+      try {
+        const res = await fetch(`${API_URL}/mandates/create`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userId: currentUser.id,
+            beneficiaryIdentifier: benef,
+            currency: curr,
+            amountMinor: Math.round(amtNum * 100).toString(),
+            frequency: freq,
+            maxExecutions: maxRunsStr ? parseInt(maxRunsStr, 10) : undefined,
+            purpose,
+            pin: pin || undefined
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || 'Failed to create mandate');
+        }
+
+        alert(`Recurring mandate to ${benef} authorized successfully! Next execution scheduled for ${new Date(data.mandate.nextExecutionAt).toLocaleDateString()}.`);
+        if (mandateBeneficiaryInput) mandateBeneficiaryInput.value = '';
+        if (mandateBeneficiaryPreview) mandateBeneficiaryPreview.classList.add('hidden');
+        document.getElementById('mandate-amount-input').value = '';
+        document.getElementById('mandate-purpose-input').value = '';
+        document.getElementById('mandate-pin-input').value = '';
+
+        await refreshBalances();
+        loadMandatesList();
+      } catch (err) {
+        alert(err.message || 'Authorization failed');
+      } finally {
+        if (btn) btn.innerText = 'Authorize Recurring Mandate →';
+      }
+    });
+
+    // Refresh & Load Mandates List
+    document.getElementById('btn-refresh-mandates-list')?.addEventListener('click', loadMandatesList);
+    document.getElementById('btn-trigger-due-mandates')?.addEventListener('click', async () => {
+      const btn = document.getElementById('btn-trigger-due-mandates');
+      if (btn) btn.innerText = 'Running...';
+      try {
+        const res = await fetch(`${API_URL}/mandates/execute-due`, { method: 'POST' });
+        const data = await res.json();
+        alert(`Executed ${data.executed || 0} due mandate(s). Failed: ${data.failed || 0}`);
+        await refreshBalances();
+        loadMandatesList();
+      } catch (err) {
+        alert(err.message || 'Error executing due mandates');
+      } finally {
+        if (btn) btn.innerText = 'Run Due Now';
+      }
+    });
+
+    async function loadMandatesList() {
+      if (!currentUser) return;
+      const container = document.getElementById('mandates-list-container');
+      const badge = document.getElementById('mandates-count-badge');
+      if (!container) return;
+
+      try {
+        const res = await fetch(`${API_URL}/mandates?userId=${currentUser.id}`);
+        const data = await res.json();
+        if (!res.ok) return;
+
+        const created = data.created || [];
+        const activeCount = created.filter(m => m.status === 'ACTIVE').length;
+        if (badge) badge.innerText = activeCount.toString();
+
+        if (created.length === 0) {
+          container.innerHTML = `
+            <div class="p-6 text-center theme-soft border rounded-xl space-y-1">
+              <span class="text-2xl">🔄</span>
+              <p class="font-bold theme-text-main text-xs">No Standing Orders Yet</p>
+              <p class="text-[10px] theme-text-muted">Set up recurring auto-debits for rent, staff, or family stipends above.</p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = created.map(m => {
+          const isActive = m.status === 'ACTIVE';
+          const isCompleted = m.status === 'COMPLETED';
+          const statusClass = isActive
+            ? 'bg-green-500/20 text-green-500 border border-green-500/30'
+            : (isCompleted ? 'bg-blue-500/20 text-blue-500 border border-blue-500/30' : 'bg-gray-500/20 text-gray-400 border border-gray-500/30');
+
+          return `
+            <div class="theme-card border p-3 rounded-xl space-y-2">
+              <div class="flex justify-between items-start">
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-bold theme-text-main text-xs">${m.beneficiaryIdentifier}</span>
+                    <span class="px-1.5 py-0.5 rounded text-[8px] font-bold ${statusClass}">${m.status}</span>
+                  </div>
+                  <p class="text-[10px] theme-text-muted mt-0.5">${m.purpose}</p>
+                </div>
+                <div class="text-right">
+                  <div class="font-bold theme-text-accent text-xs">${formatMoney(m.amountMinor, m.currency)}</div>
+                  <span class="text-[8px] theme-text-muted uppercase font-bold tracking-wider">${m.frequency}</span>
+                </div>
+              </div>
+
+              <div class="theme-soft p-2 rounded-lg flex justify-between items-center text-[10px]">
+                <div>
+                  <span class="theme-text-muted">Progress: </span>
+                  <strong class="theme-text-main">${m.totalExecuted} of ${m.maxExecutions ? m.maxExecutions : '∞'} runs</strong>
+                </div>
+                <div>
+                  <span class="theme-text-muted">Next Run: </span>
+                  <strong class="theme-text-main">${isActive ? new Date(m.nextExecutionAt).toLocaleDateString() : 'N/A'}</strong>
+                </div>
+              </div>
+
+              ${m.lastError ? `<div class="p-1.5 rounded text-[9px] bg-rose-500/10 text-rose-500 border border-rose-500/20">Last error: ${m.lastError}</div>` : ''}
+
+              ${isActive ? `
+                <div class="pt-1 flex justify-end">
+                  <button class="btn-cancel-mandate btn-glass text-[9px] px-2.5 py-1 text-rose-400 border-rose-500/30 hover:bg-rose-500/10" data-mandate-id="${m.id}">
+                    Cancel Mandate
+                  </button>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+
+        // Wire Cancel Buttons
+        container.querySelectorAll('.btn-cancel-mandate').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const mandateId = btn.dataset.mandateId;
+            if (!confirm('Are you sure you want to cancel this recurring mandate? No further auto-debits will occur.')) {
+              return;
+            }
+            try {
+              btn.innerText = 'Cancelling...';
+              const cRes = await fetch(`${API_URL}/mandates/cancel`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  mandateId,
+                  userId: currentUser.id,
+                  reason: 'Cancelled by user from web app'
+                })
+              });
+              const cData = await cRes.json();
+              if (!cRes.ok) throw new Error(cData.error || 'Failed to cancel');
+              alert('Mandate cancelled successfully.');
+              loadMandatesList();
+            } catch (err) {
+              alert(err.message || 'Error cancelling mandate');
+              loadMandatesList();
+            }
+          });
+        });
+
+      } catch {}
+    }
+
+    // =========================================================================
+    // BUSINESS PAYROLL BATCH ENGINE CONTROLLER
+    // =========================================================================
+    let payrollStaffRows = [
+      { id: 1, identifier: '', designation: '', amount: '' }
+    ];
+
+    function renderPayrollRows() {
+      const container = document.getElementById('payroll-rows-container');
+      const totalDisplay = document.getElementById('payroll-total-display');
+      const curr = document.getElementById('payroll-currency-select')?.value || 'NGN';
+      if (!container) return;
+
+      container.innerHTML = payrollStaffRows.map((row, idx) => `
+        <div class="theme-soft p-2.5 rounded-xl border space-y-2" data-row-id="${row.id}">
+          <div class="flex justify-between items-center text-[10px]">
+            <span class="font-bold theme-text-muted">Staff Member #${idx + 1}</span>
+            ${payrollStaffRows.length > 1 ? `
+              <button type="button" class="btn-remove-staff text-rose-400 hover:text-rose-500 text-[9px]" data-row-id="${row.id}">&times; Remove</button>
+            ` : ''}
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="col-span-1">
+              <input type="text" placeholder="@handle or Acct #" value="${row.identifier}" class="staff-input-ident w-full theme-input px-2 py-1.5 rounded-lg border text-[11px]" data-row-id="${row.id}" />
+            </div>
+            <div class="col-span-1">
+              <input type="text" placeholder="Designation" value="${row.designation}" class="staff-input-desig w-full theme-input px-2 py-1.5 rounded-lg border text-[11px]" data-row-id="${row.id}" />
+            </div>
+            <div class="col-span-1">
+              <input type="number" step="any" placeholder="Amount" value="${row.amount}" class="staff-input-amt w-full theme-input px-2 py-1.5 rounded-lg border text-[11px]" data-row-id="${row.id}" />
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      // Wire input listeners to update memory and recalculate total
+      container.querySelectorAll('.staff-input-ident').forEach(inp => {
+        inp.addEventListener('input', (e) => {
+          const rId = parseInt(inp.dataset.rowId, 10);
+          const r = payrollStaffRows.find(x => x.id === rId);
+          if (r) r.identifier = e.target.value;
+        });
+      });
+      container.querySelectorAll('.staff-input-desig').forEach(inp => {
+        inp.addEventListener('input', (e) => {
+          const rId = parseInt(inp.dataset.rowId, 10);
+          const r = payrollStaffRows.find(x => x.id === rId);
+          if (r) r.designation = e.target.value;
+        });
+      });
+      container.querySelectorAll('.staff-input-amt').forEach(inp => {
+        inp.addEventListener('input', (e) => {
+          const rId = parseInt(inp.dataset.rowId, 10);
+          const r = payrollStaffRows.find(x => x.id === rId);
+          if (r) r.amount = e.target.value;
+          updatePayrollTotal();
+        });
+      });
+
+      // Wire remove buttons
+      container.querySelectorAll('.btn-remove-staff').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const rId = parseInt(btn.dataset.rowId, 10);
+          payrollStaffRows = payrollStaffRows.filter(x => x.id !== rId);
+          renderPayrollRows();
+          updatePayrollTotal();
+        });
+      });
+
+      updatePayrollTotal();
+    }
+
+    function updatePayrollTotal() {
+      const curr = document.getElementById('payroll-currency-select')?.value || 'NGN';
+      const totalDisplay = document.getElementById('payroll-total-display');
+      let sumMinor = 0n;
+      payrollStaffRows.forEach(r => {
+        const val = parseFloat(r.amount);
+        if (!isNaN(val) && val > 0) {
+          sumMinor += BigInt(Math.round(val * 100));
+        }
+      });
+      if (totalDisplay) {
+        totalDisplay.innerText = formatMoney(sumMinor.toString(), curr);
+      }
+    }
+
+    document.getElementById('payroll-currency-select')?.addEventListener('change', updatePayrollTotal);
+    document.getElementById('btn-add-payroll-row')?.addEventListener('click', () => {
+      const nextId = payrollStaffRows.length > 0 ? Math.max(...payrollStaffRows.map(x => x.id)) + 1 : 1;
+      payrollStaffRows.push({ id: nextId, identifier: '', designation: '', amount: '' });
+      renderPayrollRows();
+    });
+
+    // Execute Payroll Batch
+    document.getElementById('btn-submit-execute-payroll')?.addEventListener('click', async () => {
+      if (!currentUser) return;
+      const title = document.getElementById('payroll-title-input')?.value.trim();
+      const curr = document.getElementById('payroll-currency-select')?.value || 'NGN';
+      const pin = document.getElementById('payroll-pin-input')?.value.trim();
+
+      if (!title) {
+        alert('Please provide a batch title (e.g. November Engineering Salaries)');
+        return;
+      }
+
+      const validItems = [];
+      for (let i = 0; i < payrollStaffRows.length; i++) {
+        const r = payrollStaffRows[i];
+        const ident = r.identifier.trim();
+        const amt = parseFloat(r.amount);
+        if (!ident || isNaN(amt) || amt <= 0) {
+          alert(`Staff member #${i + 1} has an invalid username/account or amount.`);
+          return;
+        }
+        validItems.push({
+          employeeIdentifier: ident,
+          amountMinor: Math.round(amt * 100).toString(),
+          currency: curr,
+          designation: r.designation.trim() || undefined
+        });
+      }
+
+      const btn = document.getElementById('btn-submit-execute-payroll');
+      if (btn) btn.innerText = 'Staging batch...';
+
+      try {
+        // Step 1: Create payroll batch
+        const createRes = await fetch(`${API_URL}/payroll/create`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            employerUserId: currentUser.id,
+            title,
+            currency: curr,
+            items: validItems,
+            pin: pin || undefined
+          })
+        });
+
+        const createData = await createRes.json();
+        if (!createRes.ok) throw new Error(createData.error || 'Failed to stage batch');
+
+        const batchId = createData.batch.id;
+        if (btn) btn.innerText = 'Disbursing ledger...';
+
+        // Step 2: Execute disbursal atomically
+        const execRes = await fetch(`${API_URL}/payroll/execute`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            batchId,
+            employerUserId: currentUser.id,
+            pin: pin || undefined
+          })
+        });
+
+        const execData = await execRes.json();
+        if (!execRes.ok) throw new Error(execData.error || 'Failed to disburse batch');
+
+        alert(`Payroll Batch Disbursed! Successfully credited ${execData.successfulDisbursements} staff members via double-entry settlement.`);
+
+        // Reset form
+        document.getElementById('payroll-title-input').value = '';
+        document.getElementById('payroll-pin-input').value = '';
+        payrollStaffRows = [{ id: 1, identifier: '', designation: '', amount: '' }];
+        renderPayrollRows();
+
+        await refreshBalances();
+        loadPayrollBatches();
+      } catch (err) {
+        alert(err.message || 'Payroll disbursal failed');
+      } finally {
+        if (btn) btn.innerText = 'Create & Disburse Batch Now →';
+      }
+    });
+
+    // Refresh & Load Payroll Batches
+    document.getElementById('btn-refresh-payroll-batches')?.addEventListener('click', loadPayrollBatches);
+
+    async function loadPayrollBatches() {
+      if (!currentUser) return;
+      const container = document.getElementById('payroll-batches-container');
+      const badge = document.getElementById('payroll-batch-count-badge');
+      if (!container) return;
+
+      try {
+        const res = await fetch(`${API_URL}/payroll/batches?employerUserId=${currentUser.id}`);
+        const data = await res.json();
+        if (!res.ok) return;
+
+        const batches = data.batches || [];
+        if (badge) badge.innerText = batches.length.toString();
+
+        if (batches.length === 0) {
+          container.innerHTML = `
+            <div class="p-6 text-center theme-soft border rounded-xl space-y-1">
+              <span class="text-2xl">💼</span>
+              <p class="font-bold theme-text-main text-xs">No Payroll Batches Yet</p>
+              <p class="text-[10px] theme-text-muted">Stage and disburse atomic multi-employee salaries above.</p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = batches.map(b => {
+          const isDone = b.status === 'COMPLETED';
+          const statusClass = isDone
+            ? 'bg-green-500/20 text-green-500 border border-green-500/30'
+            : (b.status === 'DRAFT' ? 'bg-amber-500/20 text-amber-500 border border-amber-500/30' : 'bg-rose-500/20 text-rose-500 border border-rose-500/30');
+
+          return `
+            <div class="theme-card border p-3 rounded-xl space-y-2">
+              <div class="flex justify-between items-start">
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-bold theme-text-main text-xs">${b.title}</span>
+                    <span class="px-1.5 py-0.5 rounded text-[8px] font-bold ${statusClass}">${b.status}</span>
+                  </div>
+                  <p class="text-[9px] theme-text-muted mt-0.5">${new Date(b.createdAt).toLocaleString()} &bull; ${b.employeeCount} staff</p>
+                </div>
+                <div class="text-right">
+                  <div class="font-bold theme-text-accent text-xs">${formatMoney(b.totalAmountMinor, b.currency)}</div>
+                </div>
+              </div>
+
+              <!-- Staff line items -->
+              <div class="space-y-1 pt-1 border-t border-current/10">
+                ${(b.items || []).map(item => `
+                  <div class="flex justify-between items-center text-[10px] py-0.5">
+                    <div class="flex items-center gap-1">
+                      <span class="font-bold theme-text-main">${item.employeeIdentifier}</span>
+                      ${item.designation ? `<span class="text-[8px] theme-text-muted">(${item.designation})</span>` : ''}
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="font-mono">${formatMoney(item.amountMinor, item.currency)}</span>
+                      <span class="text-[8px] font-bold ${item.status === 'PAID' ? 'text-green-500' : 'text-amber-500'}">● ${item.status}</span>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
       } catch {}
     }
 

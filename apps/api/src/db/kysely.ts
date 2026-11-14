@@ -258,6 +258,58 @@ export interface TicketRedemptionsTable {
   created_at: string;
 }
 
+export interface MandatesTable {
+  id: string;
+  user_id: string;
+  beneficiary_identifier: string;
+  beneficiary_user_id: string | null;
+  currency: string;
+  amount_minor: string;
+  purpose: string;
+  frequency: 'DAILY' | 'WEEKLY' | 'MONTHLY';
+  next_execution_at: string;
+  max_executions: number | null;
+  total_executed: number;
+  status: 'ACTIVE' | 'PAUSED' | 'CANCELLED' | 'COMPLETED';
+  created_plan_id: string | null;
+  device_key_id: string | null;
+  last_executed_at: string | null;
+  last_error: string | null;
+  created_at: string;
+  cancelled_at: string | null;
+  cancellation_reason: string | null;
+}
+
+export interface PayrollBatchesTable {
+  id: string;
+  employer_user_id: string;
+  title: string;
+  currency: string;
+  total_amount_minor: string;
+  employee_count: number;
+  status: 'DRAFT' | 'PENDING_CONFIRM' | 'EXECUTING' | 'COMPLETED' | 'FAILED';
+  idempotency_key: string;
+  created_plan_id: string | null;
+  created_at: string;
+  confirmed_at: string | null;
+  completed_at: string | null;
+}
+
+export interface PayrollItemsTable {
+  id: string;
+  batch_id: string;
+  employee_identifier: string;
+  employee_user_id: string | null;
+  amount_minor: string;
+  currency: string;
+  designation: string | null;
+  status: 'PENDING' | 'PAID' | 'FAILED';
+  ledger_tx_id: string | null;
+  error_message: string | null;
+  created_at: string;
+  paid_at: string | null;
+}
+
 export interface Database {
   schema_migrations: { id: string; applied_at: string };
   users: UsersTable;
@@ -278,6 +330,9 @@ export interface Database {
   reconciliation_reports: ReconciliationReportsTable;
   tickets: TicketsTable;
   ticket_redemptions: TicketRedemptionsTable;
+  mandates: MandatesTable;
+  payroll_batches: PayrollBatchesTable;
+  payroll_items: PayrollItemsTable;
 }
 
 let activeDb: Kysely<Database> | null = null;
