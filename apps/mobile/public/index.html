@@ -1613,7 +1613,7 @@
       </div>
 
       <!-- ========================================================================= -->
-      <!-- PAGE 3: INVEST (Explore | My Investments | DeFi & Contract Risk)         --> (Explore | My Investments | DeFi & Contract Risk)         -->
+      <!-- PAGE 3: INVEST (Explore | My Investments | DeFi & Contract Risk)         -->
       <!-- ========================================================================= -->
       <div id="page-markets" class="app-page space-y-4 hidden">
         <div class="theme-card border-2 rounded-2xl p-4 flex justify-between items-center">
@@ -2184,7 +2184,7 @@
 
   <!-- Application Script -->
   <script>
-    const API_URL = window.location.hostname === 'localhost' && window.location.port !== '3001'
+    const API_URL = (window.location.protocol === 'file:' || (window.location.hostname === 'localhost' && window.location.port !== '3001'))
       ? 'http://localhost:3001/api'
       : '/api';
 
