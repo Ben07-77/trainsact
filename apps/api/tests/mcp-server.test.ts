@@ -45,7 +45,7 @@ describe('Model Context Protocol (MCP) Server & Scoped Tool Execution (PostgreSQ
     assert.ok(res.result.capabilities.tools);
   });
 
-  test('MCP tools/list returns the 11 financial tools with JSON schemas', async () => {
+  test('MCP tools/list returns all 17 financial tools with JSON schemas', async () => {
     const res = await mcpServer.handleRequest({
       jsonrpc: '2.0',
       id: 2,
@@ -54,7 +54,7 @@ describe('Model Context Protocol (MCP) Server & Scoped Tool Execution (PostgreSQ
 
     assert.equal(res.id, 2);
     const tools = res.result.tools;
-    assert.equal(tools.length, 11);
+    assert.equal(tools.length, 17);
     const toolNames = tools.map((t: any) => t.name);
     assert.ok(toolNames.includes('get_balances'));
     assert.ok(toolNames.includes('get_quote'));
@@ -63,6 +63,12 @@ describe('Model Context Protocol (MCP) Server & Scoped Tool Execution (PostgreSQ
     assert.ok(toolNames.includes('draft_mandate_plan'));
     assert.ok(toolNames.includes('draft_payroll_plan'));
     assert.ok(toolNames.includes('lookup_recipient'));
+    assert.ok(toolNames.includes('draft_transfer_plan'));
+    assert.ok(toolNames.includes('draft_card_plan'));
+    assert.ok(toolNames.includes('draft_market_order_plan'));
+    assert.ok(toolNames.includes('get_user_cards'));
+    assert.ok(toolNames.includes('get_market_quote'));
+    assert.ok(toolNames.includes('get_user_wallets'));
   });
 
   test('MCP tools/call rejects unauthenticated requests', async () => {

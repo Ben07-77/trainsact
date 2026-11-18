@@ -1,9 +1,10 @@
-export type CurrencyCode = 'NGN' | 'USD' | 'USDC' | 'BTC' | 'ETH' | 'EUR' | 'GHS' | 'KES' | 'GBP' | 'ZAR';
+export type CurrencyCode = 'NGN' | 'USD' | 'USDC' | 'USDT' | 'BTC' | 'ETH' | 'EUR' | 'GHS' | 'KES' | 'GBP' | 'ZAR';
 
 export const CURRENCY_DECIMALS: Record<CurrencyCode, number> = {
   NGN: 2,   // 100 kobo = 1 NGN
   USD: 2,   // 100 cents = 1 USD
   USDC: 2,  // 100 cents = 1 USDC
+  USDT: 2,  // 100 cents = 1 USDT (Tether USD)
   EUR: 2,   // 100 cents = 1 EUR
   GBP: 2,   // 100 pence = 1 GBP
   GHS: 2,   // 100 pesewas = 1 GHS
@@ -17,6 +18,21 @@ export type KycTier = 0 | 1 | 2 | 3; // 0=Unverified, 1=Basic, 2=Verified, 3=Enh
 export type KycStatus = 'UNVERIFIED' | 'PENDING' | 'VERIFIED' | 'REJECTED';
 export type RiskProfile = 'CONSERVATIVE' | 'MODERATE' | 'AGGRESSIVE';
 
+export type WalletType = 'EMBEDDED' | 'IMPORTED' | 'CONNECTED';
+export type ChainType = 'EVM' | 'SOLANA' | 'MULTI_CHAIN';
+
+export interface UserWallet {
+  id: string;
+  userId: string;
+  walletType: WalletType;
+  chainType: ChainType;
+  address: string;
+  label: string;
+  isPrimary: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface User {
   id: string;
   email: string;
@@ -24,6 +40,9 @@ export interface User {
   fullName: string;
   username?: string;
   accountNumber?: string;
+  evmAddress?: string;
+  solanaAddress?: string;
+  wallets?: UserWallet[];
   country: string;
   kycTier: KycTier;
   kycStatus: KycStatus;
@@ -246,7 +265,7 @@ export interface ActionPlanPayload {
   id: string;
   userId: string;
   deviceKeyId?: string;
-  intent: 'BUY_CRYPTO' | 'DOLLAR_SAVINGS' | 'INTERNATIONAL_PAYOUT' | 'DEPOSIT' | 'WITHDRAW' | 'P2P_TRANSFER' | 'CREATE_SPENDING_TICKET' | 'CREATE_MANDATE' | 'EXECUTE_PAYROLL_BATCH';
+  intent: 'BUY_CRYPTO' | 'DOLLAR_SAVINGS' | 'INTERNATIONAL_PAYOUT' | 'DEPOSIT' | 'WITHDRAW' | 'P2P_TRANSFER' | 'CREATE_SPENDING_TICKET' | 'CREATE_MANDATE' | 'EXECUTE_PAYROLL_BATCH' | 'ISSUE_CARD' | 'TRADE_ASSET';
   title: string;
   summary: string;
   fromCurrency: CurrencyCode;

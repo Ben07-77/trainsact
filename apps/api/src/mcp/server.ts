@@ -168,11 +168,12 @@ export class McpServer {
       });
 
       try {
-        if (toolName === 'create_action_plan') {
-          const planResult = await agentToolExecutor.executeTool('create_action_plan', toolArguments);
-          const planId = planResult.planId || planResult.id;
-          const deepLink = `trainsact://action-plans/${planId}`;
+        const toolResult = await agentToolExecutor.executeTool(toolName, toolArguments);
 
+        // If an Action Plan was drafted, wrap with mobile confirmation deepLink
+        const planId = toolResult?.planId || toolResult?.actionPlan?.id;
+        if (planId && (toolName === 'create_action_plan' || toolName.startsWith('draft_'))) {
+          const deepLink = `trainsact://action-plans/${planId}`;
           return {
             jsonrpc: '2.0',
             id,
@@ -184,19 +185,19 @@ export class McpServer {
                 }
               ],
               planId,
-              planHash: planResult.planHash,
-              title: planResult.title,
-              fromAmountMinor: planResult.fromAmountMinor,
-              fromCurrency: planResult.fromCurrency,
-              toAmountEstimatedMinor: planResult.toAmountEstimatedMinor,
-              toCurrency: planResult.toCurrency,
+              planHash: toolResult.planHash,
+              title: toolResult.title,
+              fromAmountMinor: toolResult.fromAmountMinor,
+              fromCurrency: toolResult.fromCurrency,
+              toAmountEstimatedMinor: toolResult.toAmountEstimatedMinor,
+              toCurrency: toolResult.toCurrency,
               deepLink,
-              instructions: 'Confirmation must happen inside the trAInsact mobile app with user PIN and device biometric key. Third-party clients cannot confirm.'
+              instructions: 'Confirmation must happen inside the trAInsact mobile app with user PIN and device biometric key. Third-party clients cannot confirm.',
+              data: toolResult
             }
           };
         }
 
-        const toolResult = await agentToolExecutor.executeTool(toolName, toolArguments);
         // Strip PII fullName if returned in profile lookup over MCP
         if (toolName === 'get_user_profile' && toolResult && typeof toolResult === 'object') {
           delete toolResult.fullName;
@@ -234,16 +235,26 @@ export class McpServer {
   private getRequiredScopeForTool(toolName: string): string {
     switch (toolName) {
       case 'get_balances':
+      case 'get_user_cards':
+      case 'get_user_wallets':
         return 'balances:read';
       case 'get_user_profile':
+      case 'lookup_recipient':
         return 'profile:read';
       case 'list_options':
       case 'explain_risk':
         return 'options:read';
       case 'get_quote':
+      case 'get_market_quote':
       case 'find_routes':
         return 'quotes:read';
       case 'create_action_plan':
+      case 'draft_transfer_plan':
+      case 'draft_card_plan':
+      case 'draft_market_order_plan':
+      case 'draft_ticket_plan':
+      case 'draft_mandate_plan':
+      case 'draft_payroll_plan':
         return 'plans:create';
       default:
         return 'tools:read';

@@ -15,6 +15,7 @@ export interface UsdRatio {
 export const MINOR_TO_USD_RATIO: Record<CurrencyCode, UsdRatio> = {
   USD: { num: 1n, den: 100n },               // $1 = 100 cents
   USDC: { num: 1n, den: 100n },              // 1 USDC = 100 cents
+  USDT: { num: 1n, den: 100n },              // 1 USDT = 100 cents
   NGN: { num: 1n, den: 152_000n },           // $1 = 1,520.00 NGN (152,000 kobo)
   EUR: { num: 10n, den: 925n },              // $1 = 0.925 EUR (92.5 EUR cents)
   GBP: { num: 10n, den: 781n },              // $1 = 0.781 GBP (78.1 pence)
@@ -26,11 +27,11 @@ export const MINOR_TO_USD_RATIO: Record<CurrencyCode, UsdRatio> = {
 };
 
 export const UNIFIED_CURRENCIES: CurrencyCode[] = [
-  'NGN', 'USDC', 'USD', 'GHS', 'EUR', 'GBP', 'KES', 'ZAR', 'BTC', 'ETH'
+  'NGN', 'USDC', 'USDT', 'USD', 'GHS', 'EUR', 'GBP', 'KES', 'ZAR', 'BTC', 'ETH'
 ];
 
 const WATERFALL_ORDER: CurrencyCode[] = [
-  'USD', 'USDC', 'NGN', 'EUR', 'GBP', 'GHS', 'KES', 'ZAR', 'BTC', 'ETH'
+  'USD', 'USDC', 'USDT', 'NGN', 'EUR', 'GBP', 'GHS', 'KES', 'ZAR', 'BTC', 'ETH'
 ];
 
 export interface FundingLeg {
@@ -66,7 +67,7 @@ export class UnifiedBalanceService {
 
   getUserAutoConvertConsent(userId: string): CurrencyCode[] {
     const set = this.userAutoConvertPreferences.get(userId);
-    return set ? Array.from(set) : [];
+    return set !== undefined ? Array.from(set) : [...UNIFIED_CURRENCIES];
   }
 
   convertFloor(amountMinor: bigint, from: CurrencyCode, to: CurrencyCode): bigint {

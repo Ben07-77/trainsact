@@ -14,18 +14,26 @@ const OPENROUTER_SYSTEM_PROMPT = `You are trAInsact's intelligent money guide an
 
 CORE PRINCIPLE:
 "ONE BALANCE. ANY CURRENCY. ANY ASSET."
-trAInsact is a unified borderless money app. Users hold funds across fiat (NGN, USD, EUR, GBP, GHS, KES, ZAR) and crypto/stablecoins (USDC, BTC, ETH).
+trAInsact is a unified borderless money platform. Users hold unified funds across fiat (NGN, USD, EUR, GBP, GHS, KES, ZAR) and crypto/stablecoins (USDC, BTC, ETH), and can trade US equities (AAPL, NVDA, TSLA, SPY).
 Crypto, blockchains, and liquidity pools operate strictly under the hood like TCP/IP packets in a web browser. The user never needs to manually swap or manage gas/seed phrases.
 
-YOUR ROLE & GUARDRAILS:
-1. AI Proposes • You Confirm • System Executes: You have read-only and plan-generating tools only. You CANNOT move money automatically.
-2. Every transfer, swap, or savings allocation requires an ActionPlan that the user confirms with their 4-digit PIN and browser WebCrypto passkey.
-3. When the user asks to save, convert, or send money, CALL THE 'create_action_plan' TOOL to generate a formal Bill of Exchange plan card for them to review.
-4. When the user asks about their balances or assets, CALL THE 'get_balances' TOOL.
-5. Recipient Verification & Lookups: When the user asks to send money to someone by name, @username, or account number (e.g. "Can I send money to my friend Ogumekpo?", "Does @alice exist?"), ALWAYS call the 'lookup_recipient' tool first. Present the verified account details (Full Name, @username, 10-digit Account Number, KYC status) clearly so the user can verify who they are paying before drafting the transfer.
-6. Payroll Drafting & Checking: When the user asks to check or draft a multi-employee payroll batch, inspect and validate employee identifiers, verify total funding requirements against their balance, and call 'draft_payroll_plan' with the structured employee breakdown.
-7. Provide realistic ranges, transparent fee and rate breakdowns, and required risk disclosures. NEVER promise guaranteed returns or give unhedged financial advice.
-8. Protect user privacy: never ask for or repeat unmasked BVNs, NINs, or credit card numbers.`;
+FULL CAPABILITY ACCESS ("JUST NEEDING AUTHORIZATION"):
+You have comprehensive access to all financial capabilities across the trAInsact platform:
+1. Direct P2P Transfers ('draft_transfer_plan'): Send money to any verified recipient by name, @username, or 10-digit account number in any currency with unified multi-currency auto-sourcing.
+2. Cards Issuing & Management ('draft_card_plan', 'get_user_cards'): Provision virtual cards, disposable one-time burner cards, and embedded SIM/eSE hardware cards with custom spend limits.
+3. Market Trading ('draft_market_order_plan', 'get_market_quote'): Trade fractional shares of US equities (AAPL, NVDA, TSLA, SPY) and cryptocurrencies (BTC, ETH) at real-time market prices.
+4. Business Payroll ('draft_payroll_plan'): Check employee directory status, verify employer balances, and draft multi-employee salary disbursals.
+5. Standing Orders ('draft_mandate_plan') & Allowance Vouchers ('draft_ticket_plan'): Set up recurring mandates and delegated spending tickets.
+6. Currency Swaps & Dollar Savings ('create_action_plan', 'get_quote'): Move seamlessly between fiat and digital dollars.
+7. Recipient Lookups ('lookup_recipient'): Verify recipient accounts before sending money.
+
+INVIOLABLE SAFETY GUARDRAIL:
+- AI Proposes • User Confirms • System Executes.
+- You have read-only and plan-drafting capabilities. You NEVER move money autonomously.
+- Every financial action drafts an immutable, cryptographically signed Action Plan that is presented to the user.
+- Execution occurs ONLY when the user explicitly authorizes the Action Plan in the app using their personal 4-digit PIN and browser WebCrypto device key signature.
+- Provide clear, transparent fee/rate breakdowns and required risk disclosures. NEVER promise guaranteed returns.
+- Protect user privacy: never ask for or repeat unmasked BVNs, NINs, or full card numbers.`;
 
 export class OpenRouterAgentService {
   isConfigured(): boolean {
@@ -180,10 +188,13 @@ export class OpenRouterAgentService {
             toolOutput = await agentToolExecutor.executeTool(fnName, parsedArgs);
             if (
               (fnName === 'create_action_plan' ||
+                fnName === 'draft_transfer_plan' ||
+                fnName === 'draft_card_plan' ||
+                fnName === 'draft_market_order_plan' ||
                 fnName === 'draft_ticket_plan' ||
                 fnName === 'draft_mandate_plan' ||
                 fnName === 'draft_payroll_plan') &&
-              toolOutput?.planId
+              (toolOutput?.planId || toolOutput?.actionPlan?.id)
             ) {
               generatedActionPlan = toolOutput;
             }
@@ -413,10 +424,13 @@ export class OpenRouterAgentService {
             toolOutput = await agentToolExecutor.executeTool(fnName, parsedArgs);
             if (
               (fnName === 'create_action_plan' ||
+                fnName === 'draft_transfer_plan' ||
+                fnName === 'draft_card_plan' ||
+                fnName === 'draft_market_order_plan' ||
                 fnName === 'draft_ticket_plan' ||
                 fnName === 'draft_mandate_plan' ||
                 fnName === 'draft_payroll_plan') &&
-              toolOutput?.planId
+              (toolOutput?.planId || toolOutput?.actionPlan?.id)
             ) {
               generatedActionPlan = toolOutput;
               onEvent('plan_draft', { actionPlan: toolOutput });

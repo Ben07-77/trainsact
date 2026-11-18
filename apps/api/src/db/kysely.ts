@@ -21,6 +21,8 @@ export interface UsersTable {
   full_name: string;
   username: string | null;
   account_number: string | null;
+  evm_address: string | null;
+  solana_address: string | null;
   country: string;
   kyc_tier: number;
   kyc_status: string;
@@ -310,10 +312,23 @@ export interface PayrollItemsTable {
   paid_at: string | null;
 }
 
+export interface WalletsTable {
+  id: string;
+  user_id: string;
+  wallet_type: 'EMBEDDED' | 'IMPORTED' | 'CONNECTED';
+  chain_type: 'EVM' | 'SOLANA' | 'MULTI_CHAIN';
+  address: string;
+  label: string;
+  is_primary: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Database {
   schema_migrations: { id: string; applied_at: string };
   users: UsersTable;
   device_keys: DeviceKeysTable;
+  wallets: WalletsTable;
   accounts: AccountsTable;
   account_balances: AccountBalancesTable;
   transactions: TransactionsTable;

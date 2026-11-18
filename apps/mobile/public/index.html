@@ -937,6 +937,7 @@
           <option value="kwame">👤 Kwame (@kwame)</option>
           <option value="tobi">👤 Tobi (L1)</option>
           <option value="ogumekpo">👤 Ogumekpo (@ogumekpo)</option>
+          <option value="frank">🇳🇬 Frank (@frank)</option>
           <option value="__create__">+ New Account...</option>
         </select>
 
@@ -1168,8 +1169,14 @@
 
           <!-- Prompt Suggestion Pills -->
           <div class="theme-tint px-3 py-2 border-t flex gap-2 overflow-x-auto no-scrollbar">
+            <button class="chip-prompt btn-glass whitespace-nowrap text-[11px] font-mono px-3 py-1 flex-shrink-0" data-prompt="Send 50 USDC to @frank">
+              💸 Send 50 USDC to @frank
+            </button>
             <button class="chip-prompt btn-glass whitespace-nowrap text-[11px] font-mono px-3 py-1 flex-shrink-0" data-prompt="Can I send my friend Odumodu Ogumekpo some money?">
               🔍 Check Ogumekpo
+            </button>
+            <button class="chip-prompt btn-glass whitespace-nowrap text-[11px] font-mono px-3 py-1 flex-shrink-0" data-prompt="Send 25 USDT to Odumodu Ogumekpo">
+              🪙 Send 25 USDT to Ogumekpo
             </button>
             <button class="chip-prompt btn-glass whitespace-nowrap text-[11px] font-mono px-3 py-1 flex-shrink-0" data-prompt="Help me check and draft payroll for my team">
               💼 Check &amp; Draft Payroll
@@ -1310,6 +1317,7 @@
               <select id="select-p2p-currency" class="theme-input w-full p-2.5 rounded-xl border text-xs font-bold">
                 <option value="NGN" selected>NGN (₦)</option>
                 <option value="USDC">USDC ($)</option>
+                <option value="USDT">USDT (₮)</option>
                 <option value="USD">USD ($)</option>
                 <option value="GHS">GHS (₵)</option>
                 <option value="EUR">EUR (€)</option>
@@ -1926,6 +1934,11 @@
           <!-- Populated dynamically with deviceKeyStore & user lockout info -->
         </div>
 
+        <!-- Multi-Chain & Embedded Web3 Wallets Container (Zero Gas, Auto Unified Routing) -->
+        <div id="vault-wallets-area" class="theme-card border-2 rounded-2xl p-4 space-y-3 font-mono text-xs">
+          <!-- Populated dynamically by renderVaultWallets() -->
+        </div>
+
         <!-- Simulated Burner / Multi-Use Cards Container (Follows Paper / Dark theme cleanly) -->
         <div id="vault-cards-area" class="theme-card border-2 rounded-2xl p-4 space-y-3 font-mono text-xs">
           <!-- Populated cleanly based on appFeatureFlags.enableLabs -->
@@ -2160,6 +2173,51 @@
       </div>
     </div>
 
+    <!-- Connect / Import / Create Wallet Modal -->
+    <div id="modal-wallet-action" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+      <div class="theme-card border-2 rounded-2xl w-full max-w-sm p-5 space-y-3 shadow-2xl font-mono text-xs">
+        <div class="flex justify-between items-center border-b border-current/10 pb-2">
+          <div>
+            <h3 class="font-serif font-bold text-base theme-text-main" id="wallet-modal-title">Web3 Wallet Manager</h3>
+            <p class="text-[10px] theme-text-muted" id="wallet-modal-subtitle">Connect, import, or create EVM/Solana wallets</p>
+          </div>
+          <button id="btn-close-wallet-modal" class="btn-glass text-xs px-2.5 py-1">✕</button>
+        </div>
+
+        <!-- Mode Tabs -->
+        <div class="flex rounded-xl p-1 gap-1 border theme-tint text-[10px]">
+          <button id="tab-wallet-connect" class="flex-1 py-1 rounded-lg theme-card border font-bold theme-text-accent">🔗 Connect</button>
+          <button id="tab-wallet-import" class="flex-1 py-1 rounded-lg theme-text-muted font-bold">📥 Import</button>
+          <button id="tab-wallet-sub" class="flex-1 py-1 rounded-lg theme-text-muted font-bold">➕ Sub-Wallet</button>
+        </div>
+
+        <!-- Connect Form -->
+        <div id="form-wallet-connect" class="space-y-2">
+          <p class="text-[10px] theme-text-muted font-sans">Connect MetaMask, Phantom, or external Web3 address:</p>
+          <input id="input-connect-address" type="text" placeholder="0x... or Solana Base58 Address" class="theme-input w-full p-2.5 rounded-xl border">
+          <input id="input-connect-label" type="text" placeholder="Wallet Label (e.g. My MetaMask / Phantom)" class="theme-input w-full p-2 rounded-xl border text-[11px]">
+          <button id="btn-connect-wallet-submit" class="btn-glass-primary w-full py-2.5 text-xs font-bold uppercase tracking-wider">Connect External Wallet</button>
+        </div>
+
+        <!-- Import Form -->
+        <div id="form-wallet-import" class="space-y-2 hidden">
+          <p class="text-[10px] theme-text-muted font-sans">Import external wallet via 64-char Hex Private Key or 12/24-word Seed Phrase:</p>
+          <textarea id="input-import-secret" rows="3" placeholder="Paste 0x... private key or seed phrase words" class="theme-input w-full p-2.5 rounded-xl border text-xs font-mono"></textarea>
+          <input id="input-import-label" type="text" placeholder="Wallet Label (e.g. Imported Seed Wallet)" class="theme-input w-full p-2 rounded-xl border text-[11px]">
+          <button id="btn-import-wallet-submit" class="btn-glass-primary w-full py-2.5 text-xs font-bold uppercase tracking-wider">Import &amp; Derive Wallet</button>
+        </div>
+
+        <!-- Create Sub-Wallet Form -->
+        <div id="form-wallet-sub" class="space-y-2 hidden">
+          <p class="text-[10px] theme-text-muted font-sans">Generate a fresh deterministic embedded sub-wallet under your master key:</p>
+          <input id="input-sub-label" type="text" placeholder="Sub-Wallet Label (e.g. Trading Sub-Account)" value="Trading Sub-Account" class="theme-input w-full p-2.5 rounded-xl border">
+          <button id="btn-create-sub-wallet-submit" class="btn-glass-primary w-full py-2.5 text-xs font-bold uppercase tracking-wider">Create Embedded Sub-Wallet</button>
+        </div>
+
+        <div id="wallet-modal-feedback" class="text-[10px] text-emerald-500 font-bold hidden"></div>
+      </div>
+    </div>
+
     <!-- AI Gateway Info Drawer -->
     <div id="drawer-ai-settings" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-end justify-center p-0 hidden">
       <div class="theme-card border-t-2 rounded-t-3xl w-full max-w-md max-h-[80vh] p-6 flex flex-col shadow-2xl space-y-3">
@@ -2205,6 +2263,7 @@
     const LIVE_RATES = {
       USD: 1.00,
       USDC: 1.00,
+      USDT: 1.00,
       NGN: 1520.00,
       EUR: 0.925,
       GBP: 0.781,
@@ -2217,12 +2276,14 @@
 
     const ASSET_DECIMALS = {
       BTC: 8,
-      ETH: 8
+      ETH: 8,
+      USDT: 2
     };
 
     const ASSET_LABELS = {
       NGN: 'Nigerian Naira',
       USDC: 'Digital US Dollar (USDC)',
+      USDT: 'Tether USD (USDT)',
       USD: 'US Dollar Account',
       GHS: 'Ghanaian Cedi',
       EUR: 'Euro Account',
@@ -2234,11 +2295,11 @@
     };
 
     const CURRENCY_SYMBOLS = {
-      NGN: '₦', USD: '$', USDC: 'USDC ', EUR: '€', GBP: '£', GHS: 'GH₵', KES: 'KSh ', ZAR: 'R ', BTC: '₿', ETH: 'Ξ'
+      NGN: '₦', USD: '$', USDC: 'USDC ', USDT: 'USDT ', EUR: '€', GBP: '£', GHS: 'GH₵', KES: 'KSh ', ZAR: 'R ', BTC: '₿', ETH: 'Ξ'
     };
 
     const CURRENCY_FLAGS = {
-      NGN: '🇳🇬', USD: '🇺🇸', USDC: '💵', EUR: '🇪🇺', GBP: '🇬🇧', GHS: '🇬🇭', KES: '🇰🇪', ZAR: '🇿🇦', BTC: '₿', ETH: 'Ξ'
+      NGN: '🇳🇬', USD: '🇺🇸', USDC: '💵', USDT: '₮', EUR: '🇪🇺', GBP: '🇬🇧', GHS: '🇬🇭', KES: '🇰🇪', ZAR: '🇿🇦', BTC: '₿', ETH: 'Ξ'
     };
 
     const MOCK_PROFILES = {
@@ -2301,6 +2362,18 @@
         tier: 1,
         defaultCorridor: 'NGN',
         initialDeposit: { amountMinor: '15000000', currency: 'NGN' }
+      },
+      frank: {
+        username: 'frank',
+        handle: '@frank',
+        accountNumber: '3020001006',
+        email: 'frank@trainsact.com',
+        phone: '+2348077889900',
+        fullName: 'Frank Okonjo',
+        pin: '1234',
+        tier: 2,
+        defaultCorridor: 'NGN',
+        initialDeposit: { amountMinor: '5000', currency: 'USDC' }
       }
     };
 
@@ -2724,6 +2797,7 @@
       const arrivalLabel = plan.effectiveRate && (plan.effectiveRate.includes('P2P') || plan.effectiveRate.includes('Unified'))
         ? 'Instant (Ledger)'
         : '~25s (Simulated)';
+      const walletStep = Array.isArray(plan.steps) && plan.steps.find(s => s.type === 'RESOLVE_RECIPIENT_WALLET');
 
       return `
         <div class="theme-card rounded-2xl p-4 border-2 border-[#FF6B00] shadow-md space-y-3">
@@ -2734,6 +2808,17 @@
             </div>
             <span class="text-[9px] font-mono vault-orange-pill px-2 py-0.5 rounded-full font-bold">60s Lock</span>
           </div>
+
+          ${walletStep ? `
+            <div class="theme-tint px-3 py-2 rounded-xl border border-emerald-500/40 text-[10px] font-mono flex items-center justify-between">
+              <div class="flex items-center space-x-1.5 min-w-0 pr-1">
+                <span class="text-xs">💳</span>
+                <span class="theme-text-muted">Recipient Wallet:</span>
+                <strong class="text-emerald-500 truncate">${escapeHtml(walletStep.recipientAddress ? `${walletStep.recipientAddress.slice(0, 8)}...${walletStep.recipientAddress.slice(-6)}` : 'Multi-Chain Enclave')}</strong>
+              </div>
+              <span class="text-[8px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold whitespace-nowrap">ATTACHED</span>
+            </div>
+          ` : ''}
 
           ${plan.fundingSummary ? `
             <div class="theme-tint px-3 py-1.5 rounded-lg border text-[10px] font-mono">
@@ -3147,8 +3232,9 @@
         }
         const u = data.user;
         if (msg) {
+          const walletTag = u.evmAddress ? `💳 ${u.evmAddress.slice(0, 6)}...${u.evmAddress.slice(-4)}` : '';
           msg.className = 'text-[10px] text-emerald-500 font-bold font-mono';
-          msg.innerText = `✓ Verified: ${u.fullName} (@${u.username} · Acct ${u.accountNumber})`;
+          msg.innerHTML = `✓ Verified: ${escapeHtml(u.fullName)} (@${escapeHtml(u.username)} · Acct ${escapeHtml(u.accountNumber)})${walletTag ? ` <span class="ml-1 text-[8.5px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 font-mono">${escapeHtml(walletTag)}</span>` : ''}`;
           msg.classList.remove('hidden');
         }
         return u;
@@ -4367,6 +4453,9 @@
         </div>
       `;
 
+      // Always render attached multi-chain Web3 wallets
+      await renderVaultWallets();
+
       if (!appFeatureFlags.enableLabs) {
         if (badge) badge.innerText = 'SIMULATED · LABS OFF';
         cardsArea.innerHTML = `
@@ -4486,6 +4575,332 @@
         cardsArea.innerHTML = `<div class="text-rose-500">Simulated card module unavailable.</div>`;
       }
     }
+
+    // =========================================================================
+    // MULTI-CHAIN & EMBEDDED WEB3 WALLETS MANAGER
+    // =========================================================================
+    async function renderVaultWallets() {
+      const container = document.getElementById('vault-wallets-area');
+      if (!container || !currentUser) return;
+
+      try {
+        const res = await fetch(`${API_URL}/wallets?userId=${currentUser.id}`);
+        const data = await res.json();
+        const wallets = data.wallets || [];
+        const summary = data.summary || [];
+        const primaryEvm = currentUser.evmAddress || wallets.find(w => w.isPrimary && w.chainType === 'EVM')?.address || '0x...';
+        const primarySol = currentUser.solanaAddress || wallets.find(w => w.isPrimary && w.chainType === 'SOLANA')?.address || '';
+
+        container.innerHTML = `
+          <div class="flex justify-between items-center border-b border-current/10 pb-2">
+            <div class="flex items-center space-x-1.5">
+              <span class="text-base">⛓️</span>
+              <div>
+                <span class="font-bold theme-text-main text-xs block">Attached Web3 Wallets</span>
+                <span class="text-[9px] theme-text-muted">Multi-Chain Embedded &amp; Connected Wallets</span>
+              </div>
+            </div>
+            <span class="text-[8px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 font-bold uppercase tracking-wider">
+              UNIFIED ROUTING
+            </span>
+          </div>
+
+          <!-- Master Embedded Wallet Card -->
+          <div class="theme-soft border p-3 rounded-xl space-y-2.5">
+            <div class="flex justify-between items-start">
+              <div>
+                <span class="text-[9px] font-mono uppercase tracking-widest text-emerald-500 font-bold block">PRIMARY EMBEDDED WALLET</span>
+                <span class="text-xs font-bold theme-text-main">Deterministic Multi-Chain Enclave</span>
+              </div>
+              <span class="text-[8px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400 border border-blue-500/40 font-mono font-bold">GAS-FREE</span>
+            </div>
+
+            <!-- EVM Address Box -->
+            <div class="p-2 rounded-lg theme-card border flex justify-between items-center text-[10px]">
+              <div class="min-w-0 pr-2">
+                <span class="text-[8px] theme-text-muted block font-mono">EVM (Base · Ethereum · Polygon · Arbitrum)</span>
+                <span class="font-mono font-bold theme-text-main truncate block" id="evm-full-address" title="${escapeHtml(primaryEvm)}">
+                  ${escapeHtml(primaryEvm.length > 20 ? primaryEvm.slice(0, 10) + '...' + primaryEvm.slice(-8) : primaryEvm)}
+                </span>
+              </div>
+              <button type="button" id="btn-copy-evm" class="btn-glass px-2 py-1 text-[9px] font-mono flex-shrink-0" data-address="${escapeHtml(primaryEvm)}">
+                Copy
+              </button>
+            </div>
+
+            ${primarySol ? `
+              <!-- Solana Address Box -->
+              <div class="p-2 rounded-lg theme-card border flex justify-between items-center text-[10px]">
+                <div class="min-w-0 pr-2">
+                  <span class="text-[8px] theme-text-muted block font-mono">SOLANA (SPL Tokens)</span>
+                  <span class="font-mono font-bold theme-text-main truncate block" title="${escapeHtml(primarySol)}">
+                    ${escapeHtml(primarySol.length > 20 ? primarySol.slice(0, 10) + '...' + primarySol.slice(-6) : primarySol)}
+                  </span>
+                </div>
+                <button type="button" id="btn-copy-sol" class="btn-glass px-2 py-1 text-[9px] font-mono flex-shrink-0" data-address="${escapeHtml(primarySol)}">
+                  Copy
+                </button>
+              </div>
+            ` : ''}
+
+            <!-- Value Auto-Convert Notice -->
+            <div class="text-[10px] theme-text-muted font-sans leading-relaxed border-t border-current/10 pt-2 flex items-start space-x-1.5">
+              <span class="text-emerald-500 text-xs">💡</span>
+              <span><strong>Unified Value Account:</strong> USDC and USDT sent to your handle (@${escapeHtml(currentUser.username || 'user')}) or wallet address automatically pool into your balance and can be sent as Naira (NGN) without manual swaps or gas fees!</span>
+            </div>
+          </div>
+
+          <!-- Quick Action Buttons -->
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" id="btn-open-connect-wallet" class="btn-glass text-[10px] py-2 rounded-xl text-center font-bold">
+              🔗 Connect
+            </button>
+            <button type="button" id="btn-open-import-wallet" class="btn-glass text-[10px] py-2 rounded-xl text-center font-bold">
+              📥 Import
+            </button>
+            <button type="button" id="btn-open-sub-wallet" class="btn-glass text-[10px] py-2 rounded-xl text-center font-bold">
+              ➕ Sub-Wallet
+            </button>
+          </div>
+
+          <!-- Attached Wallets List -->
+          <div class="space-y-1.5 pt-1">
+            <div class="flex justify-between items-center px-1">
+              <span class="text-[9px] font-mono theme-text-muted uppercase tracking-wider font-bold">Attached Wallets (${wallets.length})</span>
+            </div>
+            ${wallets.map(w => {
+              const typeBadgeColor = w.walletType === 'EMBEDDED'
+                ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40'
+                : (w.walletType === 'IMPORTED' ? 'bg-purple-500/20 text-purple-400 border-purple-500/40' : 'bg-blue-500/20 text-blue-400 border-blue-500/40');
+              return `
+                <div class="p-2.5 rounded-xl theme-soft border flex justify-between items-center text-[10px]">
+                  <div class="min-w-0 pr-2">
+                    <div class="flex items-center space-x-1.5">
+                      <span class="font-bold theme-text-main truncate">${escapeHtml(w.label || 'Wallet')}</span>
+                      ${w.isPrimary ? '<span class="text-[7.5px] px-1 rounded bg-amber-500/20 text-amber-300 font-bold">PRIMARY</span>' : ''}
+                    </div>
+                    <span class="text-[9px] font-mono theme-text-muted truncate block">${escapeHtml(w.address.slice(0, 10))}...${escapeHtml(w.address.slice(-6))}</span>
+                  </div>
+                  <span class="text-[8px] font-mono px-1.5 py-0.5 rounded border ${typeBadgeColor} font-bold flex-shrink-0">
+                    ${escapeHtml(w.walletType)}
+                  </span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- Token Balances Summary -->
+          ${summary.length > 0 ? `
+            <div class="p-2.5 rounded-xl theme-soft border space-y-1.5">
+              <span class="text-[9px] font-mono uppercase tracking-wider theme-text-muted font-bold block">Crypto Token Reserves</span>
+              <div class="grid grid-cols-2 gap-2 text-[10px] font-mono">
+                ${summary.map(s => `
+                  <div class="p-1.5 rounded-lg theme-card border flex justify-between items-center">
+                    <span class="font-bold theme-text-accent">${escapeHtml(s.currency)}</span>
+                    <span class="font-mono font-bold">${escapeHtml(s.balanceFormatted)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+        `;
+
+        // Wire Copy Buttons
+        document.getElementById('btn-copy-evm')?.addEventListener('click', async (e) => {
+          const btn = e.currentTarget;
+          const addr = btn.dataset.address;
+          try {
+            await navigator.clipboard.writeText(addr);
+            btn.innerText = 'Copied!';
+            setTimeout(() => { btn.innerText = 'Copy'; }, 2000);
+          } catch {}
+        });
+
+        document.getElementById('btn-copy-sol')?.addEventListener('click', async (e) => {
+          const btn = e.currentTarget;
+          const addr = btn.dataset.address;
+          try {
+            await navigator.clipboard.writeText(addr);
+            btn.innerText = 'Copied!';
+            setTimeout(() => { btn.innerText = 'Copy'; }, 2000);
+          } catch {}
+        });
+
+        // Wire modal openers
+        document.getElementById('btn-open-connect-wallet')?.addEventListener('click', () => openWalletModal('connect'));
+        document.getElementById('btn-open-import-wallet')?.addEventListener('click', () => openWalletModal('import'));
+        document.getElementById('btn-open-sub-wallet')?.addEventListener('click', () => openWalletModal('sub'));
+
+      } catch (err) {
+        container.innerHTML = `<div class="text-rose-500 text-xs">Failed to load attached Web3 wallets.</div>`;
+      }
+    }
+
+    function openWalletModal(mode = 'connect') {
+      const modal = document.getElementById('modal-wallet-action');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      setWalletModalTab(mode);
+    }
+
+    function setWalletModalTab(tab) {
+      const tabConnect = document.getElementById('tab-wallet-connect');
+      const tabImport = document.getElementById('tab-wallet-import');
+      const tabSub = document.getElementById('tab-wallet-sub');
+      const formConnect = document.getElementById('form-wallet-connect');
+      const formImport = document.getElementById('form-wallet-import');
+      const formSub = document.getElementById('form-wallet-sub');
+      const fb = document.getElementById('wallet-modal-feedback');
+      if (fb) fb.classList.add('hidden');
+
+      const activeCls = 'flex-1 py-1 rounded-lg theme-card border font-bold theme-text-accent';
+      const inactiveCls = 'flex-1 py-1 rounded-lg theme-text-muted font-bold';
+
+      if (tabConnect) tabConnect.className = tab === 'connect' ? activeCls : inactiveCls;
+      if (tabImport) tabImport.className = tab === 'import' ? activeCls : inactiveCls;
+      if (tabSub) tabSub.className = tab === 'sub' ? activeCls : inactiveCls;
+
+      if (formConnect) formConnect.classList.toggle('hidden', tab !== 'connect');
+      if (formImport) formImport.classList.toggle('hidden', tab !== 'import');
+      if (formSub) formSub.classList.toggle('hidden', tab !== 'sub');
+    }
+
+    document.getElementById('btn-close-wallet-modal')?.addEventListener('click', () => {
+      document.getElementById('modal-wallet-action')?.classList.add('hidden');
+    });
+    document.getElementById('tab-wallet-connect')?.addEventListener('click', () => setWalletModalTab('connect'));
+    document.getElementById('tab-wallet-import')?.addEventListener('click', () => setWalletModalTab('import'));
+    document.getElementById('tab-wallet-sub')?.addEventListener('click', () => setWalletModalTab('sub'));
+
+    document.getElementById('btn-connect-wallet-submit')?.addEventListener('click', async () => {
+      if (!currentUser) return;
+      const address = (document.getElementById('input-connect-address')?.value || '').trim();
+      const label = (document.getElementById('input-connect-label')?.value || '').trim() || 'Connected Web3';
+      const fb = document.getElementById('wallet-modal-feedback');
+      if (!address) {
+        if (fb) {
+          fb.className = 'text-[10px] text-rose-500 font-bold';
+          fb.innerText = 'Enter an EVM (0x...) or Solana address.';
+          fb.classList.remove('hidden');
+        }
+        return;
+      }
+      const chainType = address.startsWith('0x') ? 'EVM' : 'SOLANA';
+      try {
+        const res = await fetch(`${API_URL}/wallets/connect`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: currentUser.id, address, label, chainType })
+        });
+        const data = await res.json();
+        if (data.success) {
+          if (fb) {
+            fb.className = 'text-[10px] text-emerald-500 font-bold';
+            fb.innerText = `✓ Connected ${label} successfully!`;
+            fb.classList.remove('hidden');
+          }
+          await renderVaultWallets();
+          setTimeout(() => {
+            document.getElementById('modal-wallet-action')?.classList.add('hidden');
+          }, 1200);
+        } else {
+          if (fb) {
+            fb.className = 'text-[10px] text-rose-500 font-bold';
+            fb.innerText = data.error || 'Failed to connect wallet';
+            fb.classList.remove('hidden');
+          }
+        }
+      } catch (err) {
+        if (fb) {
+          fb.className = 'text-[10px] text-rose-500 font-bold';
+          fb.innerText = 'Network error connecting wallet';
+          fb.classList.remove('hidden');
+        }
+      }
+    });
+
+    document.getElementById('btn-import-wallet-submit')?.addEventListener('click', async () => {
+      if (!currentUser) return;
+      const secret = (document.getElementById('input-import-secret')?.value || '').trim();
+      const label = (document.getElementById('input-import-label')?.value || '').trim() || 'Imported Key';
+      const fb = document.getElementById('wallet-modal-feedback');
+      if (!secret) {
+        if (fb) {
+          fb.className = 'text-[10px] text-rose-500 font-bold';
+          fb.innerText = 'Enter a private key (0x...) or 12/24-word seed phrase.';
+          fb.classList.remove('hidden');
+        }
+        return;
+      }
+      try {
+        const res = await fetch(`${API_URL}/wallets/import`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: currentUser.id, privateKeyOrSeed: secret, label })
+        });
+        const data = await res.json();
+        if (data.success) {
+          if (fb) {
+            fb.className = 'text-[10px] text-emerald-500 font-bold';
+            fb.innerText = `✓ Imported wallet (${data.wallet.address.slice(0, 8)}...) successfully!`;
+            fb.classList.remove('hidden');
+          }
+          await renderVaultWallets();
+          setTimeout(() => {
+            document.getElementById('modal-wallet-action')?.classList.add('hidden');
+          }, 1200);
+        } else {
+          if (fb) {
+            fb.className = 'text-[10px] text-rose-500 font-bold';
+            fb.innerText = data.error || 'Failed to import wallet';
+            fb.classList.remove('hidden');
+          }
+        }
+      } catch (err) {
+        if (fb) {
+          fb.className = 'text-[10px] text-rose-500 font-bold';
+          fb.innerText = 'Network error importing wallet';
+          fb.classList.remove('hidden');
+        }
+      }
+    });
+
+    document.getElementById('btn-create-sub-wallet-submit')?.addEventListener('click', async () => {
+      if (!currentUser) return;
+      const label = (document.getElementById('input-sub-label')?.value || '').trim() || 'Sub-Wallet';
+      const fb = document.getElementById('wallet-modal-feedback');
+      try {
+        const res = await fetch(`${API_URL}/wallets/create`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: currentUser.id, label })
+        });
+        const data = await res.json();
+        if (data.success) {
+          if (fb) {
+            fb.className = 'text-[10px] text-emerald-500 font-bold';
+            fb.innerText = `✓ Generated ${label} (${data.wallet.address.slice(0, 8)}...) successfully!`;
+            fb.classList.remove('hidden');
+          }
+          await renderVaultWallets();
+          setTimeout(() => {
+            document.getElementById('modal-wallet-action')?.classList.add('hidden');
+          }, 1200);
+        } else {
+          if (fb) {
+            fb.className = 'text-[10px] text-rose-500 font-bold';
+            fb.innerText = data.error || 'Failed to create sub-wallet';
+            fb.classList.remove('hidden');
+          }
+        }
+      } catch (err) {
+        if (fb) {
+          fb.className = 'text-[10px] text-rose-500 font-bold';
+          fb.innerText = 'Network error creating sub-wallet';
+          fb.classList.remove('hidden');
+        }
+      }
+    });
 
     // =========================================================================
     // ACTIVITY & TRUST PAGE (History, Payees, Audit, Learn, Labs Tax)

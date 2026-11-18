@@ -17,6 +17,8 @@ import { providerRegistry } from '../providers/registry.ts';
 import { actionPlanService } from '../action-plan/action-plan.service.ts';
 import { ticketsService } from '../tickets/tickets.service.ts';
 import { mandatesService } from '../mandates/mandates.service.ts';
+import { cardService } from '../cards/card.service.ts';
+import { marketService } from '../markets/market.service.ts';
 
 export interface ExecutePlanOptions {
   timeoutMs?: number;
@@ -642,7 +644,7 @@ export class SagaEngine {
             : transferStep?.recipientName || recipientUserId;
 
           const entries: PostEntryInput[] = [];
-          for (const step of ctx.plan.steps) {
+          for (const step of ctx.plan.steps.filter((s) => s.type !== 'RESOLVE_RECIPIENT_WALLET')) {
             const senderAccount = await ledgerService.getUserAccount(ctx.plan.userId, step.fromCurrency);
             entries.push({
               accountId: senderAccount.id,
@@ -779,6 +781,61 @@ export class SagaEngine {
           ctx.stepData.batchId = batchId;
           ctx.stepData.successfulDisbursements = result.successfulDisbursements;
           return { success: true, data: result };
+        },
+        compensate: async () => ({ compensated: true })
+      });
+      return steps;
+    }
+
+    if (plan.intent === 'ISSUE_CARD') {
+      steps.push({
+        name: 'PROVISION_VIRTUAL_CARD',
+        execute: async (ctx) => {
+          const step = ctx.plan.steps[0] as any;
+          const cardType = step?.cardType || (ctx.plan as any)?.cardType || (ctx.plan.title.includes('Burner') || ctx.plan.title.includes('BURNER') ? 'ONE_TIME_BURNER' : 'VIRTUAL');
+          const cardholderName = step?.cardholderName || (ctx.plan as any)?.cardholderName;
+          const card = await cardService.createCard({
+            userId: ctx.plan.userId,
+            cardType,
+            linkedCurrency: ctx.plan.fromCurrency,
+            spendLimitMinor: ctx.plan.fromAmountMinor,
+            cardholderName
+          });
+          ctx.stepData.cardId = card.id;
+          ctx.stepData.last4 = card.last4;
+          ctx.stepData.panMasked = card.panMasked;
+          ctx.stepData.fundsLocation = 'CARD_ACTIVE';
+          return { success: true, data: { cardId: card.id, last4: card.last4, panMasked: card.panMasked } };
+        },
+        compensate: async () => ({ compensated: true })
+      });
+      return steps;
+    }
+
+    if (plan.intent === 'TRADE_ASSET') {
+      steps.push({
+        name: 'EXECUTE_MARKET_TRADE',
+        execute: async (ctx) => {
+          const step = ctx.plan.steps[0] as any;
+          const symbol = step?.symbol || (ctx.plan as any)?.symbol || 'AAPL';
+          const side = (step?.side || (ctx.plan as any)?.side || 'BUY') as 'BUY' | 'SELL';
+          const assetType = symbol === 'BTC' || symbol === 'ETH' || symbol === 'SOL' ? 'CRYPTO' : 'US_STOCK';
+          const quote = marketService.getQuote(symbol);
+          const price = quote?.currentPriceMinor || 100_00n;
+          const qty = Number(ctx.plan.fromAmountMinor) / Number(price);
+
+          const order = await marketService.placeOrder({
+            userId: ctx.plan.userId,
+            symbol,
+            assetType,
+            side,
+            orderType: 'MARKET',
+            quantity: Math.max(0.01, parseFloat(qty.toFixed(4))),
+            currency: ctx.plan.fromCurrency
+          });
+          ctx.stepData.orderId = order.id;
+          ctx.stepData.fundsLocation = 'FILLED';
+          return { success: true, data: { orderId: order.id, symbol, side } };
         },
         compensate: async () => ({ compensated: true })
       });

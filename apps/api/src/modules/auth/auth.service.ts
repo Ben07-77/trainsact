@@ -11,6 +11,7 @@ import type {
 import { verifyDeviceKeySignature } from '../../../../../packages/shared/src/crypto.ts';
 import { getDb } from '../../db/kysely.ts';
 import { getStepUpThresholdMinor } from '../../config/features.ts';
+import { deriveDeterministicEvmAddress, deriveDeterministicSolanaAddress } from '../wallets/wallet.service.ts';
 
 const SALT_LENGTH = 16;
 const KEY_LENGTH = 64;
@@ -60,6 +61,8 @@ export interface PublicDirectoryUser {
   fullName: string;
   username: string;
   accountNumber: string;
+  evmAddress?: string;
+  solanaAddress?: string;
   country: string;
   kycTier: KycTier;
 }
@@ -157,6 +160,8 @@ export class AuthService {
       fullName: userRow.full_name,
       username: userRow.username || undefined,
       accountNumber: userRow.account_number || undefined,
+      evmAddress: userRow.evm_address || deriveDeterministicEvmAddress(userRow.id),
+      solanaAddress: userRow.solana_address || deriveDeterministicSolanaAddress(userRow.id),
       country: userRow.country,
       kycTier: userRow.kyc_tier as KycTier,
       kycStatus: userRow.kyc_status as KycStatus,
@@ -198,6 +203,8 @@ export class AuthService {
 
     const userId = `usr_${Date.now()}_${randomBytes(4).toString('hex')}`;
     const { hash, salt } = hashPin(input.pin);
+    const evmAddress = deriveDeterministicEvmAddress(userId);
+    const solanaAddress = deriveDeterministicSolanaAddress(userId);
     const now = new Date().toISOString();
 
     await db.transaction().execute(async (trx) => {
@@ -210,6 +217,8 @@ export class AuthService {
           full_name: input.fullName.trim(),
           username: assignedUsername,
           account_number: assignedAccountNumber,
+          evm_address: evmAddress,
+          solana_address: solanaAddress,
           country: input.country || 'NG',
           kyc_tier: 1,
           kyc_status: 'VERIFIED',
@@ -218,6 +227,22 @@ export class AuthService {
           failed_pin_attempts: 0,
           lockout_level: 0,
           locked_until: null,
+          created_at: now,
+          updated_at: now
+        })
+        .execute();
+
+      const walletId = `wal_emb_${Date.now()}_${randomBytes(3).toString('hex')}`;
+      await trx
+        .insertInto('wallets')
+        .values({
+          id: walletId,
+          user_id: userId,
+          wallet_type: 'EMBEDDED',
+          chain_type: 'MULTI_CHAIN',
+          address: evmAddress,
+          label: 'Primary trAInsact Vault (Embedded)',
+          is_primary: true,
           created_at: now,
           updated_at: now
         })
@@ -314,6 +339,8 @@ export class AuthService {
       fullName: row.full_name,
       username: row.username || '',
       accountNumber: row.account_number || '',
+      evmAddress: row.evm_address || deriveDeterministicEvmAddress(row.id),
+      solanaAddress: row.solana_address || deriveDeterministicSolanaAddress(row.id),
       country: row.country,
       kycTier: Number(row.kyc_tier) as KycTier
     };
@@ -336,7 +363,12 @@ export class AuthService {
       const uAccount = u.account_number || '';
       const uUsername = (u.username || '').toLowerCase();
       const uFullName = (u.full_name || '').toLowerCase();
+      const uEvm = (u.evm_address || deriveDeterministicEvmAddress(u.id)).toLowerCase();
 
+      // Exact EVM wallet address match (0x...)
+      if (lowerQuery.startsWith('0x') && (uEvm === lowerQuery || uEvm.includes(lowerQuery))) {
+        score += 100;
+      }
       // Exact 10-digit (or >=6 digit) account number match
       if (digitsOnly.length >= 6 && uAccount === digitsOnly) {
         score += 100;

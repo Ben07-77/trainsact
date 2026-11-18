@@ -7,7 +7,7 @@ import type {
 import { agentToolExecutor, AGENT_TOOLS_DEFINITIONS, INVESTMENT_OPTIONS } from './tools.ts';
 import { authService } from '../auth/auth.service.ts';
 import { complianceService } from '../compliance/compliance.service.ts';
-import { toMinorUnits } from '../../../../../packages/shared/src/currency.ts';
+import { toMinorUnits, fromMinorUnits } from '../../../../../packages/shared/src/currency.ts';
 import { maskPII, sanitizeUserProfileForAgent } from './privacy.ts';
 import { isLabsEnabled } from '../../config/features.ts';
 import { openRouterAgentService } from './openrouter.service.ts';
@@ -33,13 +33,15 @@ export const SYSTEM_PROMPT_TEMPLATE = `You are trAInsact's intelligent money gui
 Your core principle: ONE BALANCE. ANY CURRENCY. ANY ASSET.
 Crypto and blockchain rails are implementation details that users NEVER see.
 Rules:
-1. Propose Action Plans, NEVER move money without user confirmation.
+1. Propose Action Plans, NEVER move money without user confirmation. You have access to all platform capabilities (P2P transfers, virtual cards, stocks/crypto trading, payroll, mandates, allowance tickets, currency swaps) by drafting Action Plans.
 2. Educate, do not give financial advice. Give realistic ranges, never promises.
 3. Every route must explain fees, rates, settlement time, and risks.
 4. Protect user privacy: never ask for or repeat unmasked BVN, NIN, or card numbers.
 5. All actions are gated by explicit in-app PIN or device biometric key signatures.
-6. Recipient Verification: When a user asks to send money to someone (e.g. "send money to Ogumekpo" or "check if @user exists"), ALWAYS call 'lookup_recipient' first. Present their verified full name, @username, and account number to the user so they can confirm the recipient.
-7. Payroll Drafting & Checking: When a user asks to draft or check payroll batches, inspect employee handles/accounts, verify funding against user balances, and call 'draft_payroll_plan' with the verified employee breakdown.`;
+6. Recipient Verification & Transfers: When a user asks to send money to someone (e.g. "send money to Ogumekpo" or "check if @user exists"), call 'lookup_recipient' to verify their account, or 'draft_transfer_plan' to draft a P2P transfer Action Plan.
+7. Card Issuance: When a user asks to issue a virtual or burner card, call 'draft_card_plan' to draft the card issuance Action Plan.
+8. Stock & Crypto Trading: When a user asks to trade stocks or crypto (AAPL, NVDA, TSLA, SPY, BTC, ETH), call 'get_market_quote' and 'draft_market_order_plan'.
+9. Payroll Drafting & Checking: When a user asks to draft or check payroll batches, inspect employee handles/accounts, verify funding against user balances, and call 'draft_payroll_plan' with the verified employee breakdown.`;
 
 export function extractRecipientQuery(text: string): string {
   const clean = text.trim();
@@ -392,22 +394,19 @@ export class AgentService {
 
         let generatedActionPlan: any = null;
         if (hasExplicitAmount) {
-          toolCallsExecuted.push('create_action_plan');
+          toolCallsExecuted.push('create_action_plan', 'draft_transfer_plan');
           const sendAmtStr = amountMatch![1].replace(/,/g, '');
           const fromMinor = toMinorUnits(sendAmtStr, 'NGN');
 
-          generatedActionPlan = await agentToolExecutor.executeTool('create_action_plan', {
-            userId,
-            intent: 'BUY_CRYPTO',
-            title: `Transfer to ${best.fullName} (${best.username})`,
-            summary: `Direct transfer of ₦${Number(sendAmtStr).toLocaleString()} to verified account ${best.accountNumber}`,
-            fromCurrency: 'NGN',
-            fromAmountMinor: fromMinor.toString(),
-            toCurrency: 'NGN'
+          generatedActionPlan = await agentToolExecutor.executeTool('draft_transfer_plan', {
+            senderUserId: userId,
+            recipientIdentifier: best.username || best.accountNumber || targetQuery,
+            amountMinor: fromMinor.toString(),
+            currency: 'NGN'
           });
 
           return {
-            message: `🔍 **Recipient Account Verified**\n\n` +
+            message: `🔍 **Recipient Account Verified & Transfer Drafted**\n\n` +
               `• **Full Name**: **${best.fullName}**\n` +
               `• **Handle**: \`${best.username}\`\n` +
               `• **Account Number**: \`${best.accountNumber}\`\n` +
@@ -492,6 +491,105 @@ export class AgentService {
           `• **Your Savings**: Traditional bank wires charge ~₦15,000 with days of waiting. Our route delivers in ~20 seconds with a fee under ₦400 (saving you over ₦14,600).\n\n` +
           `Review the transparent Action Plan card below and confirm with your PIN when ready.`,
         actionPlan,
+        toolCallsExecuted
+      };
+    }
+
+    // Scenario: User Cards Inquiry (View / List cards)
+    if (
+      lower.includes('my card') ||
+      lower.includes('show cards') ||
+      lower.includes('view cards') ||
+      lower.includes('list cards') ||
+      (lower.includes('cards') && lower.includes('show'))
+    ) {
+      toolCallsExecuted.push('get_user_cards');
+      const cardList = await agentToolExecutor.executeTool('get_user_cards', { userId });
+      if (cardList.cards.length === 0) {
+        return {
+          message: `💳 You don't have any active virtual or burner cards yet. Would you like me to draft an Action Plan to create one? (e.g. *"Issue a virtual card with ₦20,000 limit"* or *"Create a burner card"*).`,
+          toolCallsExecuted
+        };
+      }
+      const cardSummary = cardList.cards.map((c: any) => `• **${c.cardType}** (${c.panMasked}): Limit ${c.spendLimitFormatted}, Spent ${c.totalSpentFormatted} [${c.status}]`).join('\n');
+      return {
+        message: `💳 **Your Cards:**\n\n${cardSummary}\n\nYou can freeze, adjust limits, or draft an Action Plan to issue a new card at any time.`,
+        toolCallsExecuted
+      };
+    }
+
+    // Scenario: Card Issuing & Provisioning (Virtual cards, Burner cards, eSE SIM)
+    const isCardIssuance =
+      lower.includes('card') &&
+      (lower.includes('issue') || lower.includes('create') || lower.includes('make') || lower.includes('provision') || lower.includes('get a card') || lower.includes('burner') || lower.includes('virtual card'));
+
+    if (isCardIssuance && !lower.includes('how do cards work')) {
+      toolCallsExecuted.push('draft_card_plan');
+      const isBurner = lower.includes('burner') || lower.includes('one-time') || lower.includes('one time') || lower.includes('disposable');
+      const cardType = isBurner ? 'ONE_TIME_BURNER' : (lower.includes('sim') || lower.includes('ese') ? 'EMBEDDED_SIM_ESE' : 'VIRTUAL');
+
+      let spendLimit = '5000000'; // Default ₦50,000 in kobo
+      const amtMatch = lower.match(/(?:[$€£₦]|ngn|usd)?\s*([0-9][0-9,]*)/);
+      if (amtMatch && amtMatch[1] && parseInt(amtMatch[1].replace(/,/g, ''), 10) > 0) {
+        spendLimit = toMinorUnits(amtMatch[1].replace(/,/g, ''), 'NGN').toString();
+      }
+
+      const cardPlan = await agentToolExecutor.executeTool('draft_card_plan', {
+        userId,
+        cardType,
+        spendLimitMinor: spendLimit,
+        currency: 'NGN'
+      });
+
+      const cardTypeTitle = isBurner ? 'One-Time Disposable Burner Card' : 'Virtual Mastercard';
+
+      return {
+        message: `💳 **${cardTypeTitle} Drafted**\n\n` +
+          `I've prepared an immutable Action Plan to issue a new **${cardTypeTitle}** for your account.\n\n` +
+          `• **Card Type**: ${cardType}\n` +
+          `• **Spending Limit**: ${cardPlan.cardDetails?.spendLimitFormatted || '₦50,000.00'}\n` +
+          `• **Security**: Gated by your 4-digit PIN and browser passkey.\n\n` +
+          `Review the plan card below and confirm with your PIN & device passkey to provision your card instantly.`,
+        actionPlan: cardPlan,
+        toolCallsExecuted
+      };
+    }
+
+    // Scenario: Equities & Crypto Market Order Trading
+    const isTradeOrder =
+      (lower.includes('buy') || lower.includes('invest in') || lower.includes('trade') || lower.includes('order')) &&
+      (lower.includes('aapl') || lower.includes('apple') || lower.includes('nvda') || lower.includes('nvidia') || lower.includes('tsla') || lower.includes('tesla') || lower.includes('spy') || lower.includes('share') || lower.includes('stock'));
+
+    if (isTradeOrder && !lower.includes('how do stocks work') && !lower.includes('how do options work')) {
+      toolCallsExecuted.push('draft_market_order_plan');
+      let symbol = 'AAPL';
+      if (lower.includes('nvda') || lower.includes('nvidia')) symbol = 'NVDA';
+      else if (lower.includes('tsla') || lower.includes('tesla')) symbol = 'TSLA';
+      else if (lower.includes('spy') || lower.includes('s&p')) symbol = 'SPY';
+
+      let notionalMinor = '5000'; // Default $50.00 (5000 cents)
+      const amtMatch = lower.match(/(?:\$|usd)?\s*([0-9][0-9,]*)\s*(?:dollars?|usd|\$)?/i);
+      if (amtMatch && amtMatch[1] && parseInt(amtMatch[1].replace(/,/g, ''), 10) > 0) {
+        notionalMinor = (BigInt(amtMatch[1].replace(/,/g, '')) * 100n).toString();
+      }
+
+      const marketPlan = await agentToolExecutor.executeTool('draft_market_order_plan', {
+        userId,
+        symbol,
+        side: 'BUY',
+        amountMinor: notionalMinor,
+        currency: 'USD'
+      });
+
+      const d = marketPlan.tradeDetails;
+      return {
+        message: `📈 **Market Order Drafted: ${d.side} ${d.symbol}**\n\n` +
+          `• **Asset**: ${d.assetName} (${d.symbol})\n` +
+          `• **Live Market Price**: ${d.currentPriceFormatted} (${d.change24hPercent >= 0 ? '+' : ''}${d.change24hPercent}% 24h)\n` +
+          `• **Estimated Quantity**: ~${d.estimatedQuantity} shares\n` +
+          `• **Total Value**: $${fromMinorUnits(BigInt(notionalMinor), 'USD')}\n\n` +
+          `I've drafted a signed Action Plan for your order. Review below and authorize with your PIN & device passkey to execute the market trade.`,
+        actionPlan: marketPlan,
         toolCallsExecuted
       };
     }

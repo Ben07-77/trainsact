@@ -9,6 +9,10 @@ import { ledgerService } from '../ledger/ledger.service.ts';
 import { providerRegistry } from '../providers/registry.ts';
 import { actionPlanService } from '../action-plan/action-plan.service.ts';
 import { mandatesService } from '../mandates/mandates.service.ts';
+import { cardService } from '../cards/card.service.ts';
+import { marketService } from '../markets/market.service.ts';
+import { unifiedBalanceService } from '../ledger/unified-balance.service.ts';
+import { walletService } from '../wallets/wallet.service.ts';
 import { formatCurrency, fromMinorUnits } from '../../../../../packages/shared/src/currency.ts';
 
 export const AGENT_TOOLS_DEFINITIONS = [
@@ -81,7 +85,21 @@ export const AGENT_TOOLS_DEFINITIONS = [
       type: 'object',
       properties: {
         userId: { type: 'string' },
-        intent: { type: 'string', enum: ['BUY_CRYPTO', 'DOLLAR_SAVINGS', 'INTERNATIONAL_PAYOUT', 'WITHDRAW'] },
+        intent: {
+          type: 'string',
+          enum: [
+            'BUY_CRYPTO',
+            'DOLLAR_SAVINGS',
+            'INTERNATIONAL_PAYOUT',
+            'WITHDRAW',
+            'P2P_TRANSFER',
+            'ISSUE_CARD',
+            'TRADE_ASSET',
+            'CREATE_SPENDING_TICKET',
+            'CREATE_MANDATE',
+            'EXECUTE_PAYROLL_BATCH'
+          ]
+        },
         title: { type: 'string' },
         summary: { type: 'string' },
         fromCurrency: { type: 'string' },
@@ -174,6 +192,85 @@ export const AGENT_TOOLS_DEFINITIONS = [
         }
       },
       required: ['title']
+    }
+  },
+  {
+    name: 'draft_transfer_plan',
+    description: 'Resolves recipient directory info by full name, @username, or 10-digit account number, checks user balances and auto-sourcing routes, and drafts an immutable signed Action Plan to execute a P2P transfer. DOES NOT EXECUTE.',
+    parameters: {
+      type: 'object',
+      properties: {
+        userId: { type: 'string', description: 'Sender user ID' },
+        senderUserId: { type: 'string', description: 'Sender user ID (alias)' },
+        recipientIdentifier: { type: 'string', description: 'Recipient full name, @username, or 10-digit account number' },
+        amountMinor: { type: 'string', description: 'Amount in minor units (e.g. 500000 kobo for ₦5,000)' },
+        currency: { type: 'string', description: 'Currency code (e.g. NGN, USD, USDC, EUR, GBP, GHS, KES)' },
+        note: { type: 'string', description: 'Optional payment memo or note' }
+      },
+      required: ['recipientIdentifier', 'amountMinor', 'currency']
+    }
+  },
+  {
+    name: 'draft_card_plan',
+    description: 'Drafts an immutable signed Action Plan to issue a virtual card, disposable one-time burner card, or embedded SIM/eSE chip card with a spend limit. DOES NOT EXECUTE.',
+    parameters: {
+      type: 'object',
+      properties: {
+        userId: { type: 'string', description: 'User ID requesting card' },
+        cardType: { type: 'string', enum: ['VIRTUAL', 'ONE_TIME_BURNER', 'EMBEDDED_SIM_ESE', 'PHYSICAL'], description: 'Type of card to provision' },
+        spendLimitMinor: { type: 'string', description: 'Card spend limit in minor units (e.g. 5000000 kobo for ₦50,000)' },
+        currency: { type: 'string', description: 'Linked currency code (default: NGN or USD)' },
+        cardholderName: { type: 'string', description: 'Name printed/embossed on card' }
+      },
+      required: ['userId', 'cardType', 'spendLimitMinor']
+    }
+  },
+  {
+    name: 'draft_market_order_plan',
+    description: 'Drafts an immutable signed Action Plan to trade fractional US equities (AAPL, NVDA, TSLA, SPY) or blue-chip crypto (BTC, ETH, SOL) at real-time market prices. DOES NOT EXECUTE.',
+    parameters: {
+      type: 'object',
+      properties: {
+        userId: { type: 'string', description: 'User ID placing the trade' },
+        symbol: { type: 'string', description: 'Asset ticker symbol (e.g. AAPL, NVDA, TSLA, SPY, BTC, ETH)' },
+        side: { type: 'string', enum: ['BUY', 'SELL'], description: 'Trade side (default: BUY)' },
+        amountMinor: { type: 'string', description: 'Notional trade value in minor units (e.g. 5000 cents for $50.00)' },
+        currency: { type: 'string', description: 'Settlement currency (default: USD)' }
+      },
+      required: ['userId', 'symbol', 'amountMinor']
+    }
+  },
+  {
+    name: 'get_user_cards',
+    description: 'Retrieves all issued virtual and burner cards for a user with status, spend limits, and masked PAN (read-only).',
+    parameters: {
+      type: 'object',
+      properties: {
+        userId: { type: 'string', description: 'User ID' }
+      },
+      required: ['userId']
+    }
+  },
+  {
+    name: 'get_market_quote',
+    description: 'Fetches real-time price quotes, 24h change, bid/ask spread, and asset details for US equities (AAPL, NVDA, TSLA, SPY) and cryptocurrencies (BTC, ETH) (read-only).',
+    parameters: {
+      type: 'object',
+      properties: {
+        symbol: { type: 'string', description: 'Ticker symbol (e.g. AAPL, NVDA, TSLA, SPY, BTC, ETH)' }
+      },
+      required: ['symbol']
+    }
+  },
+  {
+    name: 'get_user_wallets',
+    description: 'Retrieves all crypto wallets for the user (embedded self-custodial vault, imported keys, and connected Web3 wallets) with public addresses and token balances (read-only).',
+    parameters: {
+      type: 'object',
+      properties: {
+        userId: { type: 'string', description: 'The unique user ID' }
+      },
+      required: ['userId']
     }
   }
 ];
@@ -591,6 +688,8 @@ export class AgentToolExecutor {
           fullName: m.fullName,
           username: m.username ? `@${m.username}` : '',
           accountNumber: m.accountNumber,
+          walletAddress: m.evmAddress,
+          solanaAddress: m.solanaAddress,
           country: m.country,
           kycTier: m.kycTier,
           verified: m.kycTier >= 1
@@ -766,6 +865,453 @@ export class AgentToolExecutor {
           validation,
           verifiedEmployees: validatedEmployees,
           actionPlan: plan
+        };
+      }
+
+      case 'draft_transfer_plan': {
+        const senderId = args.senderUserId || args.userId;
+        const sender = await authService.getUserById(senderId);
+        if (!sender) {
+          throw new Error(`Sender user ${senderId} not found`);
+        }
+        const currency = (args.currency || 'NGN') as CurrencyCode;
+        const amountMinor = BigInt(args.amountMinor);
+        const recipientIdentifier = String(args.recipientIdentifier || '').trim();
+
+        if (!recipientIdentifier) {
+          return { error: 'Please provide a recipient name, @username, or 10-digit account number' };
+        }
+
+        // 1. Resolve recipient
+        let recipientUser: any = null;
+        const resolved = await mandatesService.resolveIdentifier(recipientIdentifier);
+        if (resolved.resolved && resolved.user) {
+          recipientUser = resolved.user;
+        } else {
+          const directoryMatches = await authService.searchPublicDirectory(recipientIdentifier);
+          if (directoryMatches.length > 0) {
+            recipientUser = await authService.getUserById(directoryMatches[0].id);
+          }
+        }
+
+        if (!recipientUser) {
+          return {
+            error: `Recipient "${recipientIdentifier}" could not be found in the user directory. Please verify their name, @username, or 10-digit account number.`
+          };
+        }
+
+        if (recipientUser.id === senderId) {
+          return { error: 'Cannot transfer funds to your own account' };
+        }
+
+        // 2. Check balance and unified funding
+        const senderBalances = await ledgerService.getUserBalances(senderId);
+        const directAcc = senderBalances.find((b) => b.currency === currency);
+        const currentBalanceMinor = directAcc?.balanceMinor ?? 0n;
+        const isDirectFunded = currentBalanceMinor >= amountMinor;
+
+        let fundingPlan: any = null;
+        if (!isDirectFunded) {
+          fundingPlan = await unifiedBalanceService.planFunding(senderId, currency, amountMinor);
+        }
+
+        const deviceKeyId = sender?.deviceKeys?.[0]?.id;
+        const recipientLabel = recipientUser.username ? `@${recipientUser.username}` : recipientUser.fullName;
+
+        // Construct steps (handles direct funding or multi-leg unified auto-sourcing)
+        const steps: any[] = [];
+        if (!isDirectFunded && fundingPlan && fundingPlan.legs && fundingPlan.legs.length > 0) {
+          for (let i = 0; i < fundingPlan.legs.length; i++) {
+            const leg = fundingPlan.legs[i];
+            steps.push({
+              stepNumber: i + 1,
+              title: leg.isConversion
+                ? `Auto-convert ${leg.sourceFormatted} to ${leg.targetCoveredFormatted}`
+                : `Draw ${leg.sourceFormatted} from ${leg.sourceCurrency} wallet`,
+              description: `Unified auto-source: draw ${leg.sourceFormatted} to fund ${formatCurrency(amountMinor, currency)} transfer to ${recipientLabel}`,
+              type: 'SETTLE_P2P',
+              fromCurrency: leg.sourceCurrency,
+              fromAmountMinor: leg.sourceAmountMinor,
+              toCurrency: currency,
+              toAmountMinor: leg.targetCoveredMinor,
+              isConversion: Boolean(leg.isConversion || leg.sourceCurrency !== currency),
+              providerId: 'ledger-internal',
+              estimatedDurationSeconds: 1,
+              recipientUserId: recipientUser.id,
+              recipientUsername: recipientUser.username,
+              recipientAccountNumber: recipientUser.accountNumber,
+              recipientWalletAddress: recipientUser.evmAddress,
+              recipientName: recipientUser.fullName
+            });
+          }
+        } else {
+          steps.push({
+            stepNumber: 1,
+            title: `Transfer ${formatCurrency(amountMinor, currency)} to ${recipientUser.fullName}`,
+            description: `Direct transfer to ${recipientLabel} (Account: ${recipientUser.accountNumber}${recipientUser.evmAddress ? `, Attached Wallet: ${recipientUser.evmAddress.slice(0, 6)}...${recipientUser.evmAddress.slice(-4)}` : ''})`,
+            type: 'SETTLE_P2P',
+            fromCurrency: currency,
+            fromAmountMinor: amountMinor,
+            toCurrency: currency,
+            toAmountMinor: amountMinor,
+            providerId: 'ledger-internal',
+            estimatedDurationSeconds: 1,
+            recipientUserId: recipientUser.id,
+            recipientUsername: recipientUser.username,
+            recipientAccountNumber: recipientUser.accountNumber,
+            recipientWalletAddress: recipientUser.evmAddress,
+            recipientName: recipientUser.fullName
+          });
+        }
+
+        if (recipientUser.evmAddress) {
+          steps.push({
+            stepNumber: steps.length + 1,
+            title: `Resolve Recipient Attached Wallet`,
+            description: `Auto-resolved attached multi-chain wallet for ${recipientUser.fullName} (${recipientLabel}): ${recipientUser.evmAddress}`,
+            type: 'RESOLVE_RECIPIENT_WALLET',
+            recipientUserId: recipientUser.id,
+            recipientAddress: recipientUser.evmAddress,
+            fromCurrency: currency,
+            toCurrency: currency,
+            fromAmountMinor: 0n,
+            toAmountMinor: 0n,
+            providerId: 'wallet-registry',
+            estimatedDurationSeconds: 1
+          });
+        }
+
+        const isCrypto = currency === 'USDC' || currency === 'USDT' || currency === 'BTC' || currency === 'ETH';
+        const walletSnippet = recipientUser.evmAddress ? ` (Attached Wallet: ${recipientUser.evmAddress.slice(0, 6)}...${recipientUser.evmAddress.slice(-4)})` : '';
+        const summaryText = isCrypto
+          ? `Send ${formatCurrency(amountMinor, currency)} to ${recipientUser.fullName} (@${recipientUser.username || 'user'}${walletSnippet}). Recipient receives into Unified Portfolio and can spend directly as Naira.`
+          : `Send ${formatCurrency(amountMinor, currency)} to ${recipientUser.fullName} (${recipientLabel}, Acc: ${recipientUser.accountNumber})`;
+
+        const primaryFinancialStep = steps.find((s) => s.type !== 'RESOLVE_RECIPIENT_WALLET');
+        const calculatedFromAmountMinor = steps
+          .filter((s) => s.type !== 'RESOLVE_RECIPIENT_WALLET')
+          .reduce((sum, s) => sum + s.fromAmountMinor, 0n) || amountMinor;
+
+        const plan = await actionPlanService.createPlan({
+          userId: senderId,
+          deviceKeyId,
+          intent: 'P2P_TRANSFER',
+          title: `Transfer ${formatCurrency(amountMinor, currency)} to ${recipientUser.fullName}`,
+          summary: summaryText,
+          fromCurrency: primaryFinancialStep?.fromCurrency || currency,
+          fromAmountMinor: calculatedFromAmountMinor,
+          toCurrency: currency,
+          toAmountEstimatedMinor: amountMinor,
+          totalFeeMinor: 0n,
+          feeCurrency: currency,
+          effectiveRateDisplay: '1.00',
+          estimatedSettlementSeconds: 1,
+          steps,
+          risks: [
+            {
+              category: 'COUNTERPARTY',
+              severity: 'LOW',
+              headline: 'Direct P2P Settlement',
+              description: 'Funds are credited immediately upon PIN & device signature authorization.'
+            }
+          ],
+          disclaimers: [
+            'Confirm recipient details carefully before authorizing. Completed transfers are irreversible on the ledger.'
+          ],
+          ttlSeconds: 120
+        });
+
+        return {
+          planId: plan.id,
+          title: plan.title,
+          summary: plan.summary,
+          fromCurrency: plan.fromCurrency,
+          fromAmount: fromMinorUnits(plan.fromAmountMinor, plan.fromCurrency),
+          toCurrency: plan.toCurrency,
+          toAmountEstimated: fromMinorUnits(plan.toAmountEstimatedMinor, plan.toCurrency),
+          fee: '0.00',
+          rate: '1.00',
+          expiresAt: plan.expiresAt,
+          planHash: plan.planHash,
+          signature: plan.hmacSignature,
+          status: plan.status,
+          steps: plan.steps,
+          recipient: {
+            id: recipientUser.id,
+            fullName: recipientUser.fullName,
+            username: recipientUser.username ? `@${recipientUser.username}` : '',
+            accountNumber: recipientUser.accountNumber,
+            walletAddress: recipientUser.evmAddress,
+            solanaAddress: recipientUser.solanaAddress,
+            country: recipientUser.country,
+            kycTier: recipientUser.kycTier,
+            verified: recipientUser.kycTier >= 1
+          },
+          funding: {
+            funded: isDirectFunded || (fundingPlan?.sufficient ?? false),
+            directFunded: isDirectFunded,
+            balanceFormatted: formatCurrency(currentBalanceMinor, currency),
+            requiredFormatted: formatCurrency(amountMinor, currency),
+            unifiedPlan: fundingPlan
+          },
+          actionPlan: plan
+        };
+      }
+
+      case 'draft_card_plan': {
+        const user = await authService.getUserById(args.userId);
+        if (!user) throw new Error(`User ${args.userId} not found`);
+
+        const cardType = args.cardType || 'VIRTUAL';
+        const currency = (args.currency || 'NGN') as CurrencyCode;
+        const spendLimitMinor = BigInt(args.spendLimitMinor || '5000000');
+        const cardholderName = args.cardholderName || user.fullName;
+        const deviceKeyId = user?.deviceKeys?.[0]?.id;
+
+        const typeLabel = cardType === 'ONE_TIME_BURNER'
+          ? 'One-Time Disposable Burner Card'
+          : cardType === 'EMBEDDED_SIM_ESE'
+          ? 'Embedded SIM / eSE Hardware Card'
+          : 'Virtual Mastercard';
+
+        const plan = await actionPlanService.createPlan({
+          userId: args.userId,
+          deviceKeyId,
+          intent: 'ISSUE_CARD',
+          title: `Issue ${typeLabel}`,
+          summary: `Provision a ${typeLabel} with a ${formatCurrency(spendLimitMinor, currency)} spending limit in ${currency}`,
+          fromCurrency: currency,
+          fromAmountMinor: spendLimitMinor,
+          toCurrency: currency,
+          toAmountEstimatedMinor: spendLimitMinor,
+          totalFeeMinor: 0n,
+          feeCurrency: currency,
+          effectiveRateDisplay: '1.00',
+          estimatedSettlementSeconds: 1,
+          steps: [
+            {
+              stepNumber: 1,
+              title: `Provision ${typeLabel}`,
+              description: `Issue card for ${cardholderName} with ${formatCurrency(spendLimitMinor, currency)} spend limit`,
+              type: 'PROVISION_CARD' as any,
+              fromCurrency: currency,
+              fromAmountMinor: spendLimitMinor,
+              providerId: 'cards-internal',
+              estimatedDurationSeconds: 1,
+              cardType,
+              cardholderName
+            } as any
+          ],
+          risks: [
+            {
+              category: 'COUNTERPARTY',
+              severity: 'LOW',
+              headline: 'Card Spend & Balance Reservation',
+              description: 'Card transactions draw from your linked account up to the set spending limit.'
+            }
+          ],
+          disclaimers: [
+            cardType === 'ONE_TIME_BURNER'
+              ? 'One-Time Burner cards auto-expire 15 minutes after issuance or immediately upon first transaction.'
+              : 'You can freeze, unfreeze, or adjust spending limits at any time from your Cards settings.'
+          ],
+          ttlSeconds: 120
+        });
+
+        (plan as any).cardType = cardType;
+        (plan as any).cardholderName = cardholderName;
+
+        return {
+          planId: plan.id,
+          title: plan.title,
+          summary: plan.summary,
+          fromCurrency: plan.fromCurrency,
+          fromAmount: fromMinorUnits(plan.fromAmountMinor, plan.fromCurrency),
+          toCurrency: plan.toCurrency,
+          toAmountEstimated: fromMinorUnits(plan.toAmountEstimatedMinor, plan.toCurrency),
+          fee: '0.00',
+          rate: '1.00',
+          expiresAt: plan.expiresAt,
+          planHash: plan.planHash,
+          signature: plan.hmacSignature,
+          status: plan.status,
+          steps: plan.steps,
+          cardDetails: {
+            cardType,
+            cardholderName,
+            spendLimitFormatted: formatCurrency(spendLimitMinor, currency),
+            linkedCurrency: currency
+          },
+          actionPlan: plan
+        };
+      }
+
+      case 'draft_market_order_plan': {
+        const user = await authService.getUserById(args.userId);
+        if (!user) throw new Error(`User ${args.userId} not found`);
+
+        const symbol = String(args.symbol || 'AAPL').toUpperCase().trim();
+        const side = (String(args.side || 'BUY').toUpperCase()) as 'BUY' | 'SELL';
+        const notionalMinor = BigInt(args.amountMinor || '5000'); // e.g. $50.00
+        const currency = (args.currency || 'USD') as CurrencyCode;
+        const deviceKeyId = user?.deviceKeys?.[0]?.id;
+
+        const quote = marketService.getQuote(symbol);
+        if (!quote) {
+          const available = marketService.getAllQuotes().map((q) => q.symbol).join(', ');
+          throw new Error(`Symbol "${symbol}" is not available. Supported market assets: ${available}`);
+        }
+
+        const pricePerUnit = quote.currentPriceMinor;
+        const estimatedQty = Number(notionalMinor) / Number(pricePerUnit);
+        const formattedQty = estimatedQty >= 1 ? estimatedQty.toFixed(2) : estimatedQty.toFixed(4);
+
+        const plan = await actionPlanService.createPlan({
+          userId: args.userId,
+          deviceKeyId,
+          intent: 'TRADE_ASSET',
+          title: `${side} ${symbol} (${quote.name})`,
+          summary: `${side} ~$${fromMinorUnits(notionalMinor, 'USD')} of ${symbol} (~${formattedQty} shares/units) at $${fromMinorUnits(pricePerUnit, 'USD')}/unit`,
+          fromCurrency: currency,
+          fromAmountMinor: notionalMinor,
+          toCurrency: currency,
+          toAmountEstimatedMinor: notionalMinor,
+          totalFeeMinor: 0n,
+          feeCurrency: currency,
+          effectiveRateDisplay: `$${fromMinorUnits(pricePerUnit, 'USD')}`,
+          estimatedSettlementSeconds: 1,
+          steps: [
+            {
+              stepNumber: 1,
+              title: `Execute Market Order: ${side} ${symbol}`,
+              description: `Fill ${side} order for ~${formattedQty} ${symbol} at live market price ($${fromMinorUnits(pricePerUnit, 'USD')})`,
+              type: 'MARKET_ORDER' as any,
+              fromCurrency: currency,
+              fromAmountMinor: notionalMinor,
+              providerId: 'market-internal',
+              estimatedDurationSeconds: 1,
+              symbol,
+              side
+            } as any
+          ],
+          risks: [
+            {
+              category: 'VOLATILITY',
+              severity: 'HIGH',
+              headline: 'Market Price Fluctuations',
+              description: 'Equity and crypto values fluctuate with market supply and demand. Capital is at risk.'
+            }
+          ],
+          disclaimers: [
+            'Market orders execute at current bid/ask pricing. Past returns do not predict future performance.'
+          ],
+          ttlSeconds: 120
+        });
+
+        (plan as any).symbol = symbol;
+        (plan as any).side = side;
+
+        return {
+          planId: plan.id,
+          title: plan.title,
+          summary: plan.summary,
+          fromCurrency: plan.fromCurrency,
+          fromAmount: fromMinorUnits(plan.fromAmountMinor, plan.fromCurrency),
+          toCurrency: plan.toCurrency,
+          toAmountEstimated: fromMinorUnits(plan.toAmountEstimatedMinor, plan.toCurrency),
+          fee: '0.00',
+          rate: plan.effectiveRateDisplay,
+          expiresAt: plan.expiresAt,
+          planHash: plan.planHash,
+          signature: plan.hmacSignature,
+          status: plan.status,
+          steps: plan.steps,
+          tradeDetails: {
+            symbol,
+            assetName: quote.name,
+            assetType: quote.assetType,
+            side,
+            estimatedQuantity: formattedQty,
+            currentPriceFormatted: `$${fromMinorUnits(pricePerUnit, 'USD')}`,
+            change24hPercent: quote.change24hPercent
+          },
+          actionPlan: plan
+        };
+      }
+
+      case 'get_user_cards': {
+        const cards = cardService.getCardsForUser(args.userId);
+        return {
+          userId: args.userId,
+          count: cards.length,
+          cards: cards.map((c) => ({
+            id: c.id,
+            cardType: c.cardType,
+            panMasked: c.panMasked,
+            last4: c.last4,
+            expiryMonth: c.expiryMonth,
+            expiryYear: c.expiryYear,
+            status: c.status,
+            spendLimitFormatted: formatCurrency(c.spendLimitMinor, c.linkedCurrency),
+            totalSpentFormatted: formatCurrency(c.totalSpentMinor, c.linkedCurrency),
+            linkedCurrency: c.linkedCurrency,
+            isSingleUse: c.isSingleUse
+          }))
+        };
+      }
+
+      case 'get_market_quote': {
+        const symbol = String(args.symbol || '').toUpperCase().trim();
+        if (!symbol) {
+          const allQuotes = marketService.getAllQuotes();
+          return {
+            quotes: allQuotes.map((q) => ({
+              symbol: q.symbol,
+              name: q.name,
+              assetType: q.assetType,
+              priceFormatted: `$${fromMinorUnits(q.currentPriceMinor, 'USD')}`,
+              change24hPercent: q.change24hPercent
+            }))
+          };
+        }
+
+        const quote = marketService.getQuote(symbol);
+        if (!quote) {
+          const available = marketService.getAllQuotes().map((q) => q.symbol).join(', ');
+          return {
+            error: `Symbol "${symbol}" not found. Available market assets: ${available}`
+          };
+        }
+
+        return {
+          symbol: quote.symbol,
+          name: quote.name,
+          assetType: quote.assetType,
+          currentPriceFormatted: `$${fromMinorUnits(quote.currentPriceMinor, 'USD')}`,
+          change24hPercent: quote.change24hPercent,
+          bidFormatted: quote.bidMinor ? `$${fromMinorUnits(quote.bidMinor, 'USD')}` : undefined,
+          askFormatted: quote.askMinor ? `$${fromMinorUnits(quote.askMinor, 'USD')}` : undefined,
+          high24hFormatted: quote.high24hMinor ? `$${fromMinorUnits(quote.high24hMinor, 'USD')}` : undefined,
+          low24hFormatted: quote.low24hMinor ? `$${fromMinorUnits(quote.low24hMinor, 'USD')}` : undefined
+        };
+      }
+
+      case 'get_user_wallets': {
+        const wallets = await walletService.getWalletsForUser(args.userId);
+        const balances = await walletService.getWalletBalancesSummary(args.userId);
+        return {
+          userId: args.userId,
+          walletCount: wallets.length,
+          primaryAddress: wallets.find((w) => w.isPrimary)?.address,
+          wallets: wallets.map((w) => ({
+            id: w.id,
+            type: w.walletType,
+            chain: w.chainType,
+            address: w.address,
+            label: w.label,
+            isPrimary: w.isPrimary
+          })),
+          balances
         };
       }
 

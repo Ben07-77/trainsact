@@ -17,6 +17,7 @@ import { marketService } from './modules/markets/market.service.ts';
 import { taxService } from './modules/tax/tax.service.ts';
 import { ticketsService } from './modules/tickets/tickets.service.ts';
 import { mandatesService } from './modules/mandates/mandates.service.ts';
+import { walletService } from './modules/wallets/wallet.service.ts';
 import { aiGatewayService } from './modules/agent/ai-gateway.service.ts';
 import { mcpServer } from './mcp/server.ts';
 import {
@@ -1260,6 +1261,98 @@ export function createApiServer() {
         return;
       }
 
+      // 19. Multi-Chain & Embedded Crypto Wallets
+      if (path === '/api/wallets' && method === 'GET') {
+        const userId = url.searchParams.get('userId');
+        if (!userId) {
+          sendJson(res, 400, { error: 'userId query parameter required' });
+          return;
+        }
+        try {
+          const wallets = await walletService.getWalletsForUser(userId);
+          const summary = await walletService.getWalletBalancesSummary(userId);
+          sendJson(res, 200, { success: true, wallets, summary });
+        } catch (err: any) {
+          sendJson(res, 400, { error: err.message });
+        }
+        return;
+      }
+
+      if (path === '/api/wallets/create' && method === 'POST') {
+        const body = await parseJsonBody<any>(req);
+        const { userId, label } = body || {};
+        if (!userId) {
+          sendJson(res, 400, { error: 'userId is required' });
+          return;
+        }
+        try {
+          const wallet = await walletService.createEmbeddedSubWallet(userId, label);
+          sendJson(res, 201, { success: true, wallet });
+        } catch (err: any) {
+          sendJson(res, 400, { error: err.message });
+        }
+        return;
+      }
+
+      if (path === '/api/wallets/import' && method === 'POST') {
+        const body = await parseJsonBody<any>(req);
+        const { userId, privateKeyOrSeed, label, chainType } = body || {};
+        if (!userId || !privateKeyOrSeed) {
+          sendJson(res, 400, { error: 'userId and privateKeyOrSeed are required' });
+          return;
+        }
+        try {
+          const wallet = await walletService.importWalletKey(userId, {
+            privateKeyOrSeed,
+            label,
+            chainType
+          });
+          sendJson(res, 201, { success: true, wallet });
+        } catch (err: any) {
+          sendJson(res, 400, { error: err.message });
+        }
+        return;
+      }
+
+      if (path === '/api/wallets/connect' && method === 'POST') {
+        const body = await parseJsonBody<any>(req);
+        const { userId, address, chainType, label } = body || {};
+        if (!userId || !address) {
+          sendJson(res, 400, { error: 'userId and address are required' });
+          return;
+        }
+        try {
+          const wallet = await walletService.connectExternalWallet(userId, {
+            address,
+            chainType,
+            label
+          });
+          sendJson(res, 201, { success: true, wallet });
+        } catch (err: any) {
+          sendJson(res, 400, { error: err.message });
+        }
+        return;
+      }
+
+      if (path === '/api/wallets/resolve' && method === 'GET') {
+        const identifier = url.searchParams.get('identifier') || url.searchParams.get('q');
+        if (!identifier) {
+          sendJson(res, 400, { error: 'identifier query parameter required' });
+          return;
+        }
+        try {
+          const resolved = await walletService.resolveRecipientWallet(identifier);
+          if (!resolved) {
+            sendJson(res, 404, { error: `Recipient "${identifier}" not found` });
+            return;
+          }
+          sendJson(res, 200, { success: true, recipient: resolved });
+        } catch (err: any) {
+          sendJson(res, 400, { error: err.message });
+        }
+        return;
+      }
+
       // Not found
       sendJson(res, 404, { error: `Endpoint ${method} ${path} not found` });
     } catch (err: unknown) {
@@ -1329,6 +1422,16 @@ export async function seedDefaultDemoUsers(): Promise<void> {
       pin: '1234',
       country: 'NG',
       deposit: { amountMinor: '15000000', currency: 'NGN' }
+    },
+    {
+      email: 'frank@trainsact.com',
+      phone: '+2348077889900',
+      fullName: 'Frank Okonjo',
+      username: 'frank',
+      accountNumber: '3020001006',
+      pin: '1234',
+      country: 'NG',
+      deposit: { amountMinor: '5000', currency: 'USDC' }
     }
   ];
 

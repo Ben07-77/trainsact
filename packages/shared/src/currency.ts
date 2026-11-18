@@ -46,9 +46,12 @@ export function formatCurrency(amountMinor: bigint | number, currency: CurrencyC
     NGN: '₦',
     USD: '$',
     USDC: 'USDC ',
+    USDT: 'USDT ',
     EUR: '€',
+    GBP: '£',
     GHS: 'GH₵',
     KES: 'KSh ',
+    ZAR: 'R ',
     BTC: '₿',
     ETH: 'Ξ'
   };
