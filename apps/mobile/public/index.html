@@ -936,6 +936,7 @@
           <option value="amaka">👤 Amaka (@amaka)</option>
           <option value="kwame">👤 Kwame (@kwame)</option>
           <option value="tobi">👤 Tobi (L1)</option>
+          <option value="ogumekpo">👤 Ogumekpo (@ogumekpo)</option>
           <option value="__create__">+ New Account...</option>
         </select>
 
@@ -1167,6 +1168,12 @@
 
           <!-- Prompt Suggestion Pills -->
           <div class="theme-tint px-3 py-2 border-t flex gap-2 overflow-x-auto no-scrollbar">
+            <button class="chip-prompt btn-glass whitespace-nowrap text-[11px] font-mono px-3 py-1 flex-shrink-0" data-prompt="Can I send my friend Odumodu Ogumekpo some money?">
+              🔍 Check Ogumekpo
+            </button>
+            <button class="chip-prompt btn-glass whitespace-nowrap text-[11px] font-mono px-3 py-1 flex-shrink-0" data-prompt="Help me check and draft payroll for my team">
+              💼 Check &amp; Draft Payroll
+            </button>
             <button class="chip-prompt btn-glass whitespace-nowrap text-[11px] font-mono px-3 py-1 flex-shrink-0" data-prompt="I want to invest in crypto but I'm new. Where do I start?">
               New to investing?
             </button>
@@ -1180,7 +1187,7 @@
 
           <!-- Input Bar -->
           <div class="theme-tint p-2.5 border-t flex items-center space-x-2">
-            <input id="chat-input" type="text" placeholder="Type e.g. 'Convert 50,000 NGN to USDC'..." class="theme-input flex-1 text-xs px-3.5 py-2 rounded-full border font-mono">
+            <input id="chat-input" type="text" placeholder="Ask AI e.g. 'Can I send money to Ogumekpo?' or 'Draft payroll'..." class="theme-input flex-1 text-xs px-3.5 py-2 rounded-full border font-mono">
             <button id="btn-send-chat" class="btn-glass-primary w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0">
               <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
             </button>
@@ -2282,6 +2289,18 @@
         tier: 1,
         defaultCorridor: 'NGN',
         initialDeposit: null
+      },
+      ogumekpo: {
+        username: 'ogumekpo',
+        handle: '@ogumekpo',
+        accountNumber: '3020001005',
+        email: 'ogumekpo@trainsact.com',
+        phone: '+2348055667788',
+        fullName: 'Odumodu Ogumekpo',
+        pin: '1234',
+        tier: 1,
+        defaultCorridor: 'NGN',
+        initialDeposit: { amountMinor: '15000000', currency: 'NGN' }
       }
     };
 
@@ -2840,7 +2859,8 @@
 
     function formatMarkdownText(text) {
       return String(text)
-        .replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold">$1</strong>')
+        .replace(/`([^`]+)`/g, '<code class="px-1.5 py-0.5 rounded bg-black/10 dark:bg-white/10 font-mono text-[11px] font-bold text-emerald-500">$1</code>')
+        .replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold theme-text-main">$1</strong>')
         .replace(/\n\n/g, '<br><br>')
         .replace(/\n/g, '<br>');
     }

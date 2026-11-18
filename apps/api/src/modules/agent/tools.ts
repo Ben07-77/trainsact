@@ -137,18 +137,43 @@ export const AGENT_TOOLS_DEFINITIONS = [
     }
   },
   {
+    name: 'lookup_recipient',
+    description: 'Searches the user directory by full name, partial name, @username, or 10-digit account number to verify if a recipient exists before drafting transfers, standing orders, or payroll. Returns public verified details (name, username, account number, country, KYC status).',
+    parameters: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: 'Name, @username, or 10-digit account number to search for' }
+      },
+      required: ['query']
+    }
+  },
+  {
     name: 'draft_payroll_plan',
-    description: 'Drafts a signed Action Plan to disburse a multi-employee business payroll batch by @username or 10-digit account numbers. DOES NOT EXECUTE.',
+    description: 'Validates employee accounts, checks employer funding balance, and drafts a signed Action Plan to disburse a multi-employee business payroll batch by @username, name, or 10-digit account numbers. DOES NOT EXECUTE.',
     parameters: {
       type: 'object',
       properties: {
         employerUserId: { type: 'string', description: 'Employer user ID' },
         title: { type: 'string', description: 'Payroll title (e.g. November 2026 Engineering Salaries)' },
-        currency: { type: 'string', description: 'Disbursal funding currency' },
-        totalAmountMinor: { type: 'string', description: 'Total batch amount in minor units' },
-        employeeCount: { type: 'number', description: 'Number of employees in batch' }
+        currency: { type: 'string', description: 'Disbursal funding currency (e.g. NGN, USD, USDC)' },
+        totalAmountMinor: { type: 'string', description: 'Total batch amount in minor units (optional if disbursements provided)' },
+        employeeCount: { type: 'number', description: 'Number of employees in batch (optional if disbursements provided)' },
+        disbursements: {
+          type: 'array',
+          description: 'List of employee disbursements with identifier, amountMinor, and optional designation',
+          items: {
+            type: 'object',
+            properties: {
+              employeeIdentifier: { type: 'string', description: '@username, 10-digit account number, or name' },
+              amountMinor: { type: 'string', description: 'Salary amount in minor units' },
+              currency: { type: 'string', description: 'Currency code (optional, defaults to batch currency)' },
+              designation: { type: 'string', description: 'Role or designation (e.g. Lead Engineer)' }
+            },
+            required: ['employeeIdentifier', 'amountMinor']
+          }
+        }
       },
-      required: ['employerUserId', 'title', 'currency', 'totalAmountMinor', 'employeeCount']
+      required: ['title']
     }
   }
 ];
@@ -541,28 +566,136 @@ export class AgentToolExecutor {
         };
       }
 
+      case 'lookup_recipient': {
+        const query = String(args.query || '').trim();
+        if (!query) {
+          return {
+            found: false,
+            message: 'Please provide a name, @username, or 10-digit account number to look up.',
+            matches: []
+          };
+        }
+
+        const matches = await authService.searchPublicDirectory(query);
+        if (matches.length === 0) {
+          return {
+            found: false,
+            query,
+            message: `No user found matching "${query}". Please check the spelling, @username, or 10-digit account number.`,
+            matches: []
+          };
+        }
+
+        const formattedMatches = matches.slice(0, 5).map((m) => ({
+          id: m.id,
+          fullName: m.fullName,
+          username: m.username ? `@${m.username}` : '',
+          accountNumber: m.accountNumber,
+          country: m.country,
+          kycTier: m.kycTier,
+          verified: m.kycTier >= 1
+        }));
+
+        return {
+          found: true,
+          query,
+          count: matches.length,
+          bestMatch: formattedMatches[0],
+          matches: formattedMatches
+        };
+      }
+
       case 'draft_payroll_plan': {
-        const disbursements = (args.disbursements || args.items || []) as Array<{
-          employeeIdentifier: string;
+        const employerId = args.employerUserId || args.userId;
+        const user = await authService.getUserById(employerId);
+        if (!user) {
+          throw new Error(`Employer user ${employerId} not found`);
+        }
+        const deviceKeyId = user?.deviceKeys?.[0]?.id;
+        const currency = (args.currency || 'NGN') as CurrencyCode;
+
+        const rawDisbursements = (args.disbursements || args.items || []) as Array<{
+          employeeIdentifier?: string;
+          identifier?: string;
+          username?: string;
+          accountNumber?: string;
+          name?: string;
           amountMinor: string | number | bigint;
           currency?: CurrencyCode;
           designation?: string;
         }>;
-        let totalMinor = args.totalAmountMinor ? BigInt(args.totalAmountMinor) : 0n;
-        if (totalMinor === 0n && disbursements.length > 0) {
-          totalMinor = disbursements.reduce((sum, d) => sum + BigInt(d.amountMinor), 0n);
+
+        // Resolve and validate each employee
+        const validatedEmployees: any[] = [];
+        const unresolvedEmployees: string[] = [];
+        let calculatedTotalMinor = 0n;
+
+        for (const item of rawDisbursements) {
+          const ident = (item.employeeIdentifier || item.identifier || item.username || item.accountNumber || item.name || '').trim();
+          const resolved = await mandatesService.resolveIdentifier(ident);
+          const amtMinor = BigInt(item.amountMinor);
+          calculatedTotalMinor += amtMinor;
+
+          if (resolved.resolved && resolved.user) {
+            validatedEmployees.push({
+              identifier: ident,
+              resolved: true,
+              userId: resolved.user.id,
+              fullName: resolved.user.fullName,
+              username: resolved.user.username ? `@${resolved.user.username}` : '',
+              accountNumber: resolved.user.accountNumber || '',
+              amountMinor: amtMinor.toString(),
+              amountFormatted: formatCurrency(amtMinor, (item.currency || currency) as CurrencyCode),
+              currency: item.currency || currency,
+              designation: item.designation || 'Staff Member',
+              kycTier: resolved.user.kycTier,
+              verified: resolved.user.kycTier >= 1
+            });
+          } else {
+            unresolvedEmployees.push(ident || 'Unknown employee');
+            validatedEmployees.push({
+              identifier: ident,
+              resolved: false,
+              amountMinor: amtMinor.toString(),
+              amountFormatted: formatCurrency(amtMinor, (item.currency || currency) as CurrencyCode),
+              currency: item.currency || currency,
+              designation: item.designation || 'Staff Member',
+              warning: `Employee "${ident}" could not be resolved in directory`
+            });
+          }
         }
-        const employeeCount = args.employeeCount ?? (disbursements.length > 0 ? disbursements.length : 1);
-        const currency = (args.currency || 'NGN') as CurrencyCode;
-        const user = await authService.getUserById(args.employerUserId);
-        const deviceKeyId = user?.deviceKeys?.[0]?.id;
+
+        let totalMinor = args.totalAmountMinor ? BigInt(args.totalAmountMinor) : calculatedTotalMinor;
+        if (totalMinor === 0n && rawDisbursements.length > 0) {
+          totalMinor = calculatedTotalMinor;
+        }
+        const employeeCount = args.employeeCount ?? (rawDisbursements.length > 0 ? rawDisbursements.length : 1);
+
+        // Check employer balances
+        const employerBalances = await ledgerService.getUserBalances(employerId);
+        const fundingAcc = employerBalances.find((b) => b.currency === currency);
+        const currentBalanceMinor = fundingAcc?.balanceMinor ?? 0n;
+        const isFunded = currentBalanceMinor >= totalMinor;
+
+        const validation = {
+          allEmployeesVerified: unresolvedEmployees.length === 0,
+          unresolvedEmployees,
+          verifiedCount: validatedEmployees.filter((e) => e.resolved).length,
+          totalEmployees: validatedEmployees.length || employeeCount,
+          employerBalanceMinor: currentBalanceMinor.toString(),
+          employerBalanceFormatted: formatCurrency(currentBalanceMinor, currency),
+          totalRequiredMinor: totalMinor.toString(),
+          totalRequiredFormatted: formatCurrency(totalMinor, currency),
+          funded: isFunded,
+          fundingStatus: isFunded ? 'VERIFIED_SUFFICIENT' : 'INSUFFICIENT_FUNDS'
+        };
 
         const plan = await actionPlanService.createPlan({
-          userId: args.employerUserId,
+          userId: employerId,
           deviceKeyId,
           intent: 'EXECUTE_PAYROLL_BATCH',
           title: `Disburse Payroll: ${args.title}`,
-          summary: `Salary batch disbursement of ${formatCurrency(totalMinor, currency)} to ${employeeCount} staff members`,
+          summary: `Salary batch disbursement of ${formatCurrency(totalMinor, currency)} across ${employeeCount} verified staff members`,
           fromCurrency: currency,
           fromAmountMinor: totalMinor,
           toCurrency: currency,
@@ -597,13 +730,13 @@ export class AgentToolExecutor {
           ttlSeconds: 120
         });
 
-        if (disbursements.length > 0) {
+        if (unresolvedEmployees.length === 0 && validatedEmployees.length > 0) {
           const stagedBatch = await mandatesService.createPayrollBatch({
-            employerUserId: args.employerUserId,
+            employerUserId: employerId,
             title: args.title,
             currency,
-            items: disbursements.map((d) => ({
-              employeeIdentifier: d.employeeIdentifier,
+            items: validatedEmployees.map((d) => ({
+              employeeIdentifier: d.username || d.accountNumber || d.identifier,
               amountMinor: BigInt(d.amountMinor),
               currency: (d.currency || currency) as CurrencyCode,
               designation: d.designation
@@ -630,6 +763,8 @@ export class AgentToolExecutor {
           signature: plan.hmacSignature,
           status: plan.status,
           steps: plan.steps,
+          validation,
+          verifiedEmployees: validatedEmployees,
           actionPlan: plan
         };
       }

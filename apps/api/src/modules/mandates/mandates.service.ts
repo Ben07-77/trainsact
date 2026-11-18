@@ -81,6 +81,18 @@ export class MandatesService {
     }
 
     if (!userRow) {
+      // Fallback: directory search by full name or token
+      const candidates = await authService.searchPublicDirectory(raw);
+      if (candidates.length > 0) {
+        const found = await authService.getUserById(candidates[0].id);
+        if (found) {
+          return {
+            user: found,
+            resolved: true,
+            displayIdentifier: found.username ? `@${found.username}` : (found.accountNumber || raw)
+          };
+        }
+      }
       return { user: null, resolved: false, displayIdentifier: raw };
     }
 

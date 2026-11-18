@@ -1269,11 +1269,120 @@ export function createApiServer() {
   });
 }
 
+export async function seedDefaultDemoUsers(): Promise<void> {
+  const demos: Array<{
+    email: string;
+    phone: string;
+    fullName: string;
+    username: string;
+    accountNumber: string;
+    pin: string;
+    country: string;
+    deposit?: { amountMinor: string; currency: CurrencyCode } | null;
+  }> = [
+    {
+      email: 'folake@trainsact.com',
+      phone: '+2348012345678',
+      fullName: 'Folake Babatunde',
+      username: 'folake',
+      accountNumber: '3020001001',
+      pin: '1234',
+      country: 'NG',
+      deposit: { amountMinor: '50000000', currency: 'NGN' }
+    },
+    {
+      email: 'amaka@trainsact.com',
+      phone: '+2348029876543',
+      fullName: 'Amaka Okafor',
+      username: 'amaka',
+      accountNumber: '3020001002',
+      pin: '1234',
+      country: 'NG',
+      deposit: { amountMinor: '25000', currency: 'USDC' }
+    },
+    {
+      email: 'kwame@trainsact.com',
+      phone: '+233241234567',
+      fullName: 'Kwame Mensah',
+      username: 'kwame',
+      accountNumber: '3020001003',
+      pin: '1234',
+      country: 'GH',
+      deposit: { amountMinor: '500000', currency: 'GHS' }
+    },
+    {
+      email: 'tobi@trainsact.com',
+      phone: '+2348011223344',
+      fullName: 'Tobi Adewale',
+      username: 'tobi',
+      accountNumber: '3020001004',
+      pin: '1234',
+      country: 'NG',
+      deposit: null
+    },
+    {
+      email: 'ogumekpo@trainsact.com',
+      phone: '+2348055667788',
+      fullName: 'Odumodu Ogumekpo',
+      username: 'ogumekpo',
+      accountNumber: '3020001005',
+      pin: '1234',
+      country: 'NG',
+      deposit: { amountMinor: '15000000', currency: 'NGN' }
+    }
+  ];
+
+  for (const d of demos) {
+    try {
+      let existing = await authService.getUserByEmail(d.email);
+      if (!existing) {
+        existing = await authService.createUser({
+          email: d.email,
+          phone: d.phone,
+          fullName: d.fullName,
+          username: d.username,
+          accountNumber: d.accountNumber,
+          pin: d.pin,
+          country: d.country
+        });
+        if (d.deposit) {
+          const acc = await ledgerService.getUserAccount(existing.id, d.deposit.currency);
+          const reserve = await ledgerService.getSystemAccount('SETTLEMENT', d.deposit.currency);
+          await ledgerService.postTransaction({
+            idempotencyKey: `seed_deposit_${existing.id}_${d.deposit.currency}`,
+            reference: `SEED-${existing.username.toUpperCase()}`,
+            description: `Initial Seed Balance for ${d.fullName}`,
+            entries: [
+              {
+                accountId: acc.id,
+                entryType: 'DEBIT',
+                amountMinor: BigInt(d.deposit.amountMinor),
+                currency: d.deposit.currency,
+                description: 'Seed deposit'
+              },
+              {
+                accountId: reserve.id,
+                entryType: 'CREDIT',
+                amountMinor: BigInt(d.deposit.amountMinor),
+                currency: d.deposit.currency,
+                description: 'Seed settlement'
+              }
+            ]
+          });
+        }
+      }
+    } catch {
+      // Ignore if user already seeded or parallel run
+    }
+  }
+}
+
 // Start standalone server when executed directly
 if (process.argv[1]?.endsWith('server.ts')) {
   const PORT = Number(process.env.PORT) || 3001;
   initDatabase()
-    .then(() => {
+    .then(async () => {
+      await seedDefaultDemoUsers();
       const server = createApiServer();
       server.listen(PORT, () => {
         const info = getDatabaseEngineInfo();

@@ -319,23 +319,72 @@ export class AuthService {
     };
   }
 
-  async findByHandleOrAccount(identifier: string): Promise<PublicDirectoryUser | undefined> {
-    const trimmed = identifier.trim();
-    if (!trimmed) return undefined;
+  async searchPublicDirectory(query: string): Promise<PublicDirectoryUser[]> {
+    const trimmed = (query || '').trim();
+    if (!trimmed) return [];
 
     const cleanHandle = trimmed.replace(/^@+/, '').toLowerCase();
     const digitsOnly = trimmed.replace(/\D/g, '');
+    const lowerQuery = trimmed.toLowerCase();
+    const queryTokens = lowerQuery.split(/\s+/).filter((tok) => tok.length >= 2);
 
     const db = await getDb();
     const rows = await db.selectFrom('users').selectAll().execute();
-    const match = rows.find((u) => {
-      if (digitsOnly.length >= 6 && u.account_number === digitsOnly) return true;
-      if (cleanHandle && (u.username || '').toLowerCase() === cleanHandle) return true;
-      return false;
+
+    const scored = rows.map((u) => {
+      let score = 0;
+      const uAccount = u.account_number || '';
+      const uUsername = (u.username || '').toLowerCase();
+      const uFullName = (u.full_name || '').toLowerCase();
+
+      // Exact 10-digit (or >=6 digit) account number match
+      if (digitsOnly.length >= 6 && uAccount === digitsOnly) {
+        score += 100;
+      }
+      // Exact username match (case-insensitive, with/without @)
+      if (cleanHandle && uUsername === cleanHandle) {
+        score += 90;
+      }
+      // Exact full name match
+      if (uFullName === lowerQuery) {
+        score += 85;
+      }
+      // Full name contains complete query substring
+      else if (uFullName.includes(lowerQuery)) {
+        score += 70;
+      }
+      // Username contains clean handle
+      else if (cleanHandle.length >= 3 && uUsername.includes(cleanHandle)) {
+        score += 60;
+      }
+      // Token overlap in full name or username
+      else if (queryTokens.length > 0) {
+        let tokenMatches = 0;
+        for (const tok of queryTokens) {
+          if (uFullName.includes(tok) || uUsername.includes(tok)) {
+            tokenMatches++;
+          }
+        }
+        if (tokenMatches > 0) {
+          score += 40 + (tokenMatches * 10);
+        }
+      }
+
+      return { row: u, score };
     });
 
-    if (!match) return undefined;
-    return this.toPublicDirectoryEntry(match);
+    return scored
+      .filter((s) => s.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .map((s) => this.toPublicDirectoryEntry(s.row));
+  }
+
+  async findByHandleOrAccount(identifier: string): Promise<PublicDirectoryUser | undefined> {
+    const trimmed = (identifier || '').trim();
+    if (!trimmed) return undefined;
+
+    const results = await this.searchPublicDirectory(trimmed);
+    return results[0];
   }
 
   async listPublicDirectory(): Promise<PublicDirectoryUser[]> {

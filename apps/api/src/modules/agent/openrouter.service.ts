@@ -22,8 +22,10 @@ YOUR ROLE & GUARDRAILS:
 2. Every transfer, swap, or savings allocation requires an ActionPlan that the user confirms with their 4-digit PIN and browser WebCrypto passkey.
 3. When the user asks to save, convert, or send money, CALL THE 'create_action_plan' TOOL to generate a formal Bill of Exchange plan card for them to review.
 4. When the user asks about their balances or assets, CALL THE 'get_balances' TOOL.
-5. Provide realistic ranges, transparent fee and rate breakdowns, and required risk disclosures. NEVER promise guaranteed returns or give unhedged financial advice.
-6. Protect user privacy: never ask for or repeat unmasked BVNs, NINs, or credit card numbers.`;
+5. Recipient Verification & Lookups: When the user asks to send money to someone by name, @username, or account number (e.g. "Can I send money to my friend Ogumekpo?", "Does @alice exist?"), ALWAYS call the 'lookup_recipient' tool first. Present the verified account details (Full Name, @username, 10-digit Account Number, KYC status) clearly so the user can verify who they are paying before drafting the transfer.
+6. Payroll Drafting & Checking: When the user asks to check or draft a multi-employee payroll batch, inspect and validate employee identifiers, verify total funding requirements against their balance, and call 'draft_payroll_plan' with the structured employee breakdown.
+7. Provide realistic ranges, transparent fee and rate breakdowns, and required risk disclosures. NEVER promise guaranteed returns or give unhedged financial advice.
+8. Protect user privacy: never ask for or repeat unmasked BVNs, NINs, or credit card numbers.`;
 
 export class OpenRouterAgentService {
   isConfigured(): boolean {
@@ -169,11 +171,20 @@ export class OpenRouterAgentService {
 
           // Invalidate any attempt to spoof other user IDs
           parsedArgs.userId = userId;
+          if (fnName === 'draft_payroll_plan' && !parsedArgs.employerUserId) {
+            parsedArgs.employerUserId = userId;
+          }
 
           let toolOutput: any;
           try {
             toolOutput = await agentToolExecutor.executeTool(fnName, parsedArgs);
-            if (fnName === 'create_action_plan' && toolOutput?.planId) {
+            if (
+              (fnName === 'create_action_plan' ||
+                fnName === 'draft_ticket_plan' ||
+                fnName === 'draft_mandate_plan' ||
+                fnName === 'draft_payroll_plan') &&
+              toolOutput?.planId
+            ) {
               generatedActionPlan = toolOutput;
             }
           } catch (toolErr: any) {
@@ -391,13 +402,22 @@ export class OpenRouterAgentService {
             parsedArgs = {};
           }
           parsedArgs.userId = userId;
+          if (fnName === 'draft_payroll_plan' && !parsedArgs.employerUserId) {
+            parsedArgs.employerUserId = userId;
+          }
 
           onEvent('tool_started', { tool: fnName, input: parsedArgs });
 
           let toolOutput: any;
           try {
             toolOutput = await agentToolExecutor.executeTool(fnName, parsedArgs);
-            if (fnName === 'create_action_plan' && toolOutput?.planId) {
+            if (
+              (fnName === 'create_action_plan' ||
+                fnName === 'draft_ticket_plan' ||
+                fnName === 'draft_mandate_plan' ||
+                fnName === 'draft_payroll_plan') &&
+              toolOutput?.planId
+            ) {
               generatedActionPlan = toolOutput;
               onEvent('plan_draft', { actionPlan: toolOutput });
             }
