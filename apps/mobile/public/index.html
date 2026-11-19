@@ -927,17 +927,18 @@
 
       <div class="flex items-center space-x-1.5 flex-shrink-0">
         <!-- Theme Toggle Button (Classic Banknote Paper <-> Obsidian Dark & Orange) -->
-        <button id="btn-toggle-theme" title="Switch Theme (Paper / Dark & Orange)" class="text-[10px] font-mono theme-card border px-2 py-1 rounded-full font-bold hover:opacity-90 transition">
-          🌙 Dark
+        <button id="btn-toggle-theme" title="Switch Theme (Paper / Dark & Orange)" class="inline-flex items-center space-x-1.5 text-[10px] font-mono theme-card border px-2.5 py-1 rounded-full font-bold hover:opacity-90 transition shadow-xs cursor-pointer">
+          <span id="theme-toggle-icon" class="w-3.5 h-3.5 flex items-center justify-center flex-shrink-0"></span>
+          <span id="theme-toggle-text">Dark</span>
         </button>
 
         <select id="select-mock-user" title="Switch Account (Tab-Independent)" class="text-[10px] font-mono theme-card border px-2 py-1 rounded-full font-bold cursor-pointer max-w-[118px] truncate">
-          <option value="folake" selected>👤 Folake (@folake)</option>
-          <option value="amaka">👤 Amaka (@amaka)</option>
-          <option value="kwame">👤 Kwame (@kwame)</option>
-          <option value="tobi">👤 Tobi (L1)</option>
-          <option value="ogumekpo">👤 Ogumekpo (@ogumekpo)</option>
-          <option value="frank">🇳🇬 Frank (@frank)</option>
+          <option value="folake" selected>Folake (@folake)</option>
+          <option value="amaka">Amaka (@amaka)</option>
+          <option value="kwame">Kwame (@kwame)</option>
+          <option value="tobi">Tobi (L1)</option>
+          <option value="ogumekpo">Ogumekpo (@ogumekpo)</option>
+          <option value="frank">Frank (@frank)</option>
           <option value="__create__">+ New Account...</option>
         </select>
 
@@ -960,7 +961,10 @@
         <span>Test mode: no real money</span>
       </span>
       <div class="flex items-center gap-3">
-        <a id="link-open-store-sim" href="/store" target="_blank" rel="noopener" class="hover:underline lowercase font-bold theme-text-accent">🛍️ store sim &rarr;</a>
+        <a id="link-open-store-sim" href="/store" target="_blank" rel="noopener" class="hover:underline lowercase font-bold theme-text-accent inline-flex items-center gap-1">
+          <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          <span>store sim &rarr;</span>
+        </a>
         <button id="btn-open-ai-settings" class="hover:underline lowercase font-normal opacity-80">ai mode</button>
       </div>
     </div>
@@ -1119,8 +1123,18 @@
 
           <!-- Quick Action Buttons -->
           <div class="grid grid-cols-4 gap-2 mt-3 relative z-10">
-            <button id="btn-quick-deposit" class="btn-glass-primary py-2 text-[11px] font-mono">+ Deposit</button>
-            <button id="btn-quick-send" class="btn-glass py-2 text-[11px] font-mono">&rarr; Send</button>
+            <button id="btn-quick-deposit" class="btn-glass-primary py-2 text-[11px] font-mono gap-1">
+              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>
+              </svg>
+              <span>Deposit</span>
+            </button>
+            <button id="btn-quick-send" class="btn-glass py-2 text-[11px] font-mono gap-1">
+              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/>
+              </svg>
+              <span>Send</span>
+            </button>
             <button id="btn-open-market-panel" class="btn-glass py-2 text-[11px] font-mono gap-1">
               <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M4 16l5.5-5.5 4 3 6.5-7" /><path d="M16 6.5h4v4" />
@@ -1169,26 +1183,33 @@
 
           <!-- Prompt Suggestion Pills -->
           <div class="theme-tint px-3 py-2 border-t flex gap-2 overflow-x-auto no-scrollbar">
-            <button class="chip-prompt btn-glass whitespace-nowrap text-[11px] font-mono px-3 py-1 flex-shrink-0" data-prompt="Send 50 USDC to @frank">
-              💸 Send 50 USDC to @frank
+            <button class="chip-prompt btn-glass whitespace-nowrap text-[11px] font-mono px-3 py-1 flex-shrink-0 inline-flex items-center gap-1.5" data-prompt="Send 50 USDC to @frank">
+              <svg class="w-3 h-3 text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              <span>Send 50 USDC to @frank</span>
             </button>
-            <button class="chip-prompt btn-glass whitespace-nowrap text-[11px] font-mono px-3 py-1 flex-shrink-0" data-prompt="Can I send my friend Odumodu Ogumekpo some money?">
-              🔍 Check Ogumekpo
+            <button class="chip-prompt btn-glass whitespace-nowrap text-[11px] font-mono px-3 py-1 flex-shrink-0 inline-flex items-center gap-1.5" data-prompt="Can I send my friend Odumodu Ogumekpo some money?">
+              <svg class="w-3 h-3 text-blue-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <span>Check Ogumekpo</span>
             </button>
-            <button class="chip-prompt btn-glass whitespace-nowrap text-[11px] font-mono px-3 py-1 flex-shrink-0" data-prompt="Send 25 USDT to Odumodu Ogumekpo">
-              🪙 Send 25 USDT to Ogumekpo
+            <button class="chip-prompt btn-glass whitespace-nowrap text-[11px] font-mono px-3 py-1 flex-shrink-0 inline-flex items-center gap-1.5" data-prompt="Send 25 USDT to Odumodu Ogumekpo">
+              <svg class="w-3 h-3 text-teal-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="6" x2="12" y2="18"/><line x1="8" y1="9" x2="16" y2="9"/></svg>
+              <span>Send 25 USDT to Ogumekpo</span>
             </button>
-            <button class="chip-prompt btn-glass whitespace-nowrap text-[11px] font-mono px-3 py-1 flex-shrink-0" data-prompt="Help me check and draft payroll for my team">
-              💼 Check &amp; Draft Payroll
+            <button class="chip-prompt btn-glass whitespace-nowrap text-[11px] font-mono px-3 py-1 flex-shrink-0 inline-flex items-center gap-1.5" data-prompt="Help me check and draft payroll for my team">
+              <svg class="w-3 h-3 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+              <span>Check &amp; Draft Payroll</span>
             </button>
-            <button class="chip-prompt btn-glass whitespace-nowrap text-[11px] font-mono px-3 py-1 flex-shrink-0" data-prompt="I want to invest in crypto but I'm new. Where do I start?">
-              New to investing?
+            <button class="chip-prompt btn-glass whitespace-nowrap text-[11px] font-mono px-3 py-1 flex-shrink-0 inline-flex items-center gap-1.5" data-prompt="I want to invest in crypto but I'm new. Where do I start?">
+              <svg class="w-3 h-3 text-purple-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+              <span>New to investing?</span>
             </button>
-            <button class="chip-prompt btn-glass whitespace-nowrap text-[11px] font-mono px-3 py-1 flex-shrink-0" data-prompt="Protect my savings from inflation with 200,000 NGN in USDC">
-              Save ₦200k in USD
+            <button class="chip-prompt btn-glass whitespace-nowrap text-[11px] font-mono px-3 py-1 flex-shrink-0 inline-flex items-center gap-1.5" data-prompt="Protect my savings from inflation with 200,000 NGN in USDC">
+              <svg class="w-3 h-3 text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+              <span>Save ₦200k in USD</span>
             </button>
-            <button class="chip-prompt btn-3d-gold whitespace-nowrap text-[11px] font-mono px-3.5 py-1 flex-shrink-0" data-prompt="Pay my supplier in China $500">
-              ★ Try International Transfer ($500)
+            <button class="chip-prompt btn-3d-gold whitespace-nowrap text-[11px] font-mono px-3.5 py-1 flex-shrink-0 inline-flex items-center gap-1.5" data-prompt="Pay my supplier in China $500">
+              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              <span>Try International Transfer ($500)</span>
             </button>
           </div>
 
@@ -1216,11 +1237,23 @@
         </div>
 
         <!-- Mode Toggle: Bank/Mobile vs @Username / Account # vs Spending Tickets -->
-        <div class="theme-tint p-1 rounded-full border flex text-[10px] font-mono">
-          <button id="btn-send-mode-rail" class="flex-1 py-1.5 rounded-full theme-card font-bold theme-text-accent shadow-xs">🌍 Bank</button>
-          <button id="btn-send-mode-username" class="flex-1 py-1.5 rounded-full theme-text-muted font-bold">@Username</button>
-          <button id="btn-send-mode-tickets" class="flex-1 py-1.5 rounded-full theme-text-muted font-bold">🎟️ Tickets</button>
-          <button id="btn-send-mode-mandates" class="flex-1 py-1.5 rounded-full theme-text-muted font-bold">🔄 Payroll</button>
+        <div class="theme-tint p-1 rounded-full border flex text-[10px] font-mono gap-1">
+          <button id="btn-send-mode-rail" class="flex-1 py-1.5 rounded-full theme-card font-bold theme-text-accent shadow-xs inline-flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v4M12 14v4M16 14v4"/></svg>
+            <span>Bank Rails</span>
+          </button>
+          <button id="btn-send-mode-username" class="flex-1 py-1.5 rounded-full theme-text-muted font-bold inline-flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/></svg>
+            <span>@Username</span>
+          </button>
+          <button id="btn-send-mode-tickets" class="flex-1 py-1.5 rounded-full theme-text-muted font-bold inline-flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><line x1="9" y1="6" x2="9" y2="18" stroke-dasharray="2 2"/></svg>
+            <span>Vouchers</span>
+          </button>
+          <button id="btn-send-mode-mandates" class="flex-1 py-1.5 rounded-full theme-text-muted font-bold inline-flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><path d="M12 11h.01M12 15h.01"/></svg>
+            <span>Payroll</span>
+          </button>
         </div>
 
         <!-- Bank / Mobile Transfer View -->
@@ -1253,8 +1286,8 @@
                 <span class="font-bold theme-text-main mt-1">China</span>
                 <span class="text-[8px] theme-text-muted">Supplier</span>
               </button>
-              <button class="btn-corridor-pick p-2.5 rounded-xl theme-soft border flex flex-col items-center" data-curr="USDC" data-flag="💵" data-name="Digital USD" data-rate="0.000658">
-                <span class="text-xl">💵</span>
+              <button class="btn-corridor-pick p-2.5 rounded-xl theme-soft border flex flex-col items-center" data-curr="USDC" data-flag="🌐" data-name="Digital USD" data-rate="0.000658">
+                <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center font-mono font-bold text-xs">$</span>
                 <span class="font-bold theme-text-accent mt-1">USDC</span>
                 <span class="text-[8px] theme-text-muted">Digital Dollar</span>
               </button>
@@ -1642,10 +1675,22 @@
 
         <!-- Top 3-Way Switcher (+ optional Labs Pro Terminal button) -->
         <div id="markets-mode-bar" class="theme-tint flex p-1 rounded-full border text-[10px] font-mono gap-1">
-          <button id="btn-invest-tab-explore" class="flex-1 py-1.5 rounded-full theme-card theme-text-accent font-bold transition text-center">Explore</button>
-          <button id="btn-invest-tab-portfolio" class="flex-1 py-1.5 rounded-full theme-text-muted font-bold transition text-center">My Investments</button>
-          <button id="btn-invest-tab-defi" class="flex-1 py-1.5 rounded-full theme-text-muted font-bold transition text-center">Contract Risk</button>
-          <button id="btn-mode-pro" class="hidden labs-only flex-1 py-1.5 rounded-full theme-text-muted font-bold transition text-center">🧪 Pro</button>
+          <button id="btn-invest-tab-explore" class="flex-1 py-1.5 rounded-full theme-card theme-text-accent font-bold transition text-center inline-flex items-center justify-center gap-1.5">
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+            <span>Explore</span>
+          </button>
+          <button id="btn-invest-tab-portfolio" class="flex-1 py-1.5 rounded-full theme-text-muted font-bold transition text-center inline-flex items-center justify-center gap-1.5">
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+            <span>My Investments</span>
+          </button>
+          <button id="btn-invest-tab-defi" class="flex-1 py-1.5 rounded-full theme-text-muted font-bold transition text-center inline-flex items-center justify-center gap-1.5">
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>Contract Risk</span>
+          </button>
+          <button id="btn-mode-pro" class="hidden labs-only flex-1 py-1.5 rounded-full theme-text-muted font-bold transition text-center inline-flex items-center justify-center gap-1.5">
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            <span>Pro</span>
+          </button>
         </div>
 
         <!-- TAB 1: EXPLORE SIMULATED BASKETS -->
@@ -1688,7 +1733,10 @@
           </div>
 
           <div class="theme-soft border rounded-xl p-3 text-[10px] space-y-1">
-            <strong class="theme-text-accent font-mono block">⚠️ Mandatory Risk Disclosures</strong>
+            <strong class="theme-text-accent font-mono flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              <span>Mandatory Risk Disclosures</span>
+            </strong>
             <p class="theme-text-muted leading-relaxed">
               Figures shown are <strong>illustrative (simulated)</strong> with no guaranteed returns. All digital and market assets carry <strong>counterparty risk</strong>, <strong>de-peg risk</strong>, <strong>liquidity risk</strong>, and price volatility.
             </p>
@@ -1740,8 +1788,9 @@
               <button type="button" class="btn-contract-preset bg-slate-900/90 border border-slate-700 text-slate-200 px-2.5 py-1 rounded-full hover:border-[#FF6B00]" data-preset="risky">Sample: Risky Proxy Token</button>
             </div>
 
-            <button id="btn-run-contract-scan" class="w-full bg-[#FF6B00] hover:bg-[#EA580C] text-white font-bold py-2.5 rounded-full transition text-xs">
-              🛡️ Analyze Contract Risks (Simulated)
+            <button id="btn-run-contract-scan" class="w-full bg-[#FF6B00] hover:bg-[#EA580C] text-white font-bold py-2.5 rounded-full transition text-xs inline-flex items-center justify-center gap-1.5">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span>Analyze Contract Risks (Simulated)</span>
             </button>
           </div>
 
@@ -1959,11 +2008,26 @@
         </div>
 
         <div class="theme-tint flex rounded-xl p-1 gap-1 border text-[10px] font-mono overflow-x-auto no-scrollbar">
-          <button id="tab-ledger-journal" class="tab-ledger-btn flex-1 py-1.5 rounded-lg theme-card border font-bold theme-text-accent whitespace-nowrap" data-tab="journal">📜 History</button>
-          <button id="tab-ledger-pay" class="tab-ledger-btn flex-1 py-1.5 rounded-lg theme-text-muted font-bold whitespace-nowrap" data-tab="pay">👥 Payees</button>
-          <button id="tab-ledger-recon" class="tab-ledger-btn flex-1 py-1.5 rounded-lg theme-text-muted font-bold whitespace-nowrap" data-tab="recon">📊 Audit</button>
-          <button id="tab-ledger-learn" class="tab-ledger-btn flex-1 py-1.5 rounded-lg theme-text-muted font-bold whitespace-nowrap" data-tab="learn">🎓 Learn</button>
-          <button id="tab-ledger-tax" class="labs-only hidden tab-ledger-btn flex-1 py-1.5 rounded-lg theme-text-muted font-bold whitespace-nowrap" data-tab="tax">🧪 Tax</button>
+          <button id="tab-ledger-journal" class="tab-ledger-btn flex-1 py-1.5 rounded-lg theme-card border font-bold theme-text-accent whitespace-nowrap inline-flex items-center justify-center gap-1.5" data-tab="journal">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span>History</span>
+          </button>
+          <button id="tab-ledger-pay" class="tab-ledger-btn flex-1 py-1.5 rounded-lg theme-text-muted font-bold whitespace-nowrap inline-flex items-center justify-center gap-1.5" data-tab="pay">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>Payees</span>
+          </button>
+          <button id="tab-ledger-recon" class="tab-ledger-btn flex-1 py-1.5 rounded-lg theme-text-muted font-bold whitespace-nowrap inline-flex items-center justify-center gap-1.5" data-tab="recon">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span>Audit</span>
+          </button>
+          <button id="tab-ledger-learn" class="tab-ledger-btn flex-1 py-1.5 rounded-lg theme-text-muted font-bold whitespace-nowrap inline-flex items-center justify-center gap-1.5" data-tab="learn">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <span>Learn</span>
+          </button>
+          <button id="tab-ledger-tax" class="labs-only hidden tab-ledger-btn flex-1 py-1.5 rounded-lg theme-text-muted font-bold whitespace-nowrap inline-flex items-center justify-center gap-1.5" data-tab="tax">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.31L4.83 17.5A2 2 0 0 0 6.54 20.5h10.92a2 2 0 0 0 1.71-3L14 9.31V2"/></svg>
+            <span>Tax</span>
+          </button>
         </div>
 
         <div id="ledger-content-area" class="font-mono text-xs space-y-3"></div>
@@ -2043,8 +2107,8 @@
     <div id="modal-pin" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
       <div class="theme-card border-2 rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-2xl">
         <div class="text-center border-b border-current/10 pb-3">
-          <div class="w-11 h-11 rounded-full border-2 theme-badge-accent flex items-center justify-center mx-auto mb-2 font-serif font-black text-lg">
-            🔒
+          <div class="w-11 h-11 rounded-full border-2 theme-badge-accent flex items-center justify-center mx-auto mb-2 text-current">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           </div>
           <h3 class="font-serif font-bold text-lg theme-text-main">Confirm With Your PIN</h3>
           <p class="text-xs theme-text-muted font-mono mt-0.5">Unlocks your browser security key to sign &amp; execute.</p>
@@ -2079,7 +2143,9 @@
             <h3 class="font-serif font-bold text-base theme-text-main">Add Mock Funds</h3>
             <p class="text-[11px] theme-text-muted font-mono">Simulated deposit (Test Mode)</p>
           </div>
-          <button id="btn-close-deposit" class="btn-glass text-xs font-mono px-2.5 py-1">✕</button>
+          <button id="btn-close-deposit" class="btn-glass text-xs font-mono p-1.5 flex items-center justify-center">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
         </div>
 
         <div class="space-y-2 pt-1 font-mono">
@@ -2121,7 +2187,9 @@
           </div>
           <div class="flex items-center space-x-1.5 flex-shrink-0">
             <button id="btn-refresh-assets-modal" class="btn-glass text-[10px] font-mono px-2.5 py-1" title="Sync fresh balances from database">↻ Sync</button>
-            <button id="btn-close-assets" class="btn-glass text-xs font-mono px-2.5 py-1">✕</button>
+            <button id="btn-close-assets" class="btn-glass text-xs font-mono p-1.5 flex items-center justify-center">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
           </div>
         </div>
 
@@ -2152,7 +2220,9 @@
             <h3 class="font-serif font-bold text-base theme-text-main">Create Test Account</h3>
             <p class="text-[10px] theme-text-muted">Saved to PostgreSQL with unique @handle &amp; Acct #</p>
           </div>
-          <button id="btn-close-new-account" class="btn-glass text-xs px-2.5 py-1">✕</button>
+          <button id="btn-close-new-account" class="btn-glass text-xs p-1.5 flex items-center justify-center">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
         </div>
         <div class="space-y-2">
           <input id="reg-fullname" type="text" placeholder="Full Name (e.g. Chidi Obi)" class="theme-input w-full p-2.5 rounded-xl border">
@@ -2181,14 +2251,25 @@
             <h3 class="font-serif font-bold text-base theme-text-main" id="wallet-modal-title">Web3 Wallet Manager</h3>
             <p class="text-[10px] theme-text-muted" id="wallet-modal-subtitle">Connect, import, or create EVM/Solana wallets</p>
           </div>
-          <button id="btn-close-wallet-modal" class="btn-glass text-xs px-2.5 py-1">✕</button>
+          <button id="btn-close-wallet-modal" class="btn-glass text-xs p-1.5 flex items-center justify-center">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
         </div>
 
         <!-- Mode Tabs -->
         <div class="flex rounded-xl p-1 gap-1 border theme-tint text-[10px]">
-          <button id="tab-wallet-connect" class="flex-1 py-1 rounded-lg theme-card border font-bold theme-text-accent">🔗 Connect</button>
-          <button id="tab-wallet-import" class="flex-1 py-1 rounded-lg theme-text-muted font-bold">📥 Import</button>
-          <button id="tab-wallet-sub" class="flex-1 py-1 rounded-lg theme-text-muted font-bold">➕ Sub-Wallet</button>
+          <button id="tab-wallet-connect" class="flex-1 py-1 rounded-lg theme-card border font-bold theme-text-accent inline-flex items-center justify-center gap-1.5">
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            <span>Connect</span>
+          </button>
+          <button id="tab-wallet-import" class="flex-1 py-1 rounded-lg theme-text-muted font-bold inline-flex items-center justify-center gap-1.5">
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>
+            <span>Import</span>
+          </button>
+          <button id="tab-wallet-sub" class="flex-1 py-1 rounded-lg theme-text-muted font-bold inline-flex items-center justify-center gap-1.5">
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+            <span>Sub-Wallet</span>
+          </button>
         </div>
 
         <!-- Connect Form -->
@@ -2231,13 +2312,19 @@
 
         <div class="text-xs space-y-3 font-mono">
           <div class="theme-soft border rounded-xl p-3 space-y-1.5">
-            <strong class="theme-text-main block">🔒 How Your Data Is Protected</strong>
+            <strong class="theme-text-main flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span>How Your Data Is Protected</span>
+            </strong>
             <p class="text-[11px] theme-text-muted font-sans leading-relaxed">
               Personal details (name, email, phone, BVN/NIN, PIN, account numbers) are redacted before AI prompts run. External BYOK user keys are disabled by default (`ENABLE_BYOK_AI=false`).
             </p>
           </div>
           <div class="theme-soft border rounded-xl p-3 space-y-1.5">
-            <strong class="theme-text-main block">🛡️ No Autonomous Spending</strong>
+            <strong class="theme-text-main flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span>No Autonomous Spending</span>
+            </strong>
             <p class="text-[11px] theme-text-muted font-sans leading-relaxed">
               The AI can only read quotes and propose a payment preview. Every execution requires your browser passkey signature and PIN.
             </p>
@@ -2396,7 +2483,7 @@
           if (select && !select.querySelector(`option[value="${key}"]`)) {
             const opt = document.createElement('option');
             opt.value = key;
-            opt.textContent = `👤 ${prof.fullName.split(' ')[0]} (@${prof.username})`;
+            opt.textContent = `${prof.fullName.split(' ')[0]} (@${prof.username})`;
             if (createOpt) select.insertBefore(opt, createOpt);
             else select.appendChild(opt);
           }
@@ -2416,7 +2503,19 @@
       document.documentElement.setAttribute('data-theme', normalized);
       localStorage.setItem('trainsact_theme', normalized);
       if (btnToggleTheme) {
-        btnToggleTheme.innerText = normalized === 'obsidian' ? '📜 Paper' : '🌙 Dark';
+        const iconSpan = document.getElementById('theme-toggle-icon');
+        const textSpan = document.getElementById('theme-toggle-text');
+        if (normalized === 'obsidian') {
+          if (iconSpan) {
+            iconSpan.innerHTML = `<svg class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
+          }
+          if (textSpan) textSpan.textContent = 'Paper';
+        } else {
+          if (iconSpan) {
+            iconSpan.innerHTML = `<svg class="w-3.5 h-3.5 text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+          }
+          if (textSpan) textSpan.textContent = 'Dark';
+        }
       }
     }
     if (btnToggleTheme) {
@@ -2607,7 +2706,7 @@
           }
           const aiBadge = document.getElementById('badge-ai-model-mode');
           if (aiBadge && appFeatureFlags.isOpenRouterActive) {
-            aiBadge.innerHTML = '⚡ Claude Live &bull; You Confirm';
+            aiBadge.innerHTML = '<span class="inline-flex items-center gap-1"><svg class="w-2.5 h-2.5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>Claude Live &bull; You Confirm</span></span>';
           }
         }
       } catch {}
@@ -2773,7 +2872,7 @@
               </div>
               <p class="text-[11px] theme-text-muted leading-normal font-sans">${opt.shortDescription}</p>
               <div class="mt-1.5 text-[10px] font-mono font-bold theme-text-accent">${opt.typicalReturnRange}</div>
-              ${opt.unsuitableReason ? `<div class="mt-1 text-[10px] font-mono text-amber-400">⚠️ ${opt.unsuitableReason}</div>` : ''}
+              ${opt.unsuitableReason ? `<div class="mt-1 text-[10px] font-mono text-amber-400 flex items-center gap-1"><svg class="w-3 h-3 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>${opt.unsuitableReason}</span></div>` : ''}
             </div>
           `;
         });
@@ -2812,7 +2911,7 @@
           ${walletStep ? `
             <div class="theme-tint px-3 py-2 rounded-xl border border-emerald-500/40 text-[10px] font-mono flex items-center justify-between">
               <div class="flex items-center space-x-1.5 min-w-0 pr-1">
-                <span class="text-xs">💳</span>
+                <svg class="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
                 <span class="theme-text-muted">Recipient Wallet:</span>
                 <strong class="text-emerald-500 truncate">${escapeHtml(walletStep.recipientAddress ? `${walletStep.recipientAddress.slice(0, 8)}...${walletStep.recipientAddress.slice(-6)}` : 'Multi-Chain Enclave')}</strong>
               </div>
@@ -2832,7 +2931,10 @@
               ${plan.steps.filter(s => s.type === 'CONVERT' || s.type === 'EXECUTE_CONVERSION').map(s => `
                 <div class="theme-tint px-3 py-2 rounded-xl border text-[10px] font-mono space-y-1">
                   <div class="flex justify-between items-center">
-                    <span class="text-amber-400 font-bold">⚡ CONVERT LEG</span>
+                    <span class="text-amber-400 font-bold inline-flex items-center gap-1">
+                      <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                      <span>CONVERT LEG</span>
+                    </span>
                     <span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">Rate Locked</span>
                   </div>
                   <div class="flex justify-between">
@@ -2871,8 +2973,9 @@
             </div>
           </div>
 
-          <div class="text-[10px] theme-text-muted font-sans leading-tight">
-            ⚠️ Double-check account details. Execution requires your PIN &amp; P-256 browser passkey signature.
+          <div class="text-[10px] theme-text-muted font-sans leading-tight flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-amber-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>Double-check account details. Execution requires your PIN &amp; P-256 browser passkey signature.</span>
           </div>
 
           <button onclick="openPinModal('${escapeHtml(plan.planId)}')" class="btn-glass-primary w-full py-2.5 text-xs font-mono uppercase tracking-wider">
@@ -3175,26 +3278,13 @@
       if (secSendTickets) secSendTickets.classList.toggle('hidden', mode !== 'tickets');
       if (secSendMandates) secSendMandates.classList.toggle('hidden', mode !== 'mandates');
 
-      if (btnSendModeRail) {
-        btnSendModeRail.className = mode === 'rail'
-          ? 'flex-1 py-1.5 rounded-full theme-card font-bold theme-text-accent shadow-xs'
-          : 'flex-1 py-1.5 rounded-full theme-text-muted font-bold';
-      }
-      if (btnSendModeUsername) {
-        btnSendModeUsername.className = mode === 'username'
-          ? 'flex-1 py-1.5 rounded-full theme-card font-bold theme-text-accent shadow-xs'
-          : 'flex-1 py-1.5 rounded-full theme-text-muted font-bold';
-      }
-      if (btnSendModeTickets) {
-        btnSendModeTickets.className = mode === 'tickets'
-          ? 'flex-1 py-1.5 rounded-full theme-card font-bold theme-text-accent shadow-xs'
-          : 'flex-1 py-1.5 rounded-full theme-text-muted font-bold';
-      }
-      if (btnSendModeMandates) {
-        btnSendModeMandates.className = mode === 'mandates'
-          ? 'flex-1 py-1.5 rounded-full theme-card font-bold theme-text-accent shadow-xs'
-          : 'flex-1 py-1.5 rounded-full theme-text-muted font-bold';
-      }
+      const activeCls = 'flex-1 py-1.5 rounded-full theme-card font-bold theme-text-accent shadow-xs inline-flex items-center justify-center gap-1.5';
+      const inactiveCls = 'flex-1 py-1.5 rounded-full theme-text-muted font-bold inline-flex items-center justify-center gap-1.5';
+
+      if (btnSendModeRail) btnSendModeRail.className = mode === 'rail' ? activeCls : inactiveCls;
+      if (btnSendModeUsername) btnSendModeUsername.className = mode === 'username' ? activeCls : inactiveCls;
+      if (btnSendModeTickets) btnSendModeTickets.className = mode === 'tickets' ? activeCls : inactiveCls;
+      if (btnSendModeMandates) btnSendModeMandates.className = mode === 'mandates' ? activeCls : inactiveCls;
 
       if (mode === 'username') refreshDirectoryChips();
       if (mode === 'tickets') {
@@ -3232,9 +3322,9 @@
         }
         const u = data.user;
         if (msg) {
-          const walletTag = u.evmAddress ? `💳 ${u.evmAddress.slice(0, 6)}...${u.evmAddress.slice(-4)}` : '';
+          const walletAddrShort = u.evmAddress ? `${u.evmAddress.slice(0, 6)}...${u.evmAddress.slice(-4)}` : '';
           msg.className = 'text-[10px] text-emerald-500 font-bold font-mono';
-          msg.innerHTML = `✓ Verified: ${escapeHtml(u.fullName)} (@${escapeHtml(u.username)} · Acct ${escapeHtml(u.accountNumber)})${walletTag ? ` <span class="ml-1 text-[8.5px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 font-mono">${escapeHtml(walletTag)}</span>` : ''}`;
+          msg.innerHTML = `<span class="inline-flex items-center gap-1"><span>✓ Verified:</span> <span>${escapeHtml(u.fullName)} (@${escapeHtml(u.username)} · Acct ${escapeHtml(u.accountNumber)})</span>${walletAddrShort ? ` <span class="ml-1 text-[8.5px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 font-mono inline-flex items-center gap-1"><svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg><span>${escapeHtml(walletAddrShort)}</span></span>` : ''}</span>`;
           msg.classList.remove('hidden');
         }
         return u;
@@ -3520,7 +3610,9 @@
         if (allTickets.length === 0) {
           container.innerHTML = `
             <div class="theme-card border p-6 rounded-2xl text-center space-y-2">
-              <span class="text-3xl block">🎟️</span>
+              <div class="w-10 h-10 rounded-full border-2 theme-badge-accent flex items-center justify-center mx-auto text-amber-500">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><line x1="9" y1="6" x2="9" y2="18" stroke-dasharray="2 2"/></svg>
+              </div>
               <span class="font-bold theme-text-main text-xs block">No Spending Tickets Yet</span>
               <p class="text-[10px] theme-text-muted">Issue delegated spending allowance vouchers to friends, family, or students with instant revocation safety.</p>
             </div>
@@ -3573,7 +3665,7 @@
             <div class="ticket-card p-3">
               <div class="ticket-header-band -m-3 mb-2 flex justify-between items-center">
                 <div class="flex items-center gap-1.5">
-                  <span class="text-sm">🎟️</span>
+                  <svg class="w-3.5 h-3.5 text-[#FF6B00]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><line x1="9" y1="6" x2="9" y2="18" stroke-dasharray="2 2"/></svg>
                   <span class="ticket-serial text-[#FF6B00] font-bold">#${t.id.slice(0, 12)}</span>
                 </div>
                 <div class="flex items-center gap-1.5">
@@ -3777,10 +3869,10 @@
         }
         const user = await resolveP2pRecipient(val);
         if (user) {
-          mandateBeneficiaryPreview.innerText = `✔ Verified: ${user.fullName} (${user.username ? '@' + user.username : user.accountNumber})`;
+          mandateBeneficiaryPreview.innerHTML = `<span class="inline-flex items-center gap-1"><svg class="w-3 h-3 text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg><span>Verified: ${escapeHtml(user.fullName)} (${user.username ? '@' + escapeHtml(user.username) : escapeHtml(user.accountNumber)})</span></span>`;
           mandateBeneficiaryPreview.className = 'text-[10px] text-green-500 font-bold block';
         } else {
-          mandateBeneficiaryPreview.innerText = '🔍 Recipient will be resolved on authorization';
+          mandateBeneficiaryPreview.innerHTML = `<span class="inline-flex items-center gap-1"><svg class="w-3 h-3 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span>Recipient will be resolved on authorization</span></span>`;
           mandateBeneficiaryPreview.className = 'text-[10px] theme-text-muted font-bold block';
         }
       }, 300);
@@ -3882,8 +3974,10 @@
 
         if (created.length === 0) {
           container.innerHTML = `
-            <div class="p-6 text-center theme-soft border rounded-xl space-y-1">
-              <span class="text-2xl">🔄</span>
+            <div class="p-6 text-center theme-soft border rounded-xl space-y-2">
+              <div class="w-10 h-10 rounded-full border-2 theme-badge-accent flex items-center justify-center mx-auto text-blue-500">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-1.19"/></svg>
+              </div>
               <p class="font-bold theme-text-main text-xs">No Standing Orders Yet</p>
               <p class="text-[10px] theme-text-muted">Set up recurring auto-debits for rent, staff, or family stipends above.</p>
             </div>
@@ -4166,8 +4260,10 @@
 
         if (batches.length === 0) {
           container.innerHTML = `
-            <div class="p-6 text-center theme-soft border rounded-xl space-y-1">
-              <span class="text-2xl">💼</span>
+            <div class="p-6 text-center theme-soft border rounded-xl space-y-2">
+              <div class="w-10 h-10 rounded-full border-2 theme-badge-accent flex items-center justify-center mx-auto text-emerald-500">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><circle cx="12" cy="13" r="1.5"/></svg>
+              </div>
               <p class="font-bold theme-text-main text-xs">No Payroll Batches Yet</p>
               <p class="text-[10px] theme-text-muted">Stage and disburse atomic multi-employee salaries above.</p>
             </div>
@@ -4269,8 +4365,8 @@
         if (s) s.classList.toggle('hidden', key !== tabName);
         if (b && !b.classList.contains('hidden')) {
           b.className = key === tabName
-            ? 'flex-1 py-1.5 rounded-full theme-card theme-text-accent font-bold transition text-center'
-            : 'flex-1 py-1.5 rounded-full theme-text-muted font-bold transition text-center';
+            ? 'flex-1 py-1.5 rounded-full theme-card theme-text-accent font-bold transition text-center inline-flex items-center justify-center gap-1.5'
+            : 'flex-1 py-1.5 rounded-full theme-text-muted font-bold transition text-center inline-flex items-center justify-center gap-1.5';
         }
       });
     }
@@ -4534,12 +4630,14 @@
           </div>
 
           <div class="space-y-2">
-            <button id="btn-vault-mint-burner" class="btn-glass-primary w-full py-2.5 text-xs">
-              ⚡ Issue Simulated Burner Card (₦50,000 Cap)
+            <button id="btn-vault-mint-burner" class="btn-glass-primary w-full py-2.5 text-xs inline-flex items-center justify-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              <span>Issue Simulated Burner Card (₦50,000 Cap)</span>
             </button>
             ${burner && burner.status === 'ACTIVE' ? `
-              <button id="btn-vault-burn-test" class="btn-glass w-full py-2 text-xs text-orange-500">
-                🔥 Simulate ₦2,500 Spend &amp; Auto-Burn
+              <button id="btn-vault-burn-test" class="btn-glass w-full py-2 text-xs text-orange-500 inline-flex items-center justify-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-orange-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+                <span>Simulate ₦2,500 Spend &amp; Auto-Burn</span>
               </button>
             ` : ''}
           </div>
@@ -4594,7 +4692,9 @@
         container.innerHTML = `
           <div class="flex justify-between items-center border-b border-current/10 pb-2">
             <div class="flex items-center space-x-1.5">
-              <span class="text-base">⛓️</span>
+              <div class="w-6 h-6 rounded-lg theme-soft border flex items-center justify-center text-emerald-500 flex-shrink-0">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="6" height="6" rx="1"/><rect x="16" y="2" width="6" height="6" rx="1"/><rect x="9" y="16" width="6" height="6" rx="1"/><path d="M5 8v4a2 2 0 0 0 2 2h5m7-6v4a2 2 0 0 1-2 2h-5"/></svg>
+              </div>
               <div>
                 <span class="font-bold theme-text-main text-xs block">Attached Web3 Wallets</span>
                 <span class="text-[9px] theme-text-muted">Multi-Chain Embedded &amp; Connected Wallets</span>
@@ -4645,21 +4745,24 @@
 
             <!-- Value Auto-Convert Notice -->
             <div class="text-[10px] theme-text-muted font-sans leading-relaxed border-t border-current/10 pt-2 flex items-start space-x-1.5">
-              <span class="text-emerald-500 text-xs">💡</span>
+              <svg class="w-3.5 h-3.5 text-emerald-500 flex-shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-7 7c0 2.38 1.19 4.47 3 5.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26c1.81-1.27 3-3.36 3-5.74a7 7 0 0 0-7-7z"/></svg>
               <span><strong>Unified Value Account:</strong> USDC and USDT sent to your handle (@${escapeHtml(currentUser.username || 'user')}) or wallet address automatically pool into your balance and can be sent as Naira (NGN) without manual swaps or gas fees!</span>
             </div>
           </div>
 
           <!-- Quick Action Buttons -->
           <div class="grid grid-cols-3 gap-2">
-            <button type="button" id="btn-open-connect-wallet" class="btn-glass text-[10px] py-2 rounded-xl text-center font-bold">
-              🔗 Connect
+            <button type="button" id="btn-open-connect-wallet" class="btn-glass text-[10px] py-2 rounded-xl text-center font-bold inline-flex items-center justify-center gap-1.5">
+              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              <span>Connect</span>
             </button>
-            <button type="button" id="btn-open-import-wallet" class="btn-glass text-[10px] py-2 rounded-xl text-center font-bold">
-              📥 Import
+            <button type="button" id="btn-open-import-wallet" class="btn-glass text-[10px] py-2 rounded-xl text-center font-bold inline-flex items-center justify-center gap-1.5">
+              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>
+              <span>Import</span>
             </button>
-            <button type="button" id="btn-open-sub-wallet" class="btn-glass text-[10px] py-2 rounded-xl text-center font-bold">
-              ➕ Sub-Wallet
+            <button type="button" id="btn-open-sub-wallet" class="btn-glass text-[10px] py-2 rounded-xl text-center font-bold inline-flex items-center justify-center gap-1.5">
+              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+              <span>Sub-Wallet</span>
             </button>
           </div>
 
@@ -4753,8 +4856,8 @@
       const fb = document.getElementById('wallet-modal-feedback');
       if (fb) fb.classList.add('hidden');
 
-      const activeCls = 'flex-1 py-1 rounded-lg theme-card border font-bold theme-text-accent';
-      const inactiveCls = 'flex-1 py-1 rounded-lg theme-text-muted font-bold';
+      const activeCls = 'flex-1 py-1 rounded-lg theme-card border font-bold theme-text-accent inline-flex items-center justify-center gap-1.5';
+      const inactiveCls = 'flex-1 py-1 rounded-lg theme-text-muted font-bold inline-flex items-center justify-center gap-1.5';
 
       if (tabConnect) tabConnect.className = tab === 'connect' ? activeCls : inactiveCls;
       if (tabImport) tabImport.className = tab === 'import' ? activeCls : inactiveCls;
@@ -4915,9 +5018,9 @@
     async function renderLedgerOrTrustTab(tab) {
       document.querySelectorAll('.tab-ledger-btn').forEach(b => {
         if (b.dataset.tab === tab) {
-          b.className = 'tab-ledger-btn flex-1 py-1.5 rounded-lg theme-card border font-bold theme-text-accent whitespace-nowrap shadow-xs';
+          b.className = 'tab-ledger-btn flex-1 py-1.5 rounded-lg theme-card border font-bold theme-text-accent whitespace-nowrap shadow-xs inline-flex items-center justify-center gap-1.5';
         } else {
-          b.className = 'tab-ledger-btn flex-1 py-1.5 rounded-lg theme-text-muted font-bold whitespace-nowrap';
+          b.className = 'tab-ledger-btn flex-1 py-1.5 rounded-lg theme-text-muted font-bold whitespace-nowrap inline-flex items-center justify-center gap-1.5';
         }
       });
 
@@ -5028,7 +5131,10 @@
             <p class="text-[10px] theme-text-muted font-sans leading-relaxed">
               Checks that every external payment statement matches internal PostgreSQL debit/credit entries and flags open suspense holds without changing balances.
             </p>
-            <button id="btn-run-recon" class="btn-glass-primary w-full py-2.5 text-xs">📊 Run Daily Reconciliation Check</button>
+            <button id="btn-run-recon" class="btn-glass-primary w-full py-2.5 text-xs inline-flex items-center justify-center gap-1.5">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+              <span>Run Daily Reconciliation Check</span>
+            </button>
             <div id="recon-feedback" class="theme-soft text-[11px] p-2.5 border rounded-lg hidden"></div>
           </div>
         `;
@@ -5045,7 +5151,7 @@
             const data = await res.json();
             const rep = data.report;
             feedback.innerHTML = `
-              <div class="font-bold theme-text-accent">${rep.reconciled ? '✓ All Balances Reconciled' : '⚠️ Discrepancies Flagged'}</div>
+              <div class="font-bold theme-text-accent flex items-center gap-1.5">${rep.reconciled ? '<svg class="w-4 h-4 text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg><span>All Balances Reconciled</span>' : '<svg class="w-4 h-4 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>Discrepancies Flagged</span>'}</div>
               <div class="text-[10px] theme-text-muted mt-1">Tracked Sagas: ${rep.totalLedgerTxCount} &bull; Breaks: ${rep.discrepancies.length} &bull; Open Dead Letters: ${rep.openDeadLettersCount ?? 0}</div>
             `;
           } catch (e) {
