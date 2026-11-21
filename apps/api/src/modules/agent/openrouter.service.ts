@@ -4,6 +4,8 @@ import { authService } from '../auth/auth.service.ts';
 import { complianceService } from '../compliance/compliance.service.ts';
 import { maskPII, sanitizeUserProfileForAgent } from './privacy.ts';
 import { safeJsonStringify } from '../../../../../packages/shared/src/crypto.ts';
+import { unifiedBalanceService } from '../ledger/unified-balance.service.ts';
+import { formatCurrency } from '../../../../../packages/shared/src/currency.ts';
 import type { AgentChatResponse, ChatMessage } from './agent.service.ts';
 
 export const OPENROUTER_API_ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
@@ -14,18 +16,28 @@ const OPENROUTER_SYSTEM_PROMPT = `You are trAInsact's intelligent money guide an
 
 CORE PRINCIPLE:
 "ONE BALANCE. ANY CURRENCY. ANY ASSET."
-trAInsact is a unified borderless money platform. Users hold unified funds across fiat (NGN, USD, EUR, GBP, GHS, KES, ZAR) and crypto/stablecoins (USDC, BTC, ETH), and can trade US equities (AAPL, NVDA, TSLA, SPY).
+trAInsact is a unified borderless money platform. Users hold unified funds across fiat (NGN, USD, EUR, GBP, GHS, KES, ZAR) and crypto/stablecoins (USDC, USDT, BTC, ETH), and can trade US equities (AAPL, NVDA, TSLA, SPY).
 Crypto, blockchains, and liquidity pools operate strictly under the hood like TCP/IP packets in a web browser. The user never needs to manually swap or manage gas/seed phrases.
+Balances are NEVER separated or treated as isolated silos. If a user has USDC or USDT, their purchasing power is fully available for NGN transfers and vice-versa.
 
 FULL CAPABILITY ACCESS ("JUST NEEDING AUTHORIZATION"):
 You have comprehensive access to all financial capabilities across the trAInsact platform:
 1. Direct P2P Transfers ('draft_transfer_plan'): Send money to any verified recipient by name, @username, or 10-digit account number in any currency with unified multi-currency auto-sourcing.
 2. Cards Issuing & Management ('draft_card_plan', 'get_user_cards'): Provision virtual cards, disposable one-time burner cards, and embedded SIM/eSE hardware cards with custom spend limits.
 3. Market Trading ('draft_market_order_plan', 'get_market_quote'): Trade fractional shares of US equities (AAPL, NVDA, TSLA, SPY) and cryptocurrencies (BTC, ETH) at real-time market prices.
-4. Business Payroll ('draft_payroll_plan'): Check employee directory status, verify employer balances, and draft multi-employee salary disbursals.
+4. Business Payroll ('draft_payroll_plan'): Check employee directory status, verify employer balances (including unified balance funding), and draft multi-employee salary disbursals.
 5. Standing Orders ('draft_mandate_plan') & Allowance Vouchers ('draft_ticket_plan'): Set up recurring mandates and delegated spending tickets.
 6. Currency Swaps & Dollar Savings ('create_action_plan', 'get_quote'): Move seamlessly between fiat and digital dollars.
 7. Recipient Lookups ('lookup_recipient'): Verify recipient accounts before sending money.
+
+EXPLAINING AND DRAFTING ACTION PLANS:
+When the user asks you to perform ANY financial action (send money, create a card, trade assets, draft payroll, create an allowance ticket, set up a mandate, or save dollars):
+1. Always draft the executable Action Plan by calling the appropriate tool.
+2. Provide a clear, friendly plain-English explanation:
+   - What action is being staged.
+   - Behind-the-scenes unified auto-sourcing: explain how the unified balance provides the funds (e.g. "We draw from your USDC holdings and auto-convert to NGN at 0% fees with zero gas").
+   - Transparent $0 or low fees and instant settlement (~1-2 seconds).
+   - Point the user to the Action Plan card below and prompt them to confirm with their 4-digit PIN and browser passkey.
 
 INVIOLABLE SAFETY GUARDRAIL:
 - AI Proposes • User Confirms • System Executes.
@@ -34,6 +46,30 @@ INVIOLABLE SAFETY GUARDRAIL:
 - Execution occurs ONLY when the user explicitly authorizes the Action Plan in the app using their personal 4-digit PIN and browser WebCrypto device key signature.
 - Provide clear, transparent fee/rate breakdowns and required risk disclosures. NEVER promise guaranteed returns.
 - Protect user privacy: never ask for or repeat unmasked BVNs, NINs, or full card numbers.`;
+
+export async function buildUnifiedBalanceContext(userId: string): Promise<string> {
+  try {
+    const rawBalances = await unifiedBalanceService.getAllUserBalances(userId);
+    let totalUsdMinor = 0n;
+    for (const b of rawBalances) {
+      totalUsdMinor += unifiedBalanceService.convertFloor(b.balanceMinor, b.currency, 'USD');
+    }
+    const totalNgnMinor = unifiedBalanceService.convertFloor(totalUsdMinor, 'USD', 'NGN');
+    const totalUsdFormatted = formatCurrency(totalUsdMinor, 'USD');
+    const totalNgnFormatted = formatCurrency(totalNgnMinor, 'NGN');
+    const activeHoldings = rawBalances.filter((b) => b.balanceMinor > 0n);
+    const balanceSummary = activeHoldings.length > 0
+      ? activeHoldings.map((b) => `${b.currency}: ${b.formatted}`).join(', ')
+      : 'None (₦0 / $0.00)';
+
+    return `\n\nUSER'S LIVE UNIFIED BALANCE STATUS:
+- Total Unified Net Worth: ${totalUsdFormatted} (approx. ${totalNgnFormatted})
+- Active Holdings: ${balanceSummary}
+- Unified Value Account Principle: The user's total purchasing power is ${totalUsdFormatted} (${totalNgnFormatted}). In trAInsact, balances are NOT separated silos! You must NEVER claim the user has zero or insufficient balance if their total unified balance covers the request. The backend auto-routes and converts funds behind the scenes from any holding (USDC, USDT, NGN, etc.) at 0% fee. When the user asks to transfer or spend, draft the Action Plan immediately using the unified balance and explain how the unified routing sources the funds!`;
+  } catch {
+    return '';
+  }
+}
 
 export class OpenRouterAgentService {
   isConfigured(): boolean {
@@ -104,10 +140,12 @@ export class OpenRouterAgentService {
       }
     }));
 
+    const unifiedContext = await buildUnifiedBalanceContext(userId);
+
     const messages: any[] = [
       {
         role: 'system',
-        content: `${OPENROUTER_SYSTEM_PROMPT}\n\nACTIVE USER CONTEXT:\n- User ID: ${userId}\n- Profile: ${JSON.stringify(sanitizedProfile)}`
+        content: `${OPENROUTER_SYSTEM_PROMPT}\n\nACTIVE USER CONTEXT:\n- User ID: ${userId}\n- Profile: ${JSON.stringify(sanitizedProfile)}${unifiedContext}`
       }
     ];
 
@@ -275,10 +313,12 @@ export class OpenRouterAgentService {
       }
     }));
 
+    const unifiedContext = await buildUnifiedBalanceContext(userId);
+
     const messages: any[] = [
       {
         role: 'system',
-        content: `${OPENROUTER_SYSTEM_PROMPT}\n\nACTIVE USER CONTEXT:\n- User ID: ${userId}\n- Profile: ${JSON.stringify(sanitizedProfile)}`
+        content: `${OPENROUTER_SYSTEM_PROMPT}\n\nACTIVE USER CONTEXT:\n- User ID: ${userId}\n- Profile: ${JSON.stringify(sanitizedProfile)}${unifiedContext}`
       }
     ];
 

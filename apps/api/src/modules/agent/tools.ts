@@ -355,18 +355,48 @@ export class AgentToolExecutor {
       }
 
       case 'get_balances': {
-        const currencies: CurrencyCode[] = ['NGN', 'USDC', 'USD', 'BTC', 'ETH'];
-        const balances = [];
-        for (const cur of currencies) {
-          const acc = await ledgerService.getUserAccount(args.userId, cur);
-          const bal = await ledgerService.getAccountBalance(acc.id);
-          balances.push({
-            currency: cur,
-            balanceMinor: bal.balanceMinor.toString(),
-            formatted: bal.formatted
-          });
+        const rawBalances = await unifiedBalanceService.getAllUserBalances(args.userId);
+        let totalValuationUsdMinor = 0n;
+        for (const b of rawBalances) {
+          totalValuationUsdMinor += unifiedBalanceService.convertFloor(b.balanceMinor, b.currency, 'USD');
         }
-        return { userId: args.userId, balances };
+        const totalUnifiedNgnMinor = unifiedBalanceService.convertFloor(totalValuationUsdMinor, 'USD', 'NGN');
+        const totalUnifiedNetWorthUsd = formatCurrency(totalValuationUsdMinor, 'USD');
+        const totalUnifiedNetWorthNgn = formatCurrency(totalUnifiedNgnMinor, 'NGN');
+
+        const activeHoldings = rawBalances
+          .filter((b) => b.balanceMinor > 0n)
+          .map((b) => {
+            const usdVal = unifiedBalanceService.convertFloor(b.balanceMinor, b.currency, 'USD');
+            return {
+              currency: b.currency,
+              balanceMinor: b.balanceMinor.toString(),
+              formatted: b.formatted,
+              usdValuationFormatted: formatCurrency(usdVal, 'USD')
+            };
+          });
+
+        const balances = rawBalances.map((b) => {
+          const usdVal = unifiedBalanceService.convertFloor(b.balanceMinor, b.currency, 'USD');
+          return {
+            currency: b.currency,
+            balanceMinor: b.balanceMinor.toString(),
+            formatted: b.formatted,
+            usdValuationFormatted: formatCurrency(usdVal, 'USD')
+          };
+        });
+
+        return {
+          userId: args.userId,
+          accountType: 'UNIFIED_VALUE_ACCOUNT',
+          totalUnifiedNetWorthUsd,
+          totalUnifiedNetWorthNgn,
+          totalUnifiedUsdMinor: totalValuationUsdMinor.toString(),
+          totalUnifiedNgnMinor: totalUnifiedNgnMinor.toString(),
+          spendingPowerExplanation: `Your total purchasing power is ${totalUnifiedNetWorthUsd} (approx. ${totalUnifiedNetWorthNgn}). trAInsact operates a Unified Value Account: all your balances across fiat, stablecoins, and crypto form a single unified pool of value. You can send or spend in ANY currency without manually converting first—our smart router automatically sources funds from your available holdings at 0% fee.`,
+          activeHoldings,
+          balances
+        };
       }
 
       case 'list_options': {
@@ -770,11 +800,21 @@ export class AgentToolExecutor {
         }
         const employeeCount = args.employeeCount ?? (rawDisbursements.length > 0 ? rawDisbursements.length : 1);
 
-        // Check employer balances
+        // Check employer balances (direct + unified auto-sourcing)
         const employerBalances = await ledgerService.getUserBalances(employerId);
         const fundingAcc = employerBalances.find((b) => b.currency === currency);
         const currentBalanceMinor = fundingAcc?.balanceMinor ?? 0n;
-        const isFunded = currentBalanceMinor >= totalMinor;
+        const isDirectFunded = currentBalanceMinor >= totalMinor;
+
+        let fundingPlan: any = null;
+        if (!isDirectFunded) {
+          fundingPlan = await unifiedBalanceService.planFunding(employerId, currency, totalMinor);
+        }
+
+        const isFunded = isDirectFunded || (fundingPlan ? fundingPlan.sufficient : false);
+        const fundingStatus = isFunded
+          ? (isDirectFunded ? 'VERIFIED_SUFFICIENT' : 'VERIFIED_SUFFICIENT_UNIFIED')
+          : 'INSUFFICIENT_FUNDS';
 
         const validation = {
           allEmployeesVerified: unresolvedEmployees.length === 0,
@@ -783,18 +823,66 @@ export class AgentToolExecutor {
           totalEmployees: validatedEmployees.length || employeeCount,
           employerBalanceMinor: currentBalanceMinor.toString(),
           employerBalanceFormatted: formatCurrency(currentBalanceMinor, currency),
+          totalUnifiedAvailableFormatted: fundingPlan ? fundingPlan.totalUnifiedFormatted : formatCurrency(currentBalanceMinor, currency),
+          isDirectFunded,
+          unifiedFunded: isFunded,
           totalRequiredMinor: totalMinor.toString(),
           totalRequiredFormatted: formatCurrency(totalMinor, currency),
           funded: isFunded,
-          fundingStatus: isFunded ? 'VERIFIED_SUFFICIENT' : 'INSUFFICIENT_FUNDS'
+          fundingStatus
         };
+
+        const steps: any[] = [];
+        if (!isDirectFunded && fundingPlan && fundingPlan.legs && fundingPlan.legs.length > 0) {
+          let stepNumber = 1;
+          for (const leg of fundingPlan.legs) {
+            steps.push({
+              stepNumber: stepNumber++,
+              title: leg.isConversion
+                ? `Auto-convert ${leg.sourceFormatted} to ${leg.targetCoveredFormatted}`
+                : `Draw ${leg.sourceFormatted} from ${leg.sourceCurrency} wallet`,
+              description: `Unified auto-source: draw ${leg.sourceFormatted} to fund ${formatCurrency(totalMinor, currency)} payroll batch`,
+              type: 'SETTLE_P2P',
+              fromCurrency: leg.sourceCurrency,
+              fromAmountMinor: leg.sourceAmountMinor,
+              toCurrency: currency,
+              toAmountMinor: leg.targetCoveredMinor,
+              isConversion: Boolean(leg.isConversion || leg.sourceCurrency !== currency),
+              providerId: 'ledger-internal',
+              estimatedDurationSeconds: 1
+            });
+          }
+          steps.push({
+            stepNumber: stepNumber,
+            title: `Execute Payroll Batch Disbursal`,
+            description: `Distribute ${formatCurrency(totalMinor, currency)} across ${employeeCount} verified employee accounts`,
+            type: 'DISBURSE_PAYROLL',
+            fromCurrency: currency,
+            fromAmountMinor: totalMinor,
+            providerId: 'payroll-internal',
+            estimatedDurationSeconds: 2
+          });
+        } else {
+          steps.push({
+            stepNumber: 1,
+            title: `Execute Payroll Batch Disbursal`,
+            description: `Distribute ${formatCurrency(totalMinor, currency)} across ${employeeCount} verified employee accounts`,
+            type: 'DISBURSE_PAYROLL',
+            fromCurrency: currency,
+            fromAmountMinor: totalMinor,
+            providerId: 'payroll-internal',
+            estimatedDurationSeconds: 2
+          });
+        }
 
         const plan = await actionPlanService.createPlan({
           userId: employerId,
           deviceKeyId,
           intent: 'EXECUTE_PAYROLL_BATCH',
           title: `Disburse Payroll: ${args.title}`,
-          summary: `Salary batch disbursement of ${formatCurrency(totalMinor, currency)} across ${employeeCount} verified staff members`,
+          summary: isDirectFunded
+            ? `Salary batch disbursement of ${formatCurrency(totalMinor, currency)} across ${employeeCount} verified staff members`
+            : `Unified auto-sourced salary disbursement of ${formatCurrency(totalMinor, currency)} across ${employeeCount} verified staff members (auto-converted behind the scenes)`,
           fromCurrency: currency,
           fromAmountMinor: totalMinor,
           toCurrency: currency,
@@ -803,18 +891,7 @@ export class AgentToolExecutor {
           feeCurrency: currency,
           effectiveRateDisplay: '1.00',
           estimatedSettlementSeconds: 2,
-          steps: [
-            {
-              stepNumber: 1,
-              title: `Execute Payroll Batch Disbursal`,
-              description: `Distribute ${formatCurrency(totalMinor, currency)} across ${employeeCount} verified employee accounts`,
-              type: 'DISBURSE_PAYROLL',
-              fromCurrency: currency,
-              fromAmountMinor: totalMinor,
-              providerId: 'payroll-internal',
-              estimatedDurationSeconds: 2
-            }
-          ],
+          steps,
           risks: [
             {
               category: 'COUNTERPARTY',

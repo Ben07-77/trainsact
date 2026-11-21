@@ -7,10 +7,11 @@ import type {
 import { agentToolExecutor, AGENT_TOOLS_DEFINITIONS, INVESTMENT_OPTIONS } from './tools.ts';
 import { authService } from '../auth/auth.service.ts';
 import { complianceService } from '../compliance/compliance.service.ts';
-import { toMinorUnits, fromMinorUnits } from '../../../../../packages/shared/src/currency.ts';
+import { toMinorUnits, fromMinorUnits, formatCurrency } from '../../../../../packages/shared/src/currency.ts';
 import { maskPII, sanitizeUserProfileForAgent } from './privacy.ts';
 import { isLabsEnabled } from '../../config/features.ts';
 import { openRouterAgentService } from './openrouter.service.ts';
+import { unifiedBalanceService } from '../ledger/unified-balance.service.ts';
 
 export interface ChatMessage {
   role: 'user' | 'assistant' | 'system';
@@ -45,7 +46,7 @@ Rules:
 
 export function extractRecipientQuery(text: string): string {
   const clean = text.trim();
-  // 1. @username match (e.g. @ogumekpo or @amaka)
+  // 1. @username match (e.g. @ogumekpo or @amaka or @frank)
   const handleMatch = clean.match(/@([a-zA-Z0-9_.]+)/);
   if (handleMatch) return handleMatch[1];
 
@@ -53,32 +54,119 @@ export function extractRecipientQuery(text: string): string {
   const accMatch = clean.match(/\b(\d{10})\b/);
   if (accMatch) return accMatch[1];
 
-  // 3. Match "friend <name>" or "user <name>"
-  const friendMatch = clean.match(/(?:friend|user|person|account\s+for)\s+([a-zA-Z\s]+?)(?:\s+some|\s+money|\s+exists|\s+exist|\?|\.|$)/i);
-  if (friendMatch && friendMatch[1] && friendMatch[1].trim().length >= 3) {
-    return friendMatch[1].trim();
-  }
-
-  // 4. Match "send ... to <name>"
-  const sendToMatch = clean.match(/(?:send(?:ing)?(?:\s+\w+)?\s+(?:money|funds)?\s+to\s+)(?:my\s+friend\s+)?([a-zA-Z\s]+?)(?:\s+some|\s+money|\s+\d+|\?|\.|$)/i);
-  if (sendToMatch && sendToMatch[1] && sendToMatch[1].trim().length >= 3) {
-    return sendToMatch[1].trim();
-  }
-
-  // 5. Match "check ... <name> ... exist"
-  const checkMatch = clean.match(/(?:check|find|lookup|look up|verify)\s+(?:if\s+)?(?:account\s+for\s+|user\s+|account\s+)?(?:my\s+friend\s+)?([a-zA-Z\s]+?)(?:\s+exists|\s+exist|\?|\.|$)/i);
-  if (checkMatch && checkMatch[1] && checkMatch[1].trim().length >= 3) {
-    return checkMatch[1].trim();
-  }
-
-  // 6. Keywords
+  // 3. Known names / handles
   if (/ogumekpo/i.test(clean)) return 'ogumekpo';
+  if (/frank/i.test(clean)) return 'frank';
   if (/amaka/i.test(clean)) return 'amaka';
   if (/folake/i.test(clean)) return 'folake';
   if (/kwame/i.test(clean)) return 'kwame';
   if (/tobi/i.test(clean)) return 'tobi';
 
+  // 4. Match "friend <name>" or "user <name>"
+  const friendMatch = clean.match(/(?:friend|user|person|account\s+for)\s+([a-zA-Z\s]+?)(?:\s+some|\s+money|\s+exists|\s+exist|\?|\.|$)/i);
+  if (friendMatch && friendMatch[1] && friendMatch[1].trim().length >= 3) {
+    return friendMatch[1].trim();
+  }
+
+  // 5. Match "send ... to <name>" or "pay ... to <name>"
+  const sendToMatch = clean.match(/(?:send(?:ing)?|pay|transfer(?:ring)?)(?:\s+\w+)?\s+(?:money|funds|usdc|usdt|ngn|usd|\$|₦)?\s*(?:[0-9.,km]+\s*(?:usdc|usdt|ngn|usd|dollars?|naira)?)?\s*to\s+(?:my\s+friend\s+)?([a-zA-Z0-9_.]+)/i);
+  if (sendToMatch && sendToMatch[1] && sendToMatch[1].trim().length >= 3) {
+    return sendToMatch[1].trim();
+  }
+
+  // 6. Match "check ... <name> ... exist"
+  const checkMatch = clean.match(/(?:check|find|lookup|look up|verify)\s+(?:if\s+)?(?:account\s+for\s+|user\s+|account\s+)?(?:my\s+friend\s+)?([a-zA-Z\s]+?)(?:\s+exists|\s+exist|\?|\.|$)/i);
+  if (checkMatch && checkMatch[1] && checkMatch[1].trim().length >= 3) {
+    return checkMatch[1].trim();
+  }
+
   return clean;
+}
+
+export function parseAmountAndCurrency(
+  text: string,
+  defaultCurrency: CurrencyCode = 'NGN'
+): { amount: string; currency: CurrencyCode; hasAmount: boolean } {
+  const lower = text.toLowerCase();
+  let detectedCurrency: CurrencyCode = defaultCurrency;
+
+  if (/\busdc\b/.test(lower)) {
+    detectedCurrency = 'USDC';
+  } else if (/\busdt\b/.test(lower)) {
+    detectedCurrency = 'USDT';
+  } else if (/\b(btc|bitcoin)\b/.test(lower)) {
+    detectedCurrency = 'BTC';
+  } else if (/\b(eth|ethereum)\b/.test(lower)) {
+    detectedCurrency = 'ETH';
+  } else if (/\b(usd|dollars?)\b/.test(lower) || (lower.includes('$') && !lower.includes('usdc') && !lower.includes('usdt'))) {
+    detectedCurrency = 'USD';
+  } else if (/\b(ngn|naira|kobo)\b/.test(lower) || lower.includes('₦')) {
+    detectedCurrency = 'NGN';
+  } else if (/\b(eur|euros?)\b/.test(lower) || lower.includes('€')) {
+    detectedCurrency = 'EUR';
+  } else if (/\b(gbp|pounds?)\b/.test(lower) || lower.includes('£')) {
+    detectedCurrency = 'GBP';
+  } else if (/\b(ghs|cedis?)\b/.test(lower)) {
+    detectedCurrency = 'GHS';
+  } else if (/\b(kes|shillings?)\b/.test(lower)) {
+    detectedCurrency = 'KES';
+  } else if (/\b(zar|rands?)\b/.test(lower)) {
+    detectedCurrency = 'ZAR';
+  }
+
+  let amountStr = '';
+  let hasAmount = false;
+
+  // Pattern A: currency symbol/code directly adjacent to amount (e.g. ₦5,000, $50, 50 usdc, 25 usdt)
+  const prefixMatch = lower.match(/(?:[$€£₦]|ngn|usd|usdc|usdt|eur|gbp|ghs|kes|zar)\s*([0-9][0-9,]*(?:\.[0-9]+)?)\s*(k|m)?/i);
+  const suffixMatch = lower.match(/([0-9][0-9,]*(?:\.[0-9]+)?)\s*(k|m)?\s*(?:[$€£₦]|ngn|usd|usdc|usdt|eur|gbp|ghs|kes|zar|naira|dollars?|euros?|cedis?|shillings?|kobo)/i);
+
+  const matched = prefixMatch || suffixMatch;
+  if (matched && matched[1]) {
+    const rawVal = matched[1].replace(/,/g, '');
+    const mult = (matched[2] || '').toLowerCase();
+    if (rawVal.length < 10) {
+      let valNum = parseFloat(rawVal);
+      if (mult === 'k') valNum *= 1000;
+      if (mult === 'm') valNum *= 1000000;
+      amountStr = valNum.toString();
+      hasAmount = valNum > 0;
+    }
+  }
+
+  // Pattern B: generic numbers following action verbs (e.g. send 50 to @frank, pay 5000 to amaka)
+  if (!hasAmount) {
+    const verbMatch = lower.match(/(?:send|transfer|pay|voucher|ticket|mandate|allowance|give|order|buy|draft)\s+(?:money\s+|some\s+money\s+)?([0-9][0-9,]*(?:\.[0-9]+)?)\s*(k|m)?/i);
+    if (verbMatch && verbMatch[1]) {
+      const rawVal = verbMatch[1].replace(/,/g, '');
+      const mult = (verbMatch[2] || '').toLowerCase();
+      if (rawVal.length < 10) {
+        let valNum = parseFloat(rawVal);
+        if (mult === 'k') valNum *= 1000;
+        if (mult === 'm') valNum *= 1000000;
+        amountStr = valNum.toString();
+        hasAmount = valNum > 0;
+      }
+    }
+  }
+
+  // Pattern C: fallback to any standalone number (excluding 10-digit account numbers)
+  if (!hasAmount) {
+    const anyNumMatch = lower.match(/\b([0-9][0-9,]*(?:\.[0-9]+)?)\s*(k|m)?\b/);
+    if (anyNumMatch && anyNumMatch[1] && anyNumMatch[1].replace(/,/g, '').length < 10) {
+      const rawVal = anyNumMatch[1].replace(/,/g, '');
+      const mult = (anyNumMatch[2] || '').toLowerCase();
+      let valNum = parseFloat(rawVal);
+      if (mult === 'k') valNum *= 1000;
+      if (mult === 'm') valNum *= 1000000;
+      if (valNum > 0) {
+        amountStr = valNum.toString();
+        hasAmount = true;
+      }
+    }
+  }
+
+  return { amount: amountStr, currency: detectedCurrency, hasAmount };
 }
 
 export class AgentService {
@@ -254,16 +342,31 @@ export class AgentService {
       };
     }
 
+    // Recipient check detector
+    const isRecipientCheck =
+      lower.includes('ogumekpo') ||
+      lower.includes('frank') ||
+      ((lower.includes('check') || lower.includes('find') || lower.includes('lookup') || lower.includes('look up') || lower.includes('verify') || lower.includes('who is')) &&
+        (lower.includes('account') || lower.includes('exist') || lower.includes('people') || lower.includes('friend') || lower.includes('person') || lower.includes('user') || lower.includes('@'))) ||
+      ((lower.includes('send') || lower.includes('transfer') || lower.includes('pay')) &&
+        (lower.includes('friend') || lower.includes('ogumekpo') || lower.includes('frank') || lower.includes('@') || /(?:send|transfer|pay)\s+(?:money\s+)?to\s+[a-z0-9_.]+/i.test(lower)) &&
+        !lower.includes('abroad') && !lower.includes('supplier') && !lower.includes('ghana') && !lower.includes('china') && !lower.includes('uk') && !lower.includes('london'));
+
     // Scenario 2: Inflation protection / Dollar savings / Currency Conversion
-    if (
-      lower.includes('protect') ||
-      lower.includes('savings') ||
-      lower.includes('convert') ||
-      lower.includes('swap') ||
-      lower.includes('dollar') ||
-      lower.includes('usdc') ||
-      lower.includes('hedge')
-    ) {
+    const isDollarSavings =
+      (lower.includes('protect') ||
+        lower.includes('savings') ||
+        lower.includes('convert') ||
+        lower.includes('swap') ||
+        lower.includes('hedge') ||
+        ((lower.includes('dollar') || lower.includes('usdc')) &&
+          !lower.includes('send') &&
+          !lower.includes('transfer') &&
+          !lower.includes('pay') &&
+          !lower.includes('to '))) &&
+      !isRecipientCheck;
+
+    if (isDollarSavings) {
       let detectedCurrency: CurrencyCode = 'NGN';
       let parsedAmount = '200000';
 
@@ -327,13 +430,117 @@ export class AgentService {
       };
     }
 
+    // Scenario: Account Balance & Unified Net Worth Inquiry
+    if (
+      lower.includes('balance') ||
+      lower.includes('how much money') ||
+      lower.includes('how much do i have') ||
+      lower.includes('my funds') ||
+      lower.includes('net worth') ||
+      lower.includes('unified balance') ||
+      (lower.includes('check') && (lower.includes('account') || lower.includes('wallet')) && !lower.includes('ogumekpo') && !lower.includes('frank') && !lower.includes('amaka') && !lower.includes('exist'))
+    ) {
+      toolCallsExecuted.push('get_balances');
+      const balances = await agentToolExecutor.executeTool('get_balances', { userId });
+      const activeList = (balances.activeHoldings || [])
+        .map((h: any) => `• **${h.currency}**: ${h.formatted} (≈ ${h.usdValuationFormatted})`)
+        .join('\n');
+
+      return {
+        message: `💼 **Your Unified Account Balances & Purchasing Power**\n\n` +
+          `• **Total Unified Net Worth**: **${balances.totalUnifiedNetWorthUsd}** (≈ **${balances.totalUnifiedNetWorthNgn}**)\n\n` +
+          `**Active Currency Holdings:**\n` +
+          `${activeList || '• None (Account is ready to be funded)'}\n\n` +
+          `💡 **Unified Value Account Invariant:**\n` +
+          `In trAInsact, all your assets (fiat, stablecoins, and crypto) form a **single unified pool of value**. You do NOT need to manually swap currencies or worry about gas fees. When you make a transfer, buy an asset, or disburse payroll, our smart router automatically sources and converts liquidity behind the scenes at 0% fees.`,
+        suggestedQuestions: [
+          'Send ₦5,000 to Ogumekpo',
+          'Send 50 USDC to frank',
+          'Draft payroll for my team',
+          'Protect ₦200,000 from inflation with USDC'
+        ],
+        toolCallsExecuted
+      };
+    }
+
+    // Scenario: Delegated Spending Tickets / Allowance Vouchers
+    if (
+      lower.includes('ticket') ||
+      lower.includes('voucher') ||
+      (lower.includes('allowance') && !lower.includes('mandate') && !lower.includes('standing order'))
+    ) {
+      toolCallsExecuted.push('draft_ticket_plan');
+      const grantee = extractRecipientQuery(rawUserMessage) || 'amaka';
+      const parsed = parseAmountAndCurrency(rawUserMessage, user.country === 'NG' ? 'NGN' : 'USD');
+      const amtStr = parsed.amount || '5000';
+      const minor = toMinorUnits(amtStr, parsed.currency);
+
+      const ticketPlan = await agentToolExecutor.executeTool('draft_ticket_plan', {
+        userId,
+        granteeIdentifier: grantee,
+        currency: parsed.currency,
+        amountMinor: minor.toString(),
+        purpose: 'Allowance Voucher'
+      });
+
+      return {
+        message: `🎟️ **Delegated Spending Ticket Drafted**\n\n` +
+          `I've prepared an immutable Action Plan for an allowance spending ticket:\n\n` +
+          `• **Grantee**: \`${ticketPlan.granteeIdentifier || grantee}\`\n` +
+          `• **Allowance Amount**: ${ticketPlan.ticketDetails?.spendLimitFormatted || formatCurrency(minor, parsed.currency)}\n` +
+          `• **Escrow Protection**: Funds are safely locked in pooled escrow and only debited when the grantee makes a purchase.\n` +
+          `• **Revocability**: You can revoke any unspent balance at any time.\n\n` +
+          `Review the Action Plan card below and authorize with your PIN & device passkey to issue the ticket.`,
+        actionPlan: ticketPlan,
+        toolCallsExecuted
+      };
+    }
+
+    // Scenario: Recurring Mandates & Standing Orders
+    if (
+      lower.includes('mandate') ||
+      lower.includes('standing order') ||
+      lower.includes('recurring') ||
+      lower.includes('auto debit') ||
+      lower.includes('auto-debit')
+    ) {
+      toolCallsExecuted.push('draft_mandate_plan');
+      const beneficiary = extractRecipientQuery(rawUserMessage) || 'kwame';
+      const parsed = parseAmountAndCurrency(rawUserMessage, user.country === 'NG' ? 'NGN' : 'USD');
+      const amtStr = parsed.amount || '25000';
+      const minor = toMinorUnits(amtStr, parsed.currency);
+      const frequency = lower.includes('daily') ? 'DAILY' : (lower.includes('week') ? 'WEEKLY' : 'MONTHLY');
+
+      const mandatePlan = await agentToolExecutor.executeTool('draft_mandate_plan', {
+        userId,
+        beneficiaryIdentifier: beneficiary,
+        currency: parsed.currency,
+        amountMinor: minor.toString(),
+        purpose: 'Recurring Transfer / Rent',
+        frequency
+      });
+
+      return {
+        message: `🔄 **Recurring Standing Order Drafted**\n\n` +
+          `I've prepared an immutable Action Plan to set up your recurring schedule:\n\n` +
+          `• **Beneficiary**: \`${mandatePlan.beneficiaryIdentifier || beneficiary}\`\n` +
+          `• **Recurring Amount**: ${mandatePlan.mandateDetails?.amountFormatted || formatCurrency(minor, parsed.currency)}\n` +
+          `• **Frequency**: ${frequency}\n` +
+          `• **Unified Auto-Sourcing**: Automatically draws from your unified balance on each cycle with $0 gas fees.\n\n` +
+          `Review the Action Plan card below and confirm with your PIN & device passkey to activate the mandate.`,
+        actionPlan: mandatePlan,
+        toolCallsExecuted
+      };
+    }
+
     // Scenario: Conversational Payroll Validation & Drafting
     if (
       lower.includes('payroll') ||
       lower.includes('salary') ||
       lower.includes('salaries') ||
       lower.includes('pay my staff') ||
-      lower.includes('salary batch')
+      lower.includes('salary batch') ||
+      lower.includes('pay my team')
     ) {
       toolCallsExecuted.push('draft_payroll_plan');
 
@@ -363,7 +570,9 @@ export class AgentService {
           `**Batch Summary & Funding Check:**\n` +
           `• **Total Disbursal**: ${val?.totalRequiredFormatted || '₦125,000.00'}\n` +
           `• **Your NGN Balance**: ${val?.employerBalanceFormatted || '₦500,000.00'}\n` +
-          `• **Funding Status**: ${val?.funded ? 'Fully Funded ✅' : '⚠️ Insufficient balance'}\n\n` +
+          `• **Unified Available**: ${val?.totalUnifiedAvailableFormatted || val?.employerBalanceFormatted || '₦500,000.00'}\n` +
+          `• **Funding Status**: ${val?.funded ? 'Fully Funded ✅' + (val?.isDirectFunded ? '' : ' (via Unified Liquidity Pool)') : '⚠️ Insufficient balance'}\n\n` +
+          `💡 **Unified Liquidity Route**: ${val?.isDirectFunded ? 'Direct account balance settlement.' : 'Unified auto-sourcing: Automatically drawing across your unified portfolio (e.g. USDC/USDT/USD) with 0% markup and zero gas fees.'}\n\n` +
           `I have created an immutable **Action Plan** staged with batch ID \`${(payrollPlan.actionPlan as any)?.batchId || 'pending'}\`. Review the details below and confirm with your PIN & device passkey to execute atomic disbursal.`,
         actionPlan: payrollPlan,
         toolCallsExecuted
@@ -371,14 +580,6 @@ export class AgentService {
     }
 
     // Scenario: Recipient Lookup & Account Verification / Send to Person
-    const isRecipientCheck =
-      lower.includes('ogumekpo') ||
-      ((lower.includes('check') || lower.includes('find') || lower.includes('lookup') || lower.includes('look up') || lower.includes('verify') || lower.includes('who is')) &&
-        (lower.includes('account') || lower.includes('exist') || lower.includes('people') || lower.includes('friend') || lower.includes('person') || lower.includes('user') || lower.includes('@'))) ||
-      ((lower.includes('send') || lower.includes('transfer')) &&
-        (lower.includes('friend') || lower.includes('ogumekpo') || lower.includes('@') || /send\s+(?:money\s+)?to\s+[a-z]+/i.test(lower)) &&
-        !lower.includes('abroad') && !lower.includes('supplier') && !lower.includes('ghana') && !lower.includes('china') && !lower.includes('uk') && !lower.includes('london'));
-
     if (isRecipientCheck) {
       toolCallsExecuted.push('lookup_recipient');
       const targetQuery = extractRecipientQuery(rawUserMessage);
@@ -388,31 +589,48 @@ export class AgentService {
         const best = lookupResult.matches[0];
         const statusBadge = best.verified ? 'Verified (Tier 1)' : 'Unverified';
 
-        // Check if an explicit amount was provided to send (e.g. 5000 NGN)
-        const amountMatch = lower.match(/(?:[$€£₦]|ngn|usd)?\s*([0-9][0-9,]*)\s*(?:[$€£₦]|ngn|usd|naira|kobo)?/);
-        const hasExplicitAmount = Boolean(amountMatch && amountMatch[1] && parseInt(amountMatch[1].replace(/,/g, ''), 10) > 0 && !amountMatch[1].includes('302000'));
+        // Check if an explicit amount was provided to send
+        const parsed = parseAmountAndCurrency(rawUserMessage, user.country === 'NG' ? 'NGN' : 'USD');
+        const hasExplicitAmount = parsed.hasAmount && !parsed.amount.includes('302000');
 
         let generatedActionPlan: any = null;
         if (hasExplicitAmount) {
           toolCallsExecuted.push('create_action_plan', 'draft_transfer_plan');
-          const sendAmtStr = amountMatch![1].replace(/,/g, '');
-          const fromMinor = toMinorUnits(sendAmtStr, 'NGN');
+          const sendAmtStr = parsed.amount;
+          const sendCurr = parsed.currency;
+          const fromMinor = toMinorUnits(sendAmtStr, sendCurr);
 
           generatedActionPlan = await agentToolExecutor.executeTool('draft_transfer_plan', {
             senderUserId: userId,
             recipientIdentifier: best.username || best.accountNumber || targetQuery,
             amountMinor: fromMinor.toString(),
-            currency: 'NGN'
+            currency: sendCurr
           });
+
+          const funding = generatedActionPlan?.funding;
+          const fundingSourceDesc = funding?.directFunded
+            ? `Direct ${sendCurr} wallet (${funding.balanceFormatted} available)`
+            : `Unified Auto-Routing! Sourced from your available holdings (0% markup, zero gas)`;
+
+          const formattedSendAmount = sendCurr === 'NGN'
+            ? `₦${Number(sendAmtStr).toLocaleString()}`
+            : formatCurrency(fromMinor, sendCurr);
 
           return {
             message: `🔍 **Recipient Account Verified & Transfer Drafted**\n\n` +
               `• **Full Name**: **${best.fullName}**\n` +
               `• **Handle**: \`${best.username}\`\n` +
               `• **Account Number**: \`${best.accountNumber}\`\n` +
+              (best.walletAddress ? `• **Attached EVM Wallet**: \`${best.walletAddress.slice(0, 6)}...${best.walletAddress.slice(-4)}\`\n` : '') +
+              (best.solanaAddress ? `• **Attached Solana Wallet**: \`${best.solanaAddress.slice(0, 4)}...${best.solanaAddress.slice(-4)}\`\n` : '') +
               `• **Country**: ${best.country}\n` +
               `• **KYC Status**: ${statusBadge}\n\n` +
-              `I've verified the account and drafted an Action Plan to transfer **₦${Number(sendAmtStr).toLocaleString()}** to ${best.fullName}. Please review the details below and approve with your PIN & device passkey.`,
+              `💡 **Transaction & Sourcing Details:**\n` +
+              `• **Amount**: **${formattedSendAmount}**\n` +
+              `• **Funding Source**: ${fundingSourceDesc}\n` +
+              `• **Network Fee**: $0.00 (Zero gas fees on trAInsact)\n` +
+              `• **Settlement**: Instant (~1 second)\n\n` +
+              `I've verified the account and drafted an Action Plan to transfer **${formattedSendAmount}** to ${best.fullName}. Please review the details below and approve with your PIN & device passkey.`,
             actionPlan: generatedActionPlan,
             toolCallsExecuted
           };
@@ -424,12 +642,13 @@ export class AgentService {
             `• **Full Name**: **${best.fullName}**\n` +
             `• **Handle**: \`${best.username}\`\n` +
             `• **Account Number**: \`${best.accountNumber}\`\n` +
+            (best.walletAddress ? `• **Attached Multi-Chain Wallet**: \`${best.walletAddress.slice(0, 6)}...${best.walletAddress.slice(-4)}\`\n` : '') +
             `• **Country**: ${best.country}\n` +
             `• **KYC Status**: ${statusBadge}\n\n` +
-            `Yes, you can send them money! How much would you like to send? (e.g. *"Send ₦5,000 to @${best.username.replace(/^@/, '')}"*)`,
+            `Yes, you can send them money! How much would you like to send? (e.g. *"Send ₦5,000 to @${best.username.replace(/^@/, '')}"* or *"Send 50 USDC to @${best.username.replace(/^@/, '')}"*)`,
           suggestedQuestions: [
             `Send ₦5,000 to ${best.username}`,
-            `Send ₦20,000 to ${best.username}`,
+            `Send 50 USDC to ${best.username}`,
             'Check my balances'
           ],
           toolCallsExecuted
@@ -670,8 +889,17 @@ export class AgentService {
     const balances = await agentToolExecutor.executeTool('get_balances', { userId });
 
     return {
-      message: `I am your trAInsact money guide. I can help you understand options, assess risks, and find the most cost-effective route to buy crypto, protect your savings, or send payments globally.\n\n` +
-        `What would you like to explore today?`,
+      message: `I am your trAInsact unified financial assistant. I understand all your balances as a single unified purchasing power, and can draft Action Plans for any request:\n\n` +
+        `• **Your Unified Purchasing Power**: **${balances.totalUnifiedNetWorthUsd || '$0.00'}** (≈ **${balances.totalUnifiedNetWorthNgn || '₦0.00'}**)\n\n` +
+        `You can ask me to draft:\n` +
+        `• **P2P Transfers**: *"Send 50 USDC to frank"* or *"Send ₦5,000 to Ogumekpo"*\n` +
+        `• **Business Payroll**: *"Draft payroll for my team"*\n` +
+        `• **Dollar Savings & Swaps**: *"Protect ₦200,000 in digital dollars (USDC)"*\n` +
+        `• **Virtual & Burner Cards**: *"Issue a virtual card with ₦50,000 limit"* or *"Create a burner card"*\n` +
+        `• **Allowance Vouchers**: *"Create a ₦10,000 spending ticket for Amaka"*\n` +
+        `• **Standing Orders**: *"Set up monthly rent of ₦25,000 to Kwame"*\n` +
+        `• **Equities & Crypto**: *"Buy $50 of Apple"* or *"Invest in Bitcoin"*\n\n` +
+        `What would you like me to draft for you?`,
       suggestedQuestions: [
         'I want to invest in crypto but I am new. Where do I start?',
         'Protect ₦200,000 from inflation with dollar savings',

@@ -2890,20 +2890,24 @@
 
     function buildActionPlanCardHtml(plan) {
       pendingPlanToConfirm = plan;
-      const fromDisplay = plan.fromAmountFormatted || `${escapeHtml(plan.fromCurrency)} ${Number(plan.fromAmount || 0).toLocaleString()}`;
-      const toDisplay = plan.toAmountEstimatedFormatted || `${escapeHtml(plan.toAmountEstimated || '0')} ${escapeHtml(plan.toCurrency)}`;
-      const feeDisplay = plan.feeFormatted || `${escapeHtml(plan.feeCurrency || plan.fromCurrency)} ${escapeHtml(plan.fee ?? '0')}`;
-      const arrivalLabel = plan.effectiveRate && (plan.effectiveRate.includes('P2P') || plan.effectiveRate.includes('Unified'))
+      const effectivePlan = plan.actionPlan || plan;
+      const targetPlanId = plan.planId || plan.id || plan.actionPlan?.id || plan.actionPlan?.planId || '';
+      const displayTitle = plan.title || effectivePlan.title || 'Action Plan Preview';
+      const fromDisplay = plan.fromAmountFormatted || effectivePlan.fromAmountFormatted || `${escapeHtml(plan.fromCurrency || effectivePlan.fromCurrency || 'NGN')} ${Number(plan.fromAmount || effectivePlan.fromAmount || 0).toLocaleString()}`;
+      const toDisplay = plan.toAmountEstimatedFormatted || effectivePlan.toAmountEstimatedFormatted || `${escapeHtml(plan.toAmountEstimated || effectivePlan.toAmountEstimated || '0')} ${escapeHtml(plan.toCurrency || effectivePlan.toCurrency || 'NGN')}`;
+      const feeDisplay = plan.feeFormatted || effectivePlan.feeFormatted || `${escapeHtml(plan.feeCurrency || effectivePlan.feeCurrency || plan.fromCurrency || 'NGN')} ${escapeHtml(plan.fee ?? '0')}`;
+      const arrivalLabel = (plan.effectiveRate || effectivePlan.effectiveRateDisplay) && (String(plan.effectiveRate || '').includes('P2P') || String(plan.effectiveRate || '').includes('Unified') || String(effectivePlan.effectiveRateDisplay || '').includes('1.00'))
         ? 'Instant (Ledger)'
         : '~25s (Simulated)';
-      const walletStep = Array.isArray(plan.steps) && plan.steps.find(s => s.type === 'RESOLVE_RECIPIENT_WALLET');
+      const planSteps = Array.isArray(plan.steps) ? plan.steps : (Array.isArray(effectivePlan.steps) ? effectivePlan.steps : []);
+      const walletStep = planSteps.find(s => s.type === 'RESOLVE_RECIPIENT_WALLET');
 
       return `
         <div class="theme-card rounded-2xl p-4 border-2 border-[#FF6B00] shadow-md space-y-3">
           <div class="flex justify-between items-center border-b border-current/10 pb-2">
             <div>
               <span class="text-[9px] font-mono uppercase tracking-widest theme-text-accent font-bold block">PAYMENT PREVIEW</span>
-              <h4 class="font-serif font-bold theme-text-main text-sm">${escapeHtml(plan.title)}</h4>
+              <h4 class="font-serif font-bold theme-text-main text-sm">${escapeHtml(displayTitle)}</h4>
             </div>
             <span class="text-[9px] font-mono vault-orange-pill px-2 py-0.5 rounded-full font-bold">60s Lock</span>
           </div>
@@ -2978,7 +2982,7 @@
             <span>Double-check account details. Execution requires your PIN &amp; P-256 browser passkey signature.</span>
           </div>
 
-          <button onclick="openPinModal('${escapeHtml(plan.planId)}')" class="btn-glass-primary w-full py-2.5 text-xs font-mono uppercase tracking-wider">
+          <button onclick="openPinModal('${escapeHtml(targetPlanId)}')" class="btn-glass-primary w-full py-2.5 text-xs font-mono uppercase tracking-wider">
             Approve with Passkey &amp; PIN
           </button>
         </div>
