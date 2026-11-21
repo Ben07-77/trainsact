@@ -1,4 +1,5 @@
 import { createServer, IncomingMessage, ServerResponse } from 'node:http';
+import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { authService } from './modules/auth/auth.service.ts';
@@ -26,6 +27,18 @@ import {
   isLabsEnabled,
   isByokAiEnabled
 } from './config/features.ts';
+import {
+  isProduction,
+  isAuthEnforced,
+  getCorsAllowedOrigins,
+  areMockDepositsEnabled,
+  shouldSeedDemoData,
+  shouldTrustProxy,
+  getAdminApiKey,
+  assertProductionReadiness
+} from './config/runtime.ts';
+import { issueSessionToken, verifySessionToken, revokeSessionToken, extractBearerToken } from './security/session.ts';
+import { RateLimiter } from './security/rate-limit.ts';
 import { getDatabaseEngineInfo, initDatabase } from './db/kysely.ts';
 import { formatCurrency } from '../../../packages/shared/src/currency.ts';
 import { safeJsonStringify } from '../../../packages/shared/src/crypto.ts';
@@ -33,59 +46,168 @@ import type { CurrencyCode } from '../../packages/shared/src/types/index.ts';
 
 loadLocalEnv();
 
-// Helper to parse JSON body
-function parseJsonBody<T>(req: IncomingMessage): Promise<T> {
+const MAX_BODY_BYTES = 1_000_000; // 1 MB
+
+class HttpError extends Error {
+  statusCode: number;
+  constructor(statusCode: number, message: string) {
+    super(message);
+    this.statusCode = statusCode;
+  }
+}
+
+/** Authenticated user id bound to each in-flight request (set by the auth gate). */
+const requestAuth = new WeakMap<IncomingMessage, { userId: string }>();
+
+const USER_BOUND_BODY_FIELDS = ['userId', 'senderUserId', 'employerUserId', 'grantorUserId', 'payerUserId'];
+
+function readBody(req: IncomingMessage): Promise<string> {
   return new Promise((resolve, reject) => {
     let data = '';
+    let size = 0;
+    let settled = false;
     req.on('data', chunk => {
+      if (settled) return;
+      size += chunk.length;
+      if (size > MAX_BODY_BYTES) {
+        settled = true;
+        reject(new HttpError(413, 'Payload too large'));
+        return;
+      }
       data += chunk;
     });
     req.on('end', () => {
-      try {
-        resolve(data ? JSON.parse(data) : ({} as T));
-      } catch (err) {
-        reject(new Error('Invalid JSON payload'));
-      }
+      if (!settled) resolve(data);
     });
-    req.on('error', reject);
+    req.on('error', (err) => {
+      if (!settled) reject(err);
+    });
   });
+}
+
+// Helper to parse JSON body. When the request is authenticated, any user id in the body
+// must match the session user (otherwise 403) and is force-bound to the session user.
+async function parseJsonBody<T>(req: IncomingMessage): Promise<T> {
+  const raw = await readBody(req);
+  let parsed: any;
+  try {
+    parsed = raw ? JSON.parse(raw) : {};
+  } catch {
+    throw new Error('Invalid JSON payload');
+  }
+
+  const auth = requestAuth.get(req);
+  if (auth && parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+    for (const field of USER_BOUND_BODY_FIELDS) {
+      if (parsed[field] !== undefined && parsed[field] !== auth.userId) {
+        throw new HttpError(403, 'Forbidden: you may only act on your own account');
+      }
+    }
+    parsed.userId = auth.userId;
+  }
+  return parsed as T;
 }
 
 function parseRawBody(req: IncomingMessage): Promise<string> {
-  return new Promise((resolve, reject) => {
-    let data = '';
-    req.on('data', chunk => {
-      data += chunk;
-    });
-    req.on('end', () => resolve(data));
-    req.on('error', reject);
-  });
+  return readBody(req);
 }
 
-// Helper to send JSON response with CORS headers
+// Helper to send JSON response (CORS + security headers are applied once per request)
 function sendJson(res: ServerResponse, statusCode: number, data: unknown): void {
   const json = JSON.stringify(data, (key, value) => {
     return typeof value === 'bigint' ? value.toString() : value;
   });
 
-  res.writeHead(statusCode, {
-    'Content-Type': 'application/json',
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, Idempotency-Key'
-  });
+  res.writeHead(statusCode, { 'Content-Type': 'application/json' });
   res.end(json);
 }
 
-export function createApiServer() {
+const PUBLIC_API_ROUTES = new Set<string>([
+  'GET /api/health',
+  'GET /api/config/features',
+  'POST /api/auth/register',
+  'POST /api/auth/login'
+]);
+
+// Operational endpoints: require the x-admin-key header (never a normal user session)
+const ADMIN_API_ROUTES = new Set<string>([
+  'GET /api/audit-logs',
+  'GET /api/dead-letters',
+  'POST /api/reconciliation/run',
+  'POST /api/webhooks/retries/run',
+  'POST /api/sagas/timeouts/sweep',
+  'POST /api/mandates/execute-due',
+  'POST /api/cards/authorize'
+]);
+
+function clientIp(req: IncomingMessage): string {
+  if (shouldTrustProxy()) {
+    const xff = req.headers['x-forwarded-for'];
+    const first = (Array.isArray(xff) ? xff[0] : xff)?.split(',')[0]?.trim();
+    if (first) return first;
+  }
+  return req.socket.remoteAddress || 'unknown';
+}
+
+function applyCorsAndSecurityHeaders(req: IncomingMessage, res: ServerResponse): boolean {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  if (isProduction()) {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+  if ((req.url || '').startsWith('/api')) {
+    res.setHeader('Cache-Control', 'no-store');
+  }
+
+  const origin = req.headers.origin;
+  if (origin) {
+    if (getCorsAllowedOrigins().includes(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Idempotency-Key, X-Admin-Key');
+    } else if (req.method === 'OPTIONS') {
+      return false; // preflight from a disallowed origin
+    }
+  }
+  return true;
+}
+
+export interface ApiServerOptions {
+  /** Override REQUIRE_AUTH resolution (tests). */
+  enforceAuth?: boolean;
+  /** Enable rate limiting (default: on unless NODE_ENV=test). */
+  rateLimit?: { perMinute: number; authPerMinute: number };
+}
+
+export function createApiServer(options: ApiServerOptions = {}) {
+  const enforceAuth = options.enforceAuth ?? isAuthEnforced();
+  const rateLimitCfg =
+    options.rateLimit ??
+    (process.env.NODE_ENV === 'test'
+      ? undefined
+      : {
+          perMinute: Number(process.env.RATE_LIMIT_PER_MINUTE) || 300,
+          authPerMinute: Number(process.env.RATE_LIMIT_AUTH_PER_MINUTE) || 10
+        });
+  const generalLimiter = rateLimitCfg ? new RateLimiter(rateLimitCfg.perMinute, 60_000) : null;
+  const authLimiter = rateLimitCfg ? new RateLimiter(rateLimitCfg.authPerMinute, 60_000) : null;
+
   return createServer(async (req, res) => {
+    const requestId = randomUUID();
+    res.setHeader('X-Request-Id', requestId);
+
+    if (!applyCorsAndSecurityHeaders(req, res)) {
+      res.writeHead(403);
+      res.end();
+      return;
+    }
+
     // Handle CORS preflight
     if (req.method === 'OPTIONS') {
-      res.writeHead(204, {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type, Authorization, Idempotency-Key'
-      });
+      res.writeHead(204);
       res.end();
       return;
     }
@@ -93,8 +215,61 @@ export function createApiServer() {
     const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
     const path = url.pathname;
     const method = req.method;
+    const routeKey = `${method} ${path}`;
 
     try {
+      if (path.startsWith('/api')) {
+        // Rate limiting (per client IP)
+        if (generalLimiter && authLimiter) {
+          const ip = clientIp(req);
+          const isAuthRoute = path === '/api/auth/login' || path === '/api/auth/register';
+          const verdict = isAuthRoute ? authLimiter.check(`auth:${ip}`) : generalLimiter.check(`gen:${ip}`);
+          if (!verdict.allowed) {
+            res.setHeader('Retry-After', String(verdict.retryAfterSeconds));
+            sendJson(res, 429, { error: 'Too many requests. Please slow down.', retryAfterSeconds: verdict.retryAfterSeconds });
+            return;
+          }
+        }
+
+        // Webhooks are authenticated by provider signature; MCP has its own OAuth bearer token.
+        const selfAuthenticated = path.startsWith('/api/webhooks/') && !ADMIN_API_ROUTES.has(routeKey) || path === '/api/mcp';
+
+        if (enforceAuth && !selfAuthenticated) {
+          if (ADMIN_API_ROUTES.has(routeKey)) {
+            const adminKey = getAdminApiKey();
+            const provided = req.headers['x-admin-key'];
+            const providedStr = Array.isArray(provided) ? provided[0] : provided;
+            const ok =
+              adminKey !== undefined &&
+              providedStr !== undefined &&
+              providedStr.length === adminKey.length &&
+              timingSafeEqual(Buffer.from(providedStr), Buffer.from(adminKey));
+            if (!ok) {
+              sendJson(res, 401, { error: 'Admin credentials required' });
+              return;
+            }
+          } else if (!PUBLIC_API_ROUTES.has(routeKey)) {
+            const claims = verifySessionToken(extractBearerToken(req.headers['authorization']));
+            if (!claims) {
+              sendJson(res, 401, { error: 'Authentication required' });
+              return;
+            }
+            requestAuth.set(req, { userId: claims.sub });
+
+            // Bind query-string user ids to the session user
+            for (const field of ['userId', 'employerUserId']) {
+              const claimed = url.searchParams.get(field);
+              if (claimed !== null && claimed !== claims.sub) {
+                sendJson(res, 403, { error: 'Forbidden: you may only access your own account' });
+                return;
+              }
+            }
+            url.searchParams.set('userId', claims.sub);
+            if (path.startsWith('/api/payroll')) url.searchParams.set('employerUserId', claims.sub);
+          }
+        }
+      }
+
       // 1. Health & Feature Flags
       if (path === '/api/health' && method === 'GET') {
         sendJson(res, 200, {
@@ -170,9 +345,10 @@ export function createApiServer() {
             username: user.username,
             accountNumber: user.accountNumber
           });
-          sendJson(res, 201, { success: true, user });
+          const session = issueSessionToken(user.id);
+          sendJson(res, 201, { success: true, user, token: session.token, expiresAt: session.expiresAt });
         } catch (err: any) {
-          const code = /already (exists|taken|in use)/i.test(err.message) ? 409 : 400;
+          const code = err instanceof HttpError ? err.statusCode : (/already (exists|taken|in use)/i.test(err.message) ? 409 : 400);
           sendJson(res, code, { error: err.message });
         }
         return;
@@ -198,7 +374,16 @@ export function createApiServer() {
           body.preferredAccountNumber
         );
         await complianceService.recordAudit('USER', user.id, 'USER_LOGGED_IN', 'USER', user.id, {});
-        sendJson(res, 200, { success: true, user: freshUser });
+        const session = issueSessionToken(user.id);
+        sendJson(res, 200, { success: true, user: freshUser, token: session.token, expiresAt: session.expiresAt });
+        return;
+      }
+
+      // 3a. Auth: Logout (revokes current bearer token)
+      if (path === '/api/auth/logout' && method === 'POST') {
+        const token = extractBearerToken(req.headers['authorization']);
+        revokeSessionToken(token);
+        sendJson(res, 200, { success: true });
         return;
       }
 
@@ -300,8 +485,12 @@ export function createApiServer() {
         return;
       }
 
-      // 7. Mock Deposit (to fund user balance for testing)
+      // 7. Mock Deposit (to fund user balance for testing — disabled in production)
       if (path === '/api/deposit/mock' && method === 'POST') {
+        if (!areMockDepositsEnabled()) {
+          sendJson(res, 403, { error: 'Mock deposits are disabled in production.' });
+          return;
+        }
         const body = await parseJsonBody<any>(req);
         const currency: CurrencyCode = body.currency || 'NGN';
         const amountMinor = BigInt(body.amountMinor);
@@ -549,8 +738,7 @@ export function createApiServer() {
         res.writeHead(200, {
           'Content-Type': 'text/event-stream',
           'Cache-Control': 'no-cache, no-transform',
-          'Connection': 'keep-alive',
-          'Access-Control-Allow-Origin': '*'
+          'Connection': 'keep-alive'
         });
 
         const sendSseEvent = (event: string, data: any) => {
@@ -1356,6 +1544,10 @@ export function createApiServer() {
       // Not found
       sendJson(res, 404, { error: `Endpoint ${method} ${path} not found` });
     } catch (err: unknown) {
+      if (err instanceof HttpError) {
+        sendJson(res, err.statusCode, { error: err.message });
+        return;
+      }
       const msg = err instanceof Error ? err.message : String(err);
       sendJson(res, 500, { error: msg });
     }
@@ -1482,10 +1674,13 @@ export async function seedDefaultDemoUsers(): Promise<void> {
 
 // Start standalone server when executed directly
 if (process.argv[1]?.endsWith('server.ts')) {
+  assertProductionReadiness();
   const PORT = Number(process.env.PORT) || 3001;
   initDatabase()
     .then(async () => {
-      await seedDefaultDemoUsers();
+      if (shouldSeedDemoData()) {
+        await seedDefaultDemoUsers();
+      }
       const server = createApiServer();
       server.listen(PORT, () => {
         const info = getDatabaseEngineInfo();

@@ -2341,7 +2341,26 @@
       : '/api';
 
     let currentUser = null;
+    let sessionToken = null;
     let pendingPlanToConfirm = null;
+
+    // Automatically attach the session Bearer token to all API calls
+    (function () {
+      const origFetch = window.fetch.bind(window);
+      window.fetch = function (input, init) {
+        const urlStr = typeof input === 'string' ? input : (input && input.url) || '';
+        if (sessionToken && urlStr.startsWith(API_URL)) {
+          const opts = Object.assign({}, init);
+          const headers = new Headers(opts.headers || {});
+          if (!headers.has('Authorization')) {
+            headers.set('Authorization', 'Bearer ' + sessionToken);
+          }
+          opts.headers = headers;
+          return origFetch(input, opts);
+        }
+        return origFetch(input, init);
+      };
+    })();
     let selectedCorridor = 'NGN';
     let baseRawNgnBalance = 500000;
     let cachedBalances = [];
@@ -2618,6 +2637,7 @@
         const regData = await regRes.json();
         if (regRes.ok) {
           currentUser = regData.user;
+          sessionToken = regData.token || null;
           if (profile.tier >= 2) {
             await fetch(`${API_URL}/user/kyc/verify`, {
               method: 'POST',
@@ -2653,6 +2673,7 @@
           });
           const loginData = await loginRes.json();
           currentUser = loginData.user;
+          sessionToken = loginData.token || null;
         }
 
         if (currentUser) {
