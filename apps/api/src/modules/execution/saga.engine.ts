@@ -822,7 +822,75 @@ export class SagaEngine {
           const assetType = symbol === 'BTC' || symbol === 'ETH' || symbol === 'SOL' ? 'CRYPTO' : 'US_STOCK';
           const quote = marketService.getQuote(symbol);
           const price = quote?.currentPriceMinor || 100_00n;
-          const qty = Number(ctx.plan.fromAmountMinor) / Number(price);
+          const rawQty = Number(ctx.plan.fromAmountMinor) / Number(price);
+          const flooredQty = Math.max(0.0001, Math.floor(rawQty * 10_000) / 10_000);
+
+          // Unified balance auto-sourcing for BUY orders: if direct USD is short, convert from NGN/USDC/USDT/etc.
+          if (side === 'BUY') {
+            const userAccount = await ledgerService.getUserAccount(ctx.plan.userId, ctx.plan.fromCurrency);
+            const currentBal = await ledgerService.getAccountBalance(userAccount.id);
+            if (currentBal.balanceMinor < ctx.plan.fromAmountMinor) {
+              const funding = await unifiedBalanceService.planFunding(
+                ctx.plan.userId,
+                ctx.plan.fromCurrency,
+                ctx.plan.fromAmountMinor
+              );
+              if (!funding.sufficient) {
+                throw new Error(
+                  `Insufficient unified balance across all assets (${funding.totalUnifiedFormatted} equivalent available)`
+                );
+              }
+              const conversionLegs = funding.legs.filter((l) => l.isConversion);
+              if (conversionLegs.length > 0) {
+                const rebalanceEntries: PostEntryInput[] = [];
+                const treasuryTo = await ledgerService.getSystemAccount('TREASURY', ctx.plan.fromCurrency);
+                let totalTopUpMinor = 0n;
+                for (const leg of conversionLegs) {
+                  const srcAcc = await ledgerService.getUserAccount(ctx.plan.userId, leg.sourceCurrency);
+                  const treasuryFrom = await ledgerService.getSystemAccount('TREASURY', leg.sourceCurrency);
+                  rebalanceEntries.push(
+                    {
+                      accountId: srcAcc.id,
+                      entryType: 'CREDIT',
+                      amountMinor: leg.sourceAmountMinor,
+                      currency: leg.sourceCurrency,
+                      description: `Unified auto-convert to ${ctx.plan.fromCurrency} for ${symbol}`
+                    },
+                    {
+                      accountId: treasuryFrom.id,
+                      entryType: 'DEBIT',
+                      amountMinor: leg.sourceAmountMinor,
+                      currency: leg.sourceCurrency,
+                      description: `Unified FX pool inward (${leg.sourceCurrency})`
+                    }
+                  );
+                  totalTopUpMinor += leg.targetCoveredMinor;
+                }
+                rebalanceEntries.push(
+                  {
+                    accountId: treasuryTo.id,
+                    entryType: 'CREDIT',
+                    amountMinor: totalTopUpMinor,
+                    currency: ctx.plan.fromCurrency,
+                    description: `Unified FX pool outward (${ctx.plan.fromCurrency})`
+                  },
+                  {
+                    accountId: userAccount.id,
+                    entryType: 'DEBIT',
+                    amountMinor: totalTopUpMinor,
+                    currency: ctx.plan.fromCurrency,
+                    description: `Unified balance auto-sourced in ${ctx.plan.fromCurrency}`
+                  }
+                );
+                await ledgerService.postTransaction({
+                  idempotencyKey: `${ctx.idempotencyKey}_trade_unified_rebalance`,
+                  reference: `UNI-TRD-${ctx.plan.id.slice(0, 8)}`,
+                  description: `Unified auto-conversion for ${ctx.plan.title}`,
+                  entries: rebalanceEntries
+                });
+              }
+            }
+          }
 
           const order = await marketService.placeOrder({
             userId: ctx.plan.userId,
@@ -830,7 +898,7 @@ export class SagaEngine {
             assetType,
             side,
             orderType: 'MARKET',
-            quantity: Math.max(0.01, parseFloat(qty.toFixed(4))),
+            quantity: flooredQty,
             currency: ctx.plan.fromCurrency
           });
           ctx.stepData.orderId = order.id;

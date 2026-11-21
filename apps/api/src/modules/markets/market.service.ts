@@ -232,7 +232,8 @@ export class MarketService {
     }
 
     const priceMinor = option ? option.premiumMinor : quote!.currentPriceMinor;
-    const totalAmountMinor = priceMinor * BigInt(Math.round(input.quantity * 100)) / 100n;
+    const scaledQty = BigInt(Math.max(1, Math.round(input.quantity * 10_000)));
+    const totalAmountMinor = (priceMinor * scaledQty) / 10_000n;
     const currency: CurrencyCode = input.currency || 'USD';
 
     const userCashAccount = await ledgerService.getUserAccount(input.userId, currency);
@@ -245,17 +246,39 @@ export class MarketService {
     const orderId = `ord_${Date.now()}_${randomUUID().slice(0, 6)}`;
     const brokerSettlement = await ledgerService.getSystemAccount('SETTLEMENT', currency);
 
+    const entries: any[] = input.side === 'BUY' ? [
+      { accountId: userCashAccount.id, entryType: 'CREDIT', amountMinor: totalAmountMinor, currency, description: `${input.symbol} purchase cash debit` },
+      { accountId: brokerSettlement.id, entryType: 'DEBIT', amountMinor: totalAmountMinor, currency, description: 'Brokerage market clearing' }
+    ] : [
+      { accountId: brokerSettlement.id, entryType: 'CREDIT', amountMinor: totalAmountMinor, currency, description: 'Asset sale proceeds' },
+      { accountId: userCashAccount.id, entryType: 'DEBIT', amountMinor: totalAmountMinor, currency, description: 'Asset sale proceeds credit' }
+    ];
+
+    // If buying/selling a ledger-tracked crypto asset (BTC / ETH), settle the crypto leg atomically too
+    const symUpper = input.symbol.toUpperCase();
+    if (symUpper === 'BTC' || symUpper === 'ETH') {
+      const cryptoCurr = symUpper as CurrencyCode;
+      const cryptoMinor = BigInt(Math.max(1, Math.round(input.quantity * 100_000_000)));
+      const userCryptoAcc = await ledgerService.getUserAccount(input.userId, cryptoCurr);
+      const cryptoSettlement = await ledgerService.getSystemAccount('SETTLEMENT', cryptoCurr);
+      if (input.side === 'BUY') {
+        entries.push(
+          { accountId: userCryptoAcc.id, entryType: 'DEBIT', amountMinor: cryptoMinor, currency: cryptoCurr, description: `Settle ${symUpper} purchase` },
+          { accountId: cryptoSettlement.id, entryType: 'CREDIT', amountMinor: cryptoMinor, currency: cryptoCurr, description: `${symUpper} inventory clearing` }
+        );
+      } else {
+        entries.push(
+          { accountId: userCryptoAcc.id, entryType: 'CREDIT', amountMinor: cryptoMinor, currency: cryptoCurr, description: `Debit ${symUpper} sale` },
+          { accountId: cryptoSettlement.id, entryType: 'DEBIT', amountMinor: cryptoMinor, currency: cryptoCurr, description: `${symUpper} inventory clearing` }
+        );
+      }
+    }
+
     await ledgerService.postTransaction({
       idempotencyKey: `trade_${orderId}`,
       reference: `MKT-${input.symbol}-${input.side}`,
       description: `${input.side} ${input.quantity} ${input.symbol} at ${priceMinor} ${currency}`,
-      entries: input.side === 'BUY' ? [
-        { accountId: userCashAccount.id, entryType: 'CREDIT', amountMinor: totalAmountMinor, currency, description: 'Stock purchase cash debit' },
-        { accountId: brokerSettlement.id, entryType: 'DEBIT', amountMinor: totalAmountMinor, currency, description: 'Brokerage market clearing' }
-      ] : [
-        { accountId: brokerSettlement.id, entryType: 'CREDIT', amountMinor: totalAmountMinor, currency, description: 'Stock sale proceeds' },
-        { accountId: userCashAccount.id, entryType: 'DEBIT', amountMinor: totalAmountMinor, currency, description: 'Stock sale proceeds credit' }
-      ]
+      entries
     });
 
     if (input.side === 'BUY') {

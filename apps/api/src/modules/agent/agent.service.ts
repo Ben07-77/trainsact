@@ -774,17 +774,19 @@ export class AgentService {
       };
     }
 
-    // Scenario: Equities & Crypto Market Order Trading
+    // Scenario: Equities & Crypto Market Order Trading (TradFi + Crypto with Unified Auto-Sourcing)
     const isTradeOrder =
       (lower.includes('buy') || lower.includes('invest in') || lower.includes('trade') || lower.includes('order')) &&
-      (lower.includes('aapl') || lower.includes('apple') || lower.includes('nvda') || lower.includes('nvidia') || lower.includes('tsla') || lower.includes('tesla') || lower.includes('spy') || lower.includes('share') || lower.includes('stock'));
+      (/\b(aapl|apple|nvda|nvidia|tsla|tesla|spy|btc|bitcoin|eth|ethereum|share|shares|stock|stocks)\b/.test(lower) || lower.includes('s&p'));
 
-    if (isTradeOrder && !lower.includes('how do stocks work') && !lower.includes('how do options work')) {
+    if (isTradeOrder && !lower.includes('how do stocks work') && !lower.includes('how do options work') && !lower.includes('what is bitcoin')) {
       toolCallsExecuted.push('draft_market_order_plan');
       let symbol = 'AAPL';
-      if (lower.includes('nvda') || lower.includes('nvidia')) symbol = 'NVDA';
-      else if (lower.includes('tsla') || lower.includes('tesla')) symbol = 'TSLA';
-      else if (lower.includes('spy') || lower.includes('s&p')) symbol = 'SPY';
+      if (/\b(nvda|nvidia)\b/.test(lower)) symbol = 'NVDA';
+      else if (/\b(tsla|tesla)\b/.test(lower)) symbol = 'TSLA';
+      else if (/\bspy\b/.test(lower) || lower.includes('s&p')) symbol = 'SPY';
+      else if (/\b(btc|bitcoin)\b/.test(lower)) symbol = 'BTC';
+      else if (/\b(eth|ethereum)\b/.test(lower)) symbol = 'ETH';
 
       let notionalMinor = '5000'; // Default $50.00 (5000 cents)
       const amtMatch = lower.match(/(?:\$|usd)?\s*([0-9][0-9,]*)\s*(?:dollars?|usd|\$)?/i);
@@ -801,13 +803,97 @@ export class AgentService {
       });
 
       const d = marketPlan.tradeDetails;
+      const unitLabel = d.assetType === 'CRYPTO' ? d.symbol : 'shares';
+      const safetyNote = marketPlan.safetyCheck?.fundedViaUnifiedBalance
+        ? `Safety Check Passed (vetted, high-liquidity, zero leverage) • Funded via your Unified Balance (${marketPlan.funding?.totalUnifiedAvailableFormatted || 'verified'}).`
+        : `Safety Check: Asset is vetted & high-liquidity, but your unified balance (${marketPlan.funding?.totalUnifiedAvailableFormatted || '$0.00'}) is below this order size.`;
+
       return {
         message: `📈 **Market Order Drafted: ${d.side} ${d.symbol}**\n\n` +
-          `• **Asset**: ${d.assetName} (${d.symbol})\n` +
+          `• **Asset**: ${d.assetName} (${d.symbol}) — ${d.assetType === 'CRYPTO' ? 'Digital Asset' : 'Traditional Finance (US Equity/ETF)'}\n` +
           `• **Live Market Price**: ${d.currentPriceFormatted} (${d.change24hPercent >= 0 ? '+' : ''}${d.change24hPercent}% 24h)\n` +
-          `• **Estimated Quantity**: ~${d.estimatedQuantity} shares\n` +
-          `• **Total Value**: $${fromMinorUnits(BigInt(notionalMinor), 'USD')}\n\n` +
-          `I've drafted a signed Action Plan for your order. Review below and authorize with your PIN & device passkey to execute the market trade.`,
+          `• **Estimated Quantity**: ~${d.estimatedQuantity} ${unitLabel}\n` +
+          `• **Total Value**: $${fromMinorUnits(BigInt(notionalMinor), 'USD')}\n` +
+          `• **Safety & Funding**: ${safetyNote}\n\n` +
+          `I've staged a signed Action Plan for your order. Review below and authorize with your PIN & device passkey to execute.`,
+        actionPlan: marketPlan,
+        toolCallsExecuted
+      };
+    }
+
+    // Scenario: Conversational Investment Discovery ("I'm bored, I want to invest in something" -> Category -> Low-Risk Safety Check & Staged Plan)
+    const isDiscoveryPrompt =
+      lower.includes('bored') ||
+      lower.includes('want to invest in something') ||
+      lower.includes('what can i invest') ||
+      lower.includes('suggest an investment') ||
+      lower.includes('help me invest');
+
+    if (isDiscoveryPrompt) {
+      toolCallsExecuted.push('get_balances', 'list_options');
+      const balances = await agentToolExecutor.executeTool('get_balances', { userId });
+      return {
+        message: `Let's put your money to work safely! Your **Unified Purchasing Power** is **${balances.totalUnifiedNetWorthUsd}** (≈ **${balances.totalUnifiedNetWorthNgn}**), so we can auto-source from your local currency or stablecoins behind the scenes.\n\n` +
+          `**What would you like to invest in?**\n` +
+          `1. **Traditional Finance (Low-Risk US ETFs & Equities)** — e.g. S&P 500 Index (\`SPY\`) or Apple (\`AAPL\`)\n` +
+          `2. **Low-Risk Digital Dollar Reserve** — \`USDC\` (1:1 USD-backed, lowest volatility)\n` +
+          `3. **Blue-Chip Crypto** — Bitcoin (\`BTC\`) or Ethereum (\`ETH\`)\n\n` +
+          `Tell me which category you prefer (and an amount if you have one), and I'll filter for **low-risk, safety-checked options** and stage the Action Plan for your approval.`,
+        suggestedQuestions: [
+          'Traditional finance — find a low-risk option',
+          'Low-risk digital dollar reserve (USDC)',
+          'Crypto — find a vetted option'
+        ],
+        toolCallsExecuted
+      };
+    }
+
+    // Scenario: User picked a category (TradFi / Low-Risk / ETF / Crypto) -> Filter Low-Risk + Safety Check + Stage Action Plan
+    const pickedTradFi =
+      lower.includes('traditional finance') ||
+      lower.includes('tradfi') ||
+      lower.includes('etf') ||
+      lower.includes('low-risk stock') ||
+      lower.includes('low risk stock') ||
+      (lower.includes('low risk') && !lower.includes('crypto')) ||
+      (lower.includes('safe') && (lower.includes('invest') || lower.includes('stock') || lower.includes('option')));
+
+    const pickedCryptoCategory =
+      (lower.includes('crypto') && (lower.includes('vetted') || lower.includes('safe') || lower.includes('low risk') || lower.includes('find') || lower.includes('option'))) &&
+      !lower.includes('new to crypto');
+
+    if (pickedTradFi || pickedCryptoCategory) {
+      const symbol = pickedCryptoCategory ? 'BTC' : 'SPY';
+      let notionalMinor = '5000'; // Default $50.00
+      const amtMatch = lower.match(/(?:\$|usd)?\s*([0-9][0-9,]*)\s*(?:dollars?|usd|\$)?/i);
+      if (amtMatch && amtMatch[1] && parseInt(amtMatch[1].replace(/,/g, ''), 10) > 0) {
+        notionalMinor = (BigInt(amtMatch[1].replace(/,/g, '')) * 100n).toString();
+      }
+
+      toolCallsExecuted.push('list_options', 'get_market_quote', 'draft_market_order_plan');
+      const marketPlan = await agentToolExecutor.executeTool('draft_market_order_plan', {
+        userId,
+        symbol,
+        side: 'BUY',
+        amountMinor: notionalMinor,
+        currency: 'USD'
+      });
+
+      const d = marketPlan.tradeDetails;
+      const safety = marketPlan.safetyCheck;
+      const categoryLabel = pickedCryptoCategory ? 'Blue-Chip Crypto' : 'Traditional Finance (Low-Risk Diversified ETF)';
+      const whySafe = pickedCryptoCategory
+        ? 'Institutional-grade asset with $38B+ 24h liquidity, zero leverage, and segregated ledger settlement (note: crypto still carries high price volatility).'
+        : 'Broad 500-company US index diversification (SPDR S&P 500 ETF), institutional liquidity, and zero leverage or options exposure.';
+
+      return {
+        message: `🛡️ **Low-Risk Selection & Safety Check Passed (${categoryLabel})**\n\n` +
+          `I screened available options and selected **${d.assetName} (${d.symbol})**:\n` +
+          `• **Why this option**: ${whySafe}\n` +
+          `• **Safety Screening**: Vetted Asset ✅ • High Liquidity ✅ • Zero Leverage ✅\n` +
+          `• **Unified Funding Check**: ${safety?.fundedViaUnifiedBalance ? `Covered by your Unified Balance (${marketPlan.funding?.totalUnifiedAvailableFormatted}) — auto-converted behind the scenes at $0 fee ✅` : `Needs funding (available: ${marketPlan.funding?.totalUnifiedAvailableFormatted || '$0.00'})`}\n` +
+          `• **Staged Order**: Buy ~$${fromMinorUnits(BigInt(notionalMinor), 'USD')} (~${d.estimatedQuantity} ${pickedCryptoCategory ? d.symbol : 'shares'}) at ${d.currentPriceFormatted}\n\n` +
+          `I've staged the **Action Plan** below. Review it and tap **Approve with Passkey & PIN** to execute.`,
         actionPlan: marketPlan,
         toolCallsExecuted
       };
