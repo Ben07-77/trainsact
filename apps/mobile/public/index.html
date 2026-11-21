@@ -932,15 +932,12 @@
           <span id="theme-toggle-text">Dark</span>
         </button>
 
-        <select id="select-mock-user" title="Switch Account (Tab-Independent)" class="text-[10px] font-mono theme-card border px-2 py-1 rounded-full font-bold cursor-pointer max-w-[118px] truncate">
-          <option value="folake" selected>Folake (@folake)</option>
-          <option value="amaka">Amaka (@amaka)</option>
-          <option value="kwame">Kwame (@kwame)</option>
-          <option value="tobi">Tobi (L1)</option>
-          <option value="ogumekpo">Ogumekpo (@ogumekpo)</option>
-          <option value="frank">Frank (@frank)</option>
-          <option value="__create__">+ New Account...</option>
-        </select>
+        <div id="header-auth-controls" class="hidden items-center space-x-1.5">
+          <span id="header-user-badge" class="text-[10px] font-mono theme-card border px-2 py-1 rounded-full font-bold max-w-[100px] truncate"></span>
+          <button id="btn-logout" title="Sign Out" class="text-[10px] font-mono theme-card border px-2.5 py-1 rounded-full font-bold hover:border-[#FF6B00] theme-text-accent transition cursor-pointer">
+            Sign Out
+          </button>
+        </div>
 
         <select id="select-country-corridor" title="Display Currency" class="text-[10px] font-mono theme-card border px-2 py-1 rounded-full font-bold theme-text-accent cursor-pointer">
           <option value="NGN" selected>NGN</option>
@@ -2212,6 +2209,63 @@
       </div>
     </div>
 
+    <!-- ================= AUTHENTICATION GATE (SIGN IN / REGISTER) ================= -->
+    <div id="auth-screen-overlay" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+      <div class="theme-card rounded-3xl p-6 max-w-sm w-full border shadow-2xl space-y-4">
+        <div class="text-center space-y-1">
+          <h2 class="font-serif font-extrabold text-2xl theme-text-main">
+            tr<span class="theme-text-accent italic">AI</span>nsact
+          </h2>
+          <p class="text-[10px] font-mono uppercase tracking-widest theme-text-muted">Sign in to your account</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5 p-1 theme-soft rounded-xl border text-[11px] font-mono font-bold">
+          <button type="button" id="auth-tab-signin" class="py-1.5 rounded-lg bg-[#FF6B00] text-white transition cursor-pointer">Sign In</button>
+          <button type="button" id="auth-tab-register" class="py-1.5 rounded-lg theme-text-muted transition cursor-pointer">Create Account</button>
+        </div>
+
+        <form id="form-auth-signin" class="space-y-3 text-xs font-mono">
+          <div>
+            <label class="text-[10px] theme-text-muted block mb-1 uppercase">Email</label>
+            <input id="auth-signin-email" type="email" required placeholder="you@example.com" class="theme-input w-full p-2.5 rounded-xl border">
+          </div>
+          <div>
+            <label class="text-[10px] theme-text-muted block mb-1 uppercase">4-Digit PIN</label>
+            <input id="auth-signin-pin" type="password" inputmode="numeric" maxlength="6" required placeholder="••••" class="theme-input w-full p-2.5 rounded-xl border tracking-widest">
+          </div>
+          <p id="auth-signin-error" class="text-[10px] text-rose-500 hidden"></p>
+          <button type="submit" class="btn-glass-primary w-full py-2.5 text-xs uppercase tracking-wider">Sign In</button>
+        </form>
+
+        <form id="form-auth-register" class="space-y-2.5 text-xs font-mono hidden">
+          <div>
+            <label class="text-[10px] theme-text-muted block mb-1 uppercase">Full Name</label>
+            <input id="auth-reg-name" type="text" required placeholder="Ada Lovelace" class="theme-input w-full p-2 rounded-xl border">
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[10px] theme-text-muted block mb-1 uppercase">Username</label>
+              <input id="auth-reg-username" type="text" required placeholder="ada" class="theme-input w-full p-2 rounded-xl border">
+            </div>
+            <div>
+              <label class="text-[10px] theme-text-muted block mb-1 uppercase">4-Digit PIN</label>
+              <input id="auth-reg-pin" type="password" inputmode="numeric" maxlength="6" required placeholder="1234" class="theme-input w-full p-2 rounded-xl border">
+            </div>
+          </div>
+          <div>
+            <label class="text-[10px] theme-text-muted block mb-1 uppercase">Email</label>
+            <input id="auth-reg-email" type="email" required placeholder="ada@example.com" class="theme-input w-full p-2 rounded-xl border">
+          </div>
+          <div>
+            <label class="text-[10px] theme-text-muted block mb-1 uppercase">Phone</label>
+            <input id="auth-reg-phone" type="tel" required placeholder="+2348012345678" class="theme-input w-full p-2 rounded-xl border">
+          </div>
+          <p id="auth-reg-error" class="text-[10px] text-rose-500 hidden"></p>
+          <button type="submit" class="btn-glass-primary w-full py-2.5 text-xs uppercase tracking-wider">Create Account</button>
+        </form>
+      </div>
+    </div>
+
     <!-- Create New Test Account Modal (Persisted in PostgreSQL for Multi-Tab Testing) -->
     <div id="modal-new-account" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
       <div class="theme-card border-2 rounded-2xl w-full max-w-sm p-5 space-y-3 shadow-2xl font-mono text-xs">
@@ -2677,36 +2731,82 @@
         }
 
         if (currentUser) {
-          await ensureBrowserDeviceKey(currentUser);
-          const ownerElem = document.getElementById('note-account-owner');
-          const serialElem = document.getElementById('note-serial-no');
-          const acctElem = document.getElementById('note-account-number');
-          const endorseElem = document.getElementById('note-endorsement');
-          const p2pMyInfo = document.getElementById('p2p-my-info');
-          const handleDisplay = currentUser.username ? `@${currentUser.username}` : profile.handle;
-          const acctDisplay = currentUser.accountNumber || profile.accountNumber || '3020001001';
-
-          if (ownerElem) ownerElem.innerText = currentUser.fullName;
-          if (serialElem) serialElem.innerText = handleDisplay;
-          if (acctElem) acctElem.innerText = `ACCT ${acctDisplay}`;
-          if (endorseElem) endorseElem.innerHTML = `Owner: <em>${escapeHtml(currentUser.fullName)}</em>`;
-          if (p2pMyInfo) p2pMyInfo.innerText = `${handleDisplay} · ${acctDisplay}`;
-
-          if (profile.defaultCorridor) {
-            selectedCorridor = profile.defaultCorridor;
-            const corrSelect = document.getElementById('select-country-corridor');
-            if (corrSelect) corrSelect.value = selectedCorridor;
-          }
+          await activateAuthenticatedUser(currentUser, sessionToken, profile.defaultCorridor);
         }
-
-        await refreshBalances();
-        await refreshDirectoryChips();
-        if (currentPage === 'vault') renderVaultPage();
-        if (currentPage === 'markets') renderActivePortfolio();
-        if (currentPage === 'ledger') renderLedgerOrTrustTab(activeLedgerTab);
       } catch (err) {
         console.error('Mock profile load error:', err);
       }
+    }
+
+    async function activateAuthenticatedUser(user, token, defaultCorridor) {
+      currentUser = user;
+      sessionToken = token || sessionToken;
+      try {
+        if (sessionToken) sessionStorage.setItem('trainsact_session_token', sessionToken);
+        if (user?.id) sessionStorage.setItem('trainsact_session_user_id', user.id);
+      } catch {}
+
+      document.getElementById('auth-screen-overlay')?.classList.add('hidden');
+      const authControls = document.getElementById('header-auth-controls');
+      if (authControls) {
+        authControls.classList.remove('hidden');
+        authControls.classList.add('flex');
+      }
+      const badgeEl = document.getElementById('header-user-badge');
+      if (badgeEl) {
+        badgeEl.innerText = user.username ? `@${user.username}` : (user.fullName || user.email);
+      }
+
+      await ensureBrowserDeviceKey(currentUser);
+      const ownerElem = document.getElementById('note-account-owner');
+      const serialElem = document.getElementById('note-serial-no');
+      const acctElem = document.getElementById('note-account-number');
+      const endorseElem = document.getElementById('note-endorsement');
+      const p2pMyInfo = document.getElementById('p2p-my-info');
+      const handleDisplay = currentUser.username ? `@${currentUser.username}` : '@user';
+      const acctDisplay = currentUser.accountNumber || '3020001001';
+
+      if (ownerElem) ownerElem.innerText = currentUser.fullName;
+      if (serialElem) serialElem.innerText = handleDisplay;
+      if (acctElem) acctElem.innerText = `ACCT ${acctDisplay}`;
+      if (endorseElem) endorseElem.innerHTML = `Owner: <em>${escapeHtml(currentUser.fullName)}</em>`;
+      if (p2pMyInfo) p2pMyInfo.innerText = `${handleDisplay} · ${acctDisplay}`;
+
+      if (defaultCorridor) {
+        selectedCorridor = defaultCorridor;
+        const corrSelect = document.getElementById('select-country-corridor');
+        if (corrSelect) corrSelect.value = selectedCorridor;
+      }
+
+      await refreshBalances();
+      await refreshDirectoryChips();
+      if (currentPage === 'vault') renderVaultPage();
+      if (currentPage === 'markets') renderActivePortfolio();
+      if (currentPage === 'ledger') renderLedgerOrTrustTab(activeLedgerTab);
+    }
+
+    function showAuthScreen() {
+      currentUser = null;
+      sessionToken = null;
+      try {
+        sessionStorage.removeItem('trainsact_session_token');
+        sessionStorage.removeItem('trainsact_session_user_id');
+      } catch {}
+      const authControls = document.getElementById('header-auth-controls');
+      if (authControls) {
+        authControls.classList.add('hidden');
+        authControls.classList.remove('flex');
+      }
+      document.getElementById('auth-screen-overlay')?.classList.remove('hidden');
+    }
+
+    async function signOut() {
+      try {
+        if (sessionToken) {
+          await fetch(`${API_URL}/auth/logout`, { method: 'POST' });
+        }
+      } catch {}
+      showAuthScreen();
     }
 
     async function loadFeatureFlags() {
@@ -5306,19 +5406,113 @@
     });
 
     window.addEventListener('DOMContentLoaded', async () => {
-      hydrateCustomProfilesFromStorage();
       await loadFeatureFlags();
-      const params = new URLSearchParams(window.location.search);
-      const tabUser = params.get('user') || sessionStorage.getItem('trainsact_tab_profile') || 'folake';
-      await loadMockUser(tabUser);
 
-      document.getElementById('select-mock-user')?.addEventListener('change', (e) => {
-        if (e.target.value === '__create__') {
-          modalNewAccount?.classList.remove('hidden');
-          return;
-        }
-        loadMockUser(e.target.value);
+      const tabSignin = document.getElementById('auth-tab-signin');
+      const tabRegister = document.getElementById('auth-tab-register');
+      const formSignin = document.getElementById('form-auth-signin');
+      const formRegister = document.getElementById('form-auth-register');
+
+      tabSignin?.addEventListener('click', () => {
+        tabSignin.classList.add('bg-[#FF6B00]', 'text-white');
+        tabSignin.classList.remove('theme-text-muted');
+        tabRegister?.classList.remove('bg-[#FF6B00]', 'text-white');
+        tabRegister?.classList.add('theme-text-muted');
+        formSignin?.classList.remove('hidden');
+        formRegister?.classList.add('hidden');
       });
+
+      tabRegister?.addEventListener('click', () => {
+        tabRegister.classList.add('bg-[#FF6B00]', 'text-white');
+        tabRegister.classList.remove('theme-text-muted');
+        tabSignin?.classList.remove('bg-[#FF6B00]', 'text-white');
+        tabSignin?.classList.add('theme-text-muted');
+        formRegister?.classList.remove('hidden');
+        formSignin?.classList.add('hidden');
+      });
+
+      formSignin?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('auth-signin-error');
+        errEl?.classList.add('hidden');
+        const email = document.getElementById('auth-signin-email').value.trim();
+        const pin = document.getElementById('auth-signin-pin').value.trim();
+        try {
+          const res = await fetch(`${API_URL}/auth/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, pin })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.user || !data.token) {
+            if (errEl) {
+              errEl.innerText = data.error || 'Sign in failed';
+              errEl.classList.remove('hidden');
+            }
+            return;
+          }
+          await activateAuthenticatedUser(data.user, data.token);
+        } catch (err) {
+          if (errEl) {
+            errEl.innerText = err.message || 'Network error';
+            errEl.classList.remove('hidden');
+          }
+        }
+      });
+
+      formRegister?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('auth-reg-error');
+        errEl?.classList.add('hidden');
+        const fullName = document.getElementById('auth-reg-name').value.trim();
+        const username = document.getElementById('auth-reg-username').value.trim().replace(/^@/, '');
+        const pin = document.getElementById('auth-reg-pin').value.trim();
+        const email = document.getElementById('auth-reg-email').value.trim();
+        const phone = document.getElementById('auth-reg-phone').value.trim();
+        try {
+          const res = await fetch(`${API_URL}/auth/register`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ fullName, username, pin, email, phone })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.user || !data.token) {
+            if (errEl) {
+              errEl.innerText = data.error || 'Registration failed';
+              errEl.classList.remove('hidden');
+            }
+            return;
+          }
+          await activateAuthenticatedUser(data.user, data.token);
+        } catch (err) {
+          if (errEl) {
+            errEl.innerText = err.message || 'Network error';
+            errEl.classList.remove('hidden');
+          }
+        }
+      });
+
+      document.getElementById('btn-logout')?.addEventListener('click', signOut);
+
+      // Restore authenticated session if token is still valid; otherwise require Sign In
+      const savedToken = sessionStorage.getItem('trainsact_session_token');
+      const savedUserId = sessionStorage.getItem('trainsact_session_user_id');
+      if (savedToken && savedUserId) {
+        sessionToken = savedToken;
+        try {
+          const profRes = await fetch(`${API_URL}/user/profile?userId=${encodeURIComponent(savedUserId)}`);
+          if (profRes.ok) {
+            const profData = await profRes.json();
+            if (profData.user) {
+              await activateAuthenticatedUser(profData.user, savedToken);
+              navigateToPage('home');
+              return;
+            }
+          }
+        } catch {}
+      }
+
+      showAuthScreen();
       navigateToPage('home');
     });
   </script>
