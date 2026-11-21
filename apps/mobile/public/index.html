@@ -191,6 +191,36 @@
     .theme-input:focus {
       outline: none;
       border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    /* Premium Banknote & Obsidian Auth Backdrop */
+    .auth-backdrop {
+      background:
+        radial-gradient(circle at 20% 18%, rgba(255, 107, 0, 0.20), transparent 46%),
+        radial-gradient(circle at 82% 82%, rgba(251, 146, 60, 0.14), transparent 50%),
+        var(--bg-page);
+    }
+    .auth-vault-card {
+      background: var(--surface-bg);
+      border: 1.5px solid var(--accent-border);
+      box-shadow: 0 28px 70px -18px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--surface-border);
+    }
+    html[data-theme="obsidian"] .auth-vault-card {
+      box-shadow: 0 30px 80px -18px rgba(0, 0, 0, 0.85), 0 0 42px -12px rgba(255, 107, 0, 0.26);
+    }
+    .auth-pin-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 9999px;
+      border: 1.5px solid var(--surface-border);
+      transition: all 0.16s ease;
+    }
+    .auth-pin-dot.filled {
+      background: var(--accent);
+      border-color: var(--accent);
+      box-shadow: 0 0 8px rgba(255, 107, 0, 0.55);
+      transform: scale(1.1);
     }
 
     .custom-scroll::-webkit-scrollbar { width: 4px; }
@@ -2210,59 +2240,144 @@
     </div>
 
     <!-- ================= AUTHENTICATION GATE (SIGN IN / REGISTER) ================= -->
-    <div id="auth-screen-overlay" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-      <div class="theme-card rounded-3xl p-6 max-w-sm w-full border shadow-2xl space-y-4">
-        <div class="text-center space-y-1">
-          <h2 class="font-serif font-extrabold text-2xl theme-text-main">
-            tr<span class="theme-text-accent italic">AI</span>nsact
-          </h2>
-          <p class="text-[10px] font-mono uppercase tracking-widest theme-text-muted">Sign in to your account</p>
+    <div id="auth-screen-overlay" class="fixed inset-0 auth-backdrop z-50 flex flex-col items-center justify-center p-4 overflow-y-auto hidden">
+      <div class="w-full max-w-md space-y-3 my-auto">
+        <!-- Top bar: Theme toggle + Gate status -->
+        <div class="flex items-center justify-between px-1">
+          <span class="inline-flex items-center space-x-1.5 text-[9px] font-mono uppercase tracking-widest theme-badge-accent border px-2.5 py-1 rounded-full font-bold">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#FF6B00] animate-pulse"></span>
+            <span>Secured Treasury Vault</span>
+          </span>
+          <button type="button" id="auth-btn-toggle-theme" onclick="document.getElementById('btn-toggle-theme')?.click()" class="inline-flex items-center space-x-1.5 text-[10px] font-mono theme-card border px-2.5 py-1 rounded-full font-bold hover:border-[#FF6B00] transition cursor-pointer">
+            <svg class="w-3 h-3 theme-text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+            <span>Switch Theme</span>
+          </button>
         </div>
 
-        <div class="grid grid-cols-2 gap-1.5 p-1 theme-soft rounded-xl border text-[11px] font-mono font-bold">
-          <button type="button" id="auth-tab-signin" class="py-1.5 rounded-lg bg-[#FF6B00] text-white transition cursor-pointer">Sign In</button>
-          <button type="button" id="auth-tab-register" class="py-1.5 rounded-lg theme-text-muted transition cursor-pointer">Create Account</button>
+        <!-- Banknote-framed Auth Card -->
+        <div class="auth-vault-card rounded-3xl p-2 relative overflow-hidden">
+          <div class="banknote-inner-plate rounded-2xl p-5 sm:p-6 relative space-y-5">
+            <!-- Corner engraved medallions -->
+            <span class="banknote-corner-medallion tl"></span>
+            <span class="banknote-corner-medallion tr"></span>
+            <span class="banknote-corner-medallion bl"></span>
+            <span class="banknote-corner-medallion br"></span>
+
+            <!-- Serial header -->
+            <div class="flex items-center justify-between text-[8px] font-mono uppercase tracking-[0.22em] theme-text-muted border-b border-current/10 pb-2">
+              <span>SERIES 2026 &bull; P-256 ENCLAVE</span>
+              <span class="theme-text-accent font-bold">UNIFIED LEDGER</span>
+            </div>
+
+            <!-- Brand emblem + title -->
+            <div class="text-center space-y-2">
+              <div class="mx-auto w-11 h-11 rounded-2xl theme-badge-accent border flex items-center justify-center shadow-sm">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="11" width="18" height="10" rx="2"/>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                  <circle cx="12" cy="16" r="1"/>
+                </svg>
+              </div>
+              <div>
+                <h2 class="font-serif font-extrabold text-3xl tracking-tight theme-text-main">
+                  tr<span class="theme-text-accent italic">AI</span>nsact
+                </h2>
+                <p class="text-[10px] font-mono uppercase tracking-[0.18em] theme-text-muted mt-0.5">
+                  One Balance &bull; Any Currency &bull; Any Asset
+                </p>
+              </div>
+            </div>
+
+            <!-- Sign In / Create Account Switcher -->
+            <div class="grid grid-cols-2 gap-1.5 p-1 theme-soft rounded-xl border text-[11px] font-mono font-bold">
+              <button type="button" id="auth-tab-signin" class="py-2 rounded-lg bg-[#FF6B00] text-white shadow-xs transition cursor-pointer">Sign In</button>
+              <button type="button" id="auth-tab-register" class="py-2 rounded-lg theme-text-muted hover:opacity-80 transition cursor-pointer">Create Account</button>
+            </div>
+
+            <!-- Sign In Form -->
+            <form id="form-auth-signin" class="space-y-3.5 text-xs font-mono">
+              <div>
+                <label class="text-[10px] theme-text-muted block mb-1 uppercase tracking-wider">Email Address</label>
+                <div class="relative">
+                  <input id="auth-signin-email" type="email" required placeholder="you@trainsact.com" class="theme-input w-full pl-9 pr-3 py-2.5 rounded-xl border text-xs">
+                  <svg class="w-4 h-4 theme-text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                </div>
+              </div>
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="text-[10px] theme-text-muted uppercase tracking-wider">4-Digit Security PIN</label>
+                  <div id="auth-signin-pin-dots" class="flex items-center space-x-1.5">
+                    <span class="auth-pin-dot"></span>
+                    <span class="auth-pin-dot"></span>
+                    <span class="auth-pin-dot"></span>
+                    <span class="auth-pin-dot"></span>
+                  </div>
+                </div>
+                <div class="relative">
+                  <input id="auth-signin-pin" type="password" inputmode="numeric" maxlength="6" required placeholder="••••" class="theme-input w-full pl-9 pr-14 py-2.5 rounded-xl border tracking-[0.35em] text-sm font-bold">
+                  <svg class="w-4 h-4 theme-text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  <button type="button" id="auth-toggle-pin-vis" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[9px] font-mono uppercase theme-text-accent font-bold px-1.5 py-0.5 rounded theme-soft border cursor-pointer">Show</button>
+                </div>
+              </div>
+              <p id="auth-signin-error" class="text-[10px] text-rose-500 bg-rose-500/10 border border-rose-500/30 rounded-lg px-2.5 py-1.5 hidden"></p>
+              <button type="submit" class="btn-glass-primary w-full py-3 text-xs uppercase tracking-widest flex items-center justify-center space-x-2 cursor-pointer">
+                <span>Unlock Account</span>
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+              </button>
+            </form>
+
+            <!-- Register Form -->
+            <form id="form-auth-register" class="space-y-3 text-xs font-mono hidden">
+              <div>
+                <label class="text-[10px] theme-text-muted block mb-1 uppercase tracking-wider">Full Name</label>
+                <input id="auth-reg-name" type="text" required placeholder="Ada Lovelace" class="theme-input w-full px-3 py-2 rounded-xl border">
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="text-[10px] theme-text-muted block mb-1 uppercase tracking-wider">@Username</label>
+                  <input id="auth-reg-username" type="text" required placeholder="ada" class="theme-input w-full px-3 py-2 rounded-xl border">
+                </div>
+                <div>
+                  <label class="text-[10px] theme-text-muted block mb-1 uppercase tracking-wider">4-Digit PIN</label>
+                  <input id="auth-reg-pin" type="password" inputmode="numeric" maxlength="6" required placeholder="1234" class="theme-input w-full px-3 py-2 rounded-xl border tracking-widest">
+                </div>
+              </div>
+              <div>
+                <label class="text-[10px] theme-text-muted block mb-1 uppercase tracking-wider">Email</label>
+                <input id="auth-reg-email" type="email" required placeholder="ada@example.com" class="theme-input w-full px-3 py-2 rounded-xl border">
+              </div>
+              <div>
+                <label class="text-[10px] theme-text-muted block mb-1 uppercase tracking-wider">Phone Number</label>
+                <input id="auth-reg-phone" type="tel" required placeholder="+2348012345678" class="theme-input w-full px-3 py-2 rounded-xl border">
+              </div>
+              <p id="auth-reg-error" class="text-[10px] text-rose-500 bg-rose-500/10 border border-rose-500/30 rounded-lg px-2.5 py-1.5 hidden"></p>
+              <button type="submit" class="btn-glass-primary w-full py-3 text-xs uppercase tracking-widest flex items-center justify-center space-x-2 cursor-pointer">
+                <span>Create Unified Account</span>
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+              </button>
+            </form>
+
+            <!-- Trust & Architecture Highlights -->
+            <div class="pt-3 border-t border-current/10 grid grid-cols-3 gap-1.5 text-center text-[8.5px] font-mono theme-text-muted">
+              <div class="theme-soft rounded-lg p-1.5 border">
+                <span class="block font-bold theme-text-main">P-256 Key</span>
+                <span>Zero AI Custody</span>
+              </div>
+              <div class="theme-soft rounded-lg p-1.5 border">
+                <span class="block font-bold theme-text-main">Multi-Chain</span>
+                <span>Auto-Wallet</span>
+              </div>
+              <div class="theme-soft rounded-lg p-1.5 border">
+                <span class="block font-bold theme-text-main">PostgreSQL</span>
+                <span>Double-Entry</span>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <form id="form-auth-signin" class="space-y-3 text-xs font-mono">
-          <div>
-            <label class="text-[10px] theme-text-muted block mb-1 uppercase">Email</label>
-            <input id="auth-signin-email" type="email" required placeholder="you@example.com" class="theme-input w-full p-2.5 rounded-xl border">
-          </div>
-          <div>
-            <label class="text-[10px] theme-text-muted block mb-1 uppercase">4-Digit PIN</label>
-            <input id="auth-signin-pin" type="password" inputmode="numeric" maxlength="6" required placeholder="••••" class="theme-input w-full p-2.5 rounded-xl border tracking-widest">
-          </div>
-          <p id="auth-signin-error" class="text-[10px] text-rose-500 hidden"></p>
-          <button type="submit" class="btn-glass-primary w-full py-2.5 text-xs uppercase tracking-wider">Sign In</button>
-        </form>
-
-        <form id="form-auth-register" class="space-y-2.5 text-xs font-mono hidden">
-          <div>
-            <label class="text-[10px] theme-text-muted block mb-1 uppercase">Full Name</label>
-            <input id="auth-reg-name" type="text" required placeholder="Ada Lovelace" class="theme-input w-full p-2 rounded-xl border">
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="text-[10px] theme-text-muted block mb-1 uppercase">Username</label>
-              <input id="auth-reg-username" type="text" required placeholder="ada" class="theme-input w-full p-2 rounded-xl border">
-            </div>
-            <div>
-              <label class="text-[10px] theme-text-muted block mb-1 uppercase">4-Digit PIN</label>
-              <input id="auth-reg-pin" type="password" inputmode="numeric" maxlength="6" required placeholder="1234" class="theme-input w-full p-2 rounded-xl border">
-            </div>
-          </div>
-          <div>
-            <label class="text-[10px] theme-text-muted block mb-1 uppercase">Email</label>
-            <input id="auth-reg-email" type="email" required placeholder="ada@example.com" class="theme-input w-full p-2 rounded-xl border">
-          </div>
-          <div>
-            <label class="text-[10px] theme-text-muted block mb-1 uppercase">Phone</label>
-            <input id="auth-reg-phone" type="tel" required placeholder="+2348012345678" class="theme-input w-full p-2 rounded-xl border">
-          </div>
-          <p id="auth-reg-error" class="text-[10px] text-rose-500 hidden"></p>
-          <button type="submit" class="btn-glass-primary w-full py-2.5 text-xs uppercase tracking-wider">Create Account</button>
-        </form>
+        <p class="text-center text-[9px] font-mono theme-text-muted">
+          Test mode: no real money &bull; Hardware-bound PIN + Passkey authorization
+        </p>
       </div>
     </div>
 
@@ -5493,6 +5608,20 @@
       });
 
       document.getElementById('btn-logout')?.addEventListener('click', signOut);
+
+      const pinInputEl = document.getElementById('auth-signin-pin');
+      const pinDots = document.querySelectorAll('#auth-signin-pin-dots .auth-pin-dot');
+      pinInputEl?.addEventListener('input', () => {
+        const len = pinInputEl.value.length;
+        pinDots.forEach((dot, idx) => dot.classList.toggle('filled', idx < len));
+      });
+      const pinVisBtn = document.getElementById('auth-toggle-pin-vis');
+      pinVisBtn?.addEventListener('click', () => {
+        if (!pinInputEl) return;
+        const hidden = pinInputEl.type === 'password';
+        pinInputEl.type = hidden ? 'text' : 'password';
+        pinVisBtn.innerText = hidden ? 'Hide' : 'Show';
+      });
 
       // Restore authenticated session if token is still valid; otherwise require Sign In
       const savedToken = sessionStorage.getItem('trainsact_session_token');
