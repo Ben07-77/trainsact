@@ -39,6 +39,19 @@ export const AGENT_TOOLS_DEFINITIONS = [
     }
   },
   {
+    name: 'get_transactions',
+    description: 'Retrieves the authenticated user\'s recent ledger transaction history with direction (INFLOW/OUTFLOW), formatted amounts, references, and timestamps (read-only)',
+    parameters: {
+      type: 'object',
+      properties: {
+        userId: { type: 'string', description: 'The unique user ID' },
+        limit: { type: 'number', description: 'Maximum number of recent transactions to return (default: 20, max: 50)' },
+        currency: { type: 'string', description: 'Optional currency code filter (e.g. NGN, USDC, BTC)' }
+      },
+      required: ['userId']
+    }
+  },
+  {
     name: 'list_options',
     description: 'Lists vetted participation options (stablecoin savings, major assets, cross-border payments) with return ranges, lockups, and risks',
     parameters: {
@@ -396,6 +409,56 @@ export class AgentToolExecutor {
           spendingPowerExplanation: `Your total purchasing power is ${totalUnifiedNetWorthUsd} (approx. ${totalUnifiedNetWorthNgn}). trAInsact operates a Unified Value Account: all your balances across fiat, stablecoins, and crypto form a single unified pool of value. You can send or spend in ANY currency without manually converting first—our smart router automatically sources funds from your available holdings at 0% fee.`,
           activeHoldings,
           balances
+        };
+      }
+
+      case 'get_transactions': {
+        const limit = Math.min(Math.max(Number(args.limit) || 20, 1), 50);
+        const currencyFilter = args.currency ? String(args.currency).toUpperCase().trim() : undefined;
+        const [txs, userBalances] = await Promise.all([
+          ledgerService.getUserTransactions(args.userId),
+          ledgerService.getUserBalances(args.userId)
+        ]);
+        const userAccIds = new Set(userBalances.map((b) => b.accountId));
+
+        const formattedTxs = [];
+        for (const tx of txs) {
+          const userEntries = tx.entries.filter((e) => userAccIds.has(e.accountId));
+          if (currencyFilter && !userEntries.some((e) => e.currency === currencyFilter)) {
+            continue;
+          }
+
+          const legs = userEntries.map((e) => {
+            const direction = e.entryType === 'DEBIT' ? 'INFLOW' : 'OUTFLOW';
+            return {
+              direction,
+              currency: e.currency,
+              amountMinor: e.amountMinor.toString(),
+              formatted: formatCurrency(e.amountMinor, e.currency),
+              description: e.description
+            };
+          });
+
+          const primary = legs[0];
+          formattedTxs.push({
+            id: tx.id,
+            reference: tx.reference,
+            description: tx.description,
+            direction: primary?.direction || 'INFO',
+            currency: primary?.currency || 'NGN',
+            amountFormatted: primary?.formatted || '0.00',
+            legs,
+            createdAt: tx.createdAt
+          });
+
+          if (formattedTxs.length >= limit) break;
+        }
+
+        return {
+          userId: args.userId,
+          totalCount: txs.length,
+          returnedCount: formattedTxs.length,
+          transactions: formattedTxs
         };
       }
 

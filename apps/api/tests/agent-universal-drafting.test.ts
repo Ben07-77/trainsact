@@ -199,4 +199,19 @@ describe('AI Agent Universal Request Drafting & Unified Value Engine (PostgreSQL
     assert.ok(chat.actionPlan);
     assert.equal(chat.actionPlan.status, 'PENDING');
   });
+
+  test('8. AI can inspect the user\'s real ledger transaction history via get_transactions and chat', async () => {
+    const toolRes = await agentToolExecutor.executeTool('get_transactions', { userId: senderUser.id, limit: 10 });
+    assert.equal(toolRes.userId, senderUser.id);
+    assert.ok(toolRes.totalCount >= 2);
+    assert.ok(toolRes.transactions.some((t: any) => t.currency === 'USDC' && t.direction === 'INFLOW'));
+    assert.ok(toolRes.transactions.some((t: any) => t.currency === 'USDT' && t.direction === 'INFLOW'));
+
+    // Conversational query
+    const chat = await agentService.processUserMessage(senderUser.id, 'Show my transaction history');
+    assert.ok(chat.toolCallsExecuted.includes('get_transactions'));
+    assert.ok(chat.message.includes('Recent Transaction History'));
+    assert.ok(chat.message.includes('USDC 500.00'));
+    assert.ok(chat.message.includes('USDT 100.00'));
+  });
 });

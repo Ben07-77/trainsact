@@ -5,6 +5,7 @@ import { complianceService } from '../compliance/compliance.service.ts';
 import { maskPII, sanitizeUserProfileForAgent } from './privacy.ts';
 import { safeJsonStringify } from '../../../../../packages/shared/src/crypto.ts';
 import { unifiedBalanceService } from '../ledger/unified-balance.service.ts';
+import { ledgerService } from '../ledger/ledger.service.ts';
 import { formatCurrency } from '../../../../../packages/shared/src/currency.ts';
 import type { AgentChatResponse, ChatMessage } from './agent.service.ts';
 
@@ -30,6 +31,7 @@ You have comprehensive access to all financial capabilities across the trAInsact
 5. Standing Orders ('draft_mandate_plan') & Allowance Vouchers ('draft_ticket_plan'): Set up recurring mandates and delegated spending tickets.
 6. Currency Swaps & Dollar Savings ('create_action_plan', 'get_quote'): Move seamlessly between fiat and digital dollars.
 7. Recipient Lookups ('lookup_recipient'): Verify recipient accounts before sending money.
+8. Transaction History ('get_transactions'): Inspect the user's recent ledger transactions (inflows, outflows, references, timestamps) whenever they ask about past transfers, spending, deposits, or investments.
 
 EXPLAINING AND DRAFTING ACTION PLANS:
 When the user asks you to perform ANY financial action (send money, create a card, trade assets, draft payroll, create an allowance ticket, set up a mandate, or save dollars):
@@ -63,9 +65,23 @@ export async function buildUnifiedBalanceContext(userId: string): Promise<string
       ? activeHoldings.map((b) => `${b.currency}: ${b.formatted}`).join(', ')
       : 'None (₦0 / $0.00)';
 
+    const recentTxs = await ledgerService.getUserTransactions(userId);
+    const userAccIds = new Set(
+      (await ledgerService.getUserBalances(userId)).map((b) => b.accountId)
+    );
+    const recentTxLines = recentTxs.slice(0, 5).map((tx) => {
+      const entry = tx.entries.find((e) => userAccIds.has(e.accountId));
+      const dir = entry ? (entry.entryType === 'DEBIT' ? 'IN' : 'OUT') : 'INFO';
+      const amt = entry ? formatCurrency(entry.amountMinor, entry.currency) : '';
+      return `  - [${dir}] ${amt} | ${tx.description} (${tx.reference}, ${tx.createdAt.slice(0, 16)})`;
+    });
+    const txContext = recentTxLines.length > 0
+      ? `\n- Recent Transactions (latest ${recentTxLines.length} of ${recentTxs.length}):\n${recentTxLines.join('\n')}`
+      : '\n- Recent Transactions: None yet';
+
     return `\n\nUSER'S LIVE UNIFIED BALANCE STATUS:
 - Total Unified Net Worth: ${totalUsdFormatted} (approx. ${totalNgnFormatted})
-- Active Holdings: ${balanceSummary}
+- Active Holdings: ${balanceSummary}${txContext}
 - Unified Value Account Principle: The user's total purchasing power is ${totalUsdFormatted} (${totalNgnFormatted}). In trAInsact, balances are NOT separated silos! You must NEVER claim the user has zero or insufficient balance if their total unified balance covers the request. The backend auto-routes and converts funds behind the scenes from any holding (USDC, USDT, NGN, etc.) at 0% fee. When the user asks to transfer or spend, draft the Action Plan immediately using the unified balance and explain how the unified routing sources the funds!`;
   } catch {
     return '';

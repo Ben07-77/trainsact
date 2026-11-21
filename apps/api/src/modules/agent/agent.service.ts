@@ -342,6 +342,48 @@ export class AgentService {
       };
     }
 
+    // Scenario: Transaction History / Recent Activity Inquiry
+    if (
+      lower.includes('transaction') ||
+      lower.includes('transactions') ||
+      lower.includes('history') ||
+      lower.includes('recent activity') ||
+      lower.includes('spending history') ||
+      lower.includes('what did i spend') ||
+      lower.includes('my ledger')
+    ) {
+      toolCallsExecuted.push('get_transactions');
+      const txResult = await agentToolExecutor.executeTool('get_transactions', { userId, limit: 15 });
+      const txs = txResult.transactions || [];
+
+      if (txs.length === 0) {
+        return {
+          message: `📒 **Transaction History**\n\nYou don't have any posted ledger transactions yet. Once you deposit, transfer, or invest, every double-entry record will appear here.`,
+          suggestedQuestions: [
+            'Check my balances',
+            'Send ₦5,000 to Ogumekpo',
+            "I'm bored and I want to invest in something"
+          ],
+          toolCallsExecuted
+        };
+      }
+
+      const lines = txs.map((t: any) => {
+        const badge = t.direction === 'INFLOW' ? '🟢 IN' : (t.direction === 'OUTFLOW' ? '🟠 OUT' : '•');
+        const dateStr = String(t.createdAt || '').slice(0, 16).replace('T', ' ');
+        return `• ${badge} **${t.amountFormatted}** — ${t.description} (\`${t.reference}\`, ${dateStr})`;
+      }).join('\n');
+
+      return {
+        message: `📒 **Your Recent Transaction History** (${txResult.returnedCount} of ${txResult.totalCount} total)\n\n${lines}`,
+        suggestedQuestions: [
+          'Check my balances',
+          "I'm bored and I want to invest in something"
+        ],
+        toolCallsExecuted
+      };
+    }
+
     // Recipient check detector
     const isRecipientCheck =
       lower.includes('ogumekpo') ||
