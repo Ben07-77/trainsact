@@ -1398,7 +1398,13 @@
               <span class="font-serif font-bold text-sm theme-text-main block">Send to @Username or Acct #</span>
               <span class="text-[9px] theme-text-muted font-mono">Your info: <strong id="p2p-my-info" class="theme-text-accent">@folake · 3020001001</strong></span>
             </div>
-            <span class="text-[9px] theme-badge-accent border px-2 py-0.5 rounded-full font-bold">LIVE POSTGRES</span>
+            <div class="flex items-center space-x-1.5">
+              <button type="button" id="btn-refresh-directory" title="Refresh @Usernames" class="btn-glass px-2 py-0.5 text-[9px] font-mono inline-flex items-center gap-1">
+                <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                <span>Refresh</span>
+              </button>
+              <span class="text-[9px] theme-badge-accent border px-2 py-0.5 rounded-full font-bold">LIVE POSTGRES</span>
+            </div>
           </div>
 
           <div id="p2p-directory-chips" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
@@ -3491,7 +3497,7 @@
 
       if (pageId === 'vault') renderVaultPage();
       else if (pageId === 'ledger') renderLedgerOrTrustTab(activeLedgerTab);
-      else if (pageId === 'transfer') updateTransferCalculation();
+      else if (pageId === 'transfer') { updateTransferCalculation(); refreshDirectoryChips(); }
       else if (pageId === 'markets') renderActivePortfolio();
     }
 
@@ -3626,7 +3632,7 @@
       try {
         const res = await fetch(`${API_URL}/users/directory`);
         const data = await res.json();
-        const others = (data.users || []).filter(u => !currentUser || u.id !== currentUser.id).slice(0, 6);
+        const others = (data.users || []).filter(u => !currentUser || u.id !== currentUser.id).slice(0, 18);
         if (others.length === 0) return;
 
         container.innerHTML = others.map(u => `
@@ -3646,6 +3652,7 @@
     }
 
     document.getElementById('select-p2p-currency')?.addEventListener('change', updateP2pAvailableBadge);
+    document.getElementById('btn-refresh-directory')?.addEventListener('click', () => refreshDirectoryChips());
     document.getElementById('btn-verify-p2p-recipient')?.addEventListener('click', () => {
       const val = document.getElementById('input-username-recipient')?.value || '';
       resolveP2pRecipient(val);

@@ -424,7 +424,7 @@ export class AuthService {
     const rows = await db
       .selectFrom('users')
       .selectAll()
-      .orderBy('created_at', 'asc')
+      .orderBy('created_at', 'desc')
       .limit(50)
       .execute();
 

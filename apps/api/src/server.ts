@@ -163,7 +163,8 @@ function applyCorsAndSecurityHeaders(req: IncomingMessage, res: ServerResponse):
 
   const origin = req.headers.origin;
   if (origin) {
-    if (getCorsAllowedOrigins().includes(origin)) {
+    const allowExtensionDev = !isProduction() && (origin.startsWith('chrome-extension://') || origin.startsWith('moz-extension://'));
+    if (getCorsAllowedOrigins().includes(origin) || allowExtensionDev) {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Vary', 'Origin');
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');

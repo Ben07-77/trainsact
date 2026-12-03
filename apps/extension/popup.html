@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>trAInsact Wallet</title>
+  <style>
+    :root {
+      --bg: #0B0F17;
+      --surface: #121824;
+      --soft: #182132;
+      --border: rgba(255, 107, 0, 0.25);
+      --accent: #FF6B00;
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      width: 360px;
+      min-height: 460px;
+      background: radial-gradient(circle at top right, rgba(255, 107, 0, 0.16), transparent 55%), var(--bg);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      padding: 14px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .title { font-family: Georgia, serif; font-size: 20px; font-weight: 800; }
+    .accent { color: var(--accent); }
+    .muted { color: var(--muted); font-size: 10px; }
+    .pill {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      background: rgba(255, 107, 0, 0.14);
+      border: 1px solid var(--border);
+      color: #FB923C;
+      font-weight: 700;
+    }
+    input, select {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: var(--soft);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      margin-top: 4px;
+      margin-bottom: 10px;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--accent); }
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 9px 14px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #FF6B00, #EA580C);
+      color: #fff;
+      width: 100%;
+    }
+    .btn-ghost {
+      background: var(--soft);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text);
+    }
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.15);
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      color: #FDA4AF;
+    }
+    .hidden { display: none !important; }
+    .err { color: #FB7185; font-size: 10px; margin-bottom: 8px; }
+    .addr {
+      background: var(--soft);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 11px;
+      word-break: break-all;
+    }
+    .site-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      background: var(--soft);
+      border-radius: 10px;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="row" style="margin-bottom: 12px;">
+    <div>
+      <div class="title">tr<span class="accent" style="font-style:italic;">AI</span>nsact</div>
+      <div class="muted">DeFi Wallet Connector</div>
+    </div>
+    <span class="pill">EIP-6963</span>
+  </div>
+
+  <!-- Pending dApp Approval Banner -->
+  <div id="approval-card" class="card hidden" style="border-color:#FF6B00;">
+    <div class="row" style="margin-bottom: 8px;">
+      <span class="pill">dApp Request</span>
+      <span id="approval-method" class="muted">eth_requestAccounts</span>
+    </div>
+    <div id="approval-origin" style="font-weight:700; margin-bottom:4px;">https://app.uniswap.org</div>
+    <div id="approval-desc" class="muted" style="margin-bottom:12px;">Allow this DeFi site to view your trAInsact wallet address and request signatures?</div>
+    <div class="row">
+      <button id="btn-reject-req" class="btn-danger" style="flex:1;">Reject</button>
+      <button id="btn-approve-req" class="btn-primary" style="flex:1;">Approve</button>
+    </div>
+  </div>
+
+  <!-- Login View -->
+  <div id="login-view" class="card">
+    <div style="font-weight:700; margin-bottom:10px;">Sign in to trAInsact</div>
+    <label class="muted">API Server</label>
+    <input id="input-api-base" type="text" value="http://localhost:3001/api">
+    <label class="muted">Email</label>
+    <input id="input-email" type="email" placeholder="folake@trainsact.com">
+    <label class="muted">4-Digit PIN</label>
+    <input id="input-pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••">
+    <div id="login-error" class="err hidden"></div>
+    <button id="btn-login" class="btn-primary">Unlock Wallet</button>
+  </div>
+
+  <!-- Connected Account View -->
+  <div id="wallet-view" class="hidden">
+    <div class="card">
+      <div class="row" style="margin-bottom:8px;">
+        <div>
+          <div id="user-name" style="font-weight:700;">@folake</div>
+          <div id="user-acct" class="muted">ACCT 3020001001</div>
+        </div>
+        <button id="btn-signout" class="btn-ghost" style="padding:5px 10px; font-size:10px;">Sign Out</button>
+      </div>
+      <div class="muted" style="margin-bottom:4px;">Active Wallet (EVM)</div>
+      <select id="select-wallet"></select>
+      <div id="active-address" class="addr">0x...</div>
+      <div class="row" style="margin-top:10px;">
+        <span class="muted">Unified Net Worth</span>
+        <strong id="unified-worth" class="accent">$0.00</strong>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <span style="font-weight:700;">Connected DeFi Sites</span>
+        <span id="site-count" class="muted">0</span>
+      </div>
+      <div id="sites-list" class="muted" style="margin-top:8px;">No DeFi sites connected yet. Open any dApp and click Connect Wallet -> trAInsact Wallet.</div>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

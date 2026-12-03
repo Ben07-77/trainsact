@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "trAInsact Wallet",
+  "version": "1.0.0",
+  "description": "Connect your trAInsact Unified Value Account and embedded multi-chain wallet to any DeFi dApp.",
+  "permissions": [
+    "storage",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "http://localhost:3001/*",
+    "http://127.0.0.1:3001/*",
+    "https://*/*",
+    "http://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["inpage.js"],
+      "matches": ["<all_urls>"]
+    }
+  ],
+  "action": {
+    "default_title": "trAInsact Wallet",
+    "default_popup": "popup.html"
+  }
+}
